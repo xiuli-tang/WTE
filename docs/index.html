@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>今天吃什么</title>
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <!-- 轻提示 -->
@@ -12,7 +12,7 @@
     <span id="copyToastText">已复制</span>
   </div>
 
-  <!-- 极简顶栏：纯文字排版导航，无套娃圆框 -->
+  <!-- 极简顶栏 -->
   <header class="top-nav">
     <div class="top-nav-inner">
       <button type="button" class="site-wordmark" id="brandHomeBtn">
@@ -45,17 +45,16 @@
 
   <main class="main-wrap">
     <!-- =====================================================
-         PAGE 1: 抽签主页面（开放式留白画布，无外层大盒子套小盒子）
+         PAGE 1: 抽签主页面
          ===================================================== -->
     <section class="page-section active" id="page-oracle" role="tabpanel" aria-labelledby="tabOracle">
-      <!-- 顶部轻量状态行 -->
       <div class="sub-bar">
         <button type="button" class="context-inline-btn" id="quickContextJumpBtn" title="点击修改人数与场景">
-          <span id="activeContextSummary">1 个人 · 放学后</span>
+          <span id="activeContextSummary">1 个人 · 放学/下班后</span>
           <span class="inline-change">修改</span>
         </button>
 
-        <!-- 右侧天气心情栏收起时的轻量入口 -->
+        <!-- 右侧收起后的轻量入口 -->
         <button
           type="button"
           class="vibe-toggle-trigger hidden"
@@ -64,15 +63,15 @@
           aria-controls="sideVibeDrawer"
         >
           <span id="dockMiniEmojis"></span>
-          <span id="dockVibeSummaryText">加点天气心情</span>
+          <span id="dockVibeSummaryText">天气·心情·忌口</span>
           <span aria-hidden="true">+</span>
         </button>
       </div>
 
-      <!-- 主体分栏：左侧开放式舞台 + 右侧细线分隔的轻量天气心情贴纸栏 -->
+      <!-- 主体分栏：左侧开放式舞台 + 右侧多维可多选面板 -->
       <div class="oracle-layout" id="oracleWorkspace">
         <div class="open-stage" id="oracleCardShell">
-          <!-- STAGE 0: 初始页（不剧透大类列表，干净克制） -->
+          <!-- STAGE 0: 初始态（不剧透大类列表） -->
           <div class="stage-pane stage-idle" id="stageIdleView">
             <div class="portal-illustration">
               <img src="assets/hero-portal.jpg" alt="" class="portal-img" />
@@ -80,7 +79,7 @@
 
             <h1 class="hero-heading">今天吃点啥？</h1>
             <p class="hero-subtext" id="idleSubPrompt">
-              1 个人 · 放学后 — 先盲抽一个大方向，再翻具体吃哪道。
+              1 个人 · 放学/下班后 — 可在右侧随手勾几个天气心情或忌口，也可以直接盲抽。
             </p>
 
             <div class="action-row">
@@ -90,7 +89,7 @@
             </div>
           </div>
 
-          <!-- STAGE 1: 第一步 —— 只揭晓抽中的大方向与食客画像 -->
+          <!-- STAGE 1: 第一步 —— 揭晓抽中的唯一大方向 -->
           <div class="stage-pane stage-category hidden" id="stageCategoryView">
             <div class="cat-stage-layout">
               <div class="cat-visual">
@@ -115,7 +114,7 @@
 
                 <div class="action-row left-align">
                   <button type="button" class="btn-ink" id="drawDishBtn">
-                    <span id="drawDishBtnLabel">再抽吃哪一道</span>
+                    <span id="drawDishBtnLabel">在「米粉米线」里抽一道</span>
                   </button>
                   <button type="button" class="btn-plain" id="redrawCategoryBtn">
                     换个方向
@@ -125,7 +124,7 @@
             </div>
           </div>
 
-          <!-- STAGE 2: 第二步 —— 无边框融入白底的手绘菜品插画 + 自然解读 -->
+          <!-- STAGE 2: 第二步 —— 揭晓具体菜品 + 天气心情关联与夸夸解读 -->
           <div class="stage-pane stage-dish hidden" id="stageDishView">
             <div class="dish-stage-top">
               <div class="dish-illustration-wrap" id="dishCartoonFrame">
@@ -145,8 +144,10 @@
                   鲜熬番茄红汤，肥牛卷吸满酸甜汤汁
                 </p>
 
-                <!-- 用自然中点分隔取代一堆灰色圆角小盒子 -->
                 <p class="dish-meta-inline" id="dishQuickTags"></p>
+
+                <!-- 参与感回显条：展示本次结合了哪些天气/心情/口味/忌口 -->
+                <p class="active-factors-echo hidden" id="activeFactorsEcho"></p>
 
                 <div class="copy-action-wrap">
                   <button type="button" class="btn-outline-sm" id="copyDeliveryNameBtn">
@@ -156,17 +157,17 @@
               </div>
             </div>
 
-            <!-- 细线分隔的探索笔记（无灰色背景框套娃） -->
+            <!-- 细线分隔的解读与夸夸区 -->
             <div class="notes-section">
-              <div class="notes-tabs" role="tablist" aria-label="口味解读">
+              <div class="notes-tabs" role="tablist" aria-label="专属解读">
                 <button type="button" class="note-tab active" data-insight="mirror" id="expTabMirror">
-                  为什么适合现在
+                  为什么偏偏抽中它
                 </button>
                 <button type="button" class="note-tab" data-insight="persona" id="expTabPersona">
-                  同款胃口画像
+                  今日夸夸与画像
                 </button>
                 <button type="button" class="note-tab" data-insight="ritual" id="expTabRitual">
-                  怎么点更好吃
+                  点单窍门与小彩蛋
                 </button>
               </div>
 
@@ -185,33 +186,40 @@
           </div>
         </div>
 
-        <!-- 右侧轻量天气/心情栏：仅用一道极浅竖线分隔，无厚重外框 -->
-        <aside class="side-vibes" id="sideVibeDrawer" aria-label="今日天气与心情">
+        <!-- 右侧 5 大维度可多选状态栏（天气 / 心情 / 状态 / 口味 / 忌口，每组10项，支持自由多选与收起） -->
+        <aside class="side-vibes" id="sideVibeDrawer" aria-label="天气、心情、状态、口味与过敏忌口">
           <div class="side-vibes-head">
             <div>
-              <h2 class="side-vibes-title">今日小状态</h2>
-              <p class="side-vibes-sub" id="vibeCountHint">选填 · 点两下更准</p>
+              <h2 class="side-vibes-title">此刻线索（可多选）</h2>
+              <p class="side-vibes-sub" id="vibeCountHint">选填 · 勾几项试试，解读更懂你</p>
             </div>
             <div class="side-vibes-actions">
-              <button type="button" class="link-muted hidden" id="clearVibesBtn">重置</button>
+              <button type="button" class="link-muted hidden" id="clearVibesBtn">清空</button>
               <button type="button" class="link-muted" id="minimizeVibeDrawerBtn" aria-label="收起状态栏">
                 收起
               </button>
             </div>
           </div>
 
-          <div class="vibe-groups" id="vibeRowsContainer"></div>
+          <!-- 已选标签汇总条（跨维度一目了然，点击可直接移除） -->
+          <div class="picked-summary-strip hidden" id="pickedSummaryStrip"></div>
+
+          <!-- 5 大维度切换小标签，避免 50 个按钮一次堆满屏幕 -->
+          <div class="dim-tabs" id="dimTabsBar" role="tablist" aria-label="选择维度"></div>
+
+          <!-- 当前维度的 10 个可多选胶囊 -->
+          <div class="dim-options-panel" id="vibeRowsContainer"></div>
         </aside>
       </div>
     </section>
 
     <!-- =====================================================
-         PAGE 2: 人数与场景（清爽分段排版，去除卡片堆叠）
+         PAGE 2: 人数与场景
          ===================================================== -->
     <section class="page-section" id="page-scene" role="tabpanel" aria-labelledby="tabScene" hidden>
       <div class="section-intro">
         <h1 class="section-heading">几个人，什么场合？</h1>
-        <p class="section-sub">改完直接点下方按钮重新抽签，选项会自动跟着人数调整。</p>
+        <p class="section-sub">共收录 16 大类、237 道手绘美食，选项会随人数与忌口实时调整。</p>
       </div>
 
       <div class="clean-block">
@@ -236,7 +244,7 @@
       </div>
 
       <div class="confirm-row">
-        <span class="pool-note" id="scenePoolStat">当前共有 64 道候选菜</span>
+        <span class="pool-note" id="scenePoolStat">当前共有 150 道候选菜</span>
         <button type="button" class="btn-ink" id="saveSceneGoDrawBtn">
           去抽签
         </button>
@@ -244,15 +252,14 @@
     </section>
 
     <!-- =====================================================
-         PAGE 3: 全部菜单（杂志目录式清爽排版）
+         PAGE 3: 全部菜单（237 道手绘美食全图鉴）
          ===================================================== -->
     <section class="page-section" id="page-atlas" role="tabpanel" aria-labelledby="tabAtlas" hidden>
       <div class="section-intro">
-        <h1 class="section-heading">全部菜单</h1>
-        <p class="section-sub">不想抽某个品类可以关掉右侧开关；看到想吃的也可以直接点菜名。</p>
+        <h1 class="section-heading">全部菜单（237 道）</h1>
+        <p class="section-sub">不想抽某个品类可关掉右侧开关；已勾选过敏忌口时会自动隐藏不适合的菜品。</p>
       </div>
 
-      <!-- 最近记录 -->
       <div class="recent-bar" id="recentBarWrap">
         <div class="recent-head">
           <span class="recent-label">最近抽过</span>
@@ -261,12 +268,11 @@
         <div class="recent-list" id="historyList"></div>
       </div>
 
-      <!-- 目录式分类列表 -->
       <div class="catalog-list" id="atlasGrid"></div>
     </section>
   </main>
 
-  <script src="data.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="data.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

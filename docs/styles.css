@@ -247,13 +247,13 @@ button:focus-visible {
 }
 
 /* =====================================================
-   抽签页开放布局：左侧无边框舞台 + 右侧细竖线分隔栏
+   抽签页开放布局：左侧无边框舞台 + 右侧多维可多选栏
    ===================================================== */
 .oracle-layout {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 232px;
-  gap: 44px;
+  grid-template-columns: minmax(0, 1fr) 268px;
+  gap: 40px;
   align-items: start;
 }
 
@@ -453,6 +453,13 @@ button:focus-visible {
   color: var(--ink-muted);
 }
 
+.active-factors-echo {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  color: var(--accent-warm);
+  line-height: 1.5;
+}
+
 .copy-action-wrap {
   margin-top: 16px;
 }
@@ -627,33 +634,118 @@ button:focus-visible {
   gap: 14px;
 }
 
-.vibe-group-block {
+/* 已选线索小汇总条 */
+.picked-summary-strip {
   display: flex;
-  flex-direction: column;
-  gap: 7px;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--line);
 }
 
-.vibe-group-title {
-  font-size: 0.74rem;
+.picked-mini-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.picked-mini-tag.is-exclusion {
+  background: var(--accent-warm);
+}
+
+.picked-mini-tag .rm-x {
+  opacity: 0.65;
+  margin-left: 2px;
+  font-size: 0.7rem;
+}
+
+/* 5 大维度切换栏 */
+.dim-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+}
+
+.dim-tab-btn {
+  position: relative;
+  padding: 4px 2px 8px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.dim-tab-btn:hover {
+  color: var(--ink);
+}
+
+.dim-tab-btn.active {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.dim-tab-btn.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background: var(--ink);
+}
+
+.dim-dot-count {
+  font-size: 0.68rem;
+  color: var(--accent-warm);
+  font-weight: 700;
+  margin-left: 1px;
+}
+
+.dim-options-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dim-helper-caption {
+  margin: 0;
+  font-size: 0.73rem;
   color: var(--ink-muted);
 }
 
 .vibe-pills-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
 }
 
 .vibe-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  border-radius: var(--radius-pill);
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 10px;
   background: var(--bg-subtle);
   color: var(--ink-body);
-  font-size: 0.78rem;
+  font-size: 0.77rem;
+  text-align: left;
+  min-width: 0;
   transition: all 0.16s var(--ease);
+}
+
+.vibe-pill span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .vibe-pill:hover {
@@ -662,6 +754,11 @@ button:focus-visible {
 
 .vibe-pill.selected {
   background: var(--ink);
+  color: #ffffff;
+}
+
+.vibe-pill.selected.exclusion-pill {
+  background: var(--accent-warm);
   color: #ffffff;
 }
 
