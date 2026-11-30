@@ -53,6 +53,14 @@ button:focus-visible {
   display: none !important;
 }
 
+.sr-clip-helper {
+  position: fixed;
+  top: -9999px;
+  left: -9999px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* 顶部轻提示 */
 .minimal-toast {
   position: fixed;

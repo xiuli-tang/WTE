@@ -1,8 +1,70 @@
 (() => {
+  'use strict';
+
   const STORAGE_KEY_CONCISE = 'whatToEat.v8.conciseMode';
   const STORAGE_KEY_HISTORY = 'whatToEat.v8.history';
+  const SAFE_DISH_ID_RE = /^[a-z]{2,3}-\d{1,3}$/;
+  const MAX_STORAGE_BYTES = 8192;
 
   const data = window.WHAT_TO_EAT_DATA;
+
+  // 预编译全部正则并建立合法菜品 ID 白名单，随后递归冻结全局数据防止运行时篡改
+  const validDishIds = new Set();
+  const validCategoryIds = new Set();
+  const compiledExcludeMap = new Map();
+  const compiledFlavorMap = new Map();
+
+  (function prepareAndFreezeSecurityModel() {
+    if (!data || !Array.isArray(data.categories)) return;
+    data.categories.forEach((cat) => {
+      validCategoryIds.add(cat.id);
+      (cat.dishes || []).forEach((d) => validDishIds.add(d.id));
+    });
+
+    if (data.vibeDimensions) {
+      Object.values(data.vibeDimensions).forEach((dim) => {
+        (dim.options || []).forEach((opt) => {
+          if (opt.excludeRegex) {
+            compiledExcludeMap.set(opt.id, new RegExp(opt.excludeRegex));
+          }
+          if (opt.flavorKeyword) {
+            compiledFlavorMap.set(opt.id, new RegExp(opt.flavorKeyword));
+          }
+        });
+      });
+    }
+
+    function deepFreeze(obj) {
+      if (!obj || typeof obj !== 'object' || Object.isFrozen(obj)) return obj;
+      Object.freeze(obj);
+      Object.keys(obj).forEach((key) => deepFreeze(obj[key]));
+      return obj;
+    }
+    deepFreeze(data);
+  })();
+
+  // 客户端高频脚本/连点限流器（防止恶意脚本狂刷 DOM 与剪贴板）
+  const actionTimestamps = new Map();
+  let burstWindowStart = 0;
+  let burstActionCount = 0;
+
+  function allowAction(actionName, cooldownMs = 240) {
+    const now = Date.now();
+    if (now - burstWindowStart > 2000) {
+      burstWindowStart = now;
+      burstActionCount = 0;
+    }
+    burstActionCount += 1;
+    if (burstActionCount > 30) {
+      return false;
+    }
+    const last = actionTimestamps.get(actionName) || 0;
+    if (now - last < cooldownMs) {
+      return false;
+    }
+    actionTimestamps.set(actionName, now);
+    return true;
+  }
 
   const DIM_TAB_LABELS = {
     weather: '天气',
@@ -33,7 +95,7 @@
     selectedDish: null,
     currentSurprise: '',
     activeInsightTab: 'mirror', // 'mirror' | 'persona' | 'ritual'
-    history: loadJSON(STORAGE_KEY_HISTORY, []),
+    history: loadSanitizedHistory(STORAGE_KEY_HISTORY),
     isAnimating: false
   };
 
@@ -46,24 +108,52 @@
     }
   }
 
-  function loadJSON(key, fallback) {
+  // 严格校验并清洗 localStorage 历史数据，阻断本地存储投毒与 DOM 注入
+  function loadSanitizedHistory(key) {
     try {
       const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
+      if (!raw || raw.length > MAX_STORAGE_BYTES) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+
+      const clean = [];
+      for (const item of parsed) {
+        if (!item || typeof item !== 'object') continue;
+        if (!validCategoryIds.has(item.categoryId)) continue;
+        if (!validDishIds.has(item.dishId) || !SAFE_DISH_ID_RE.test(item.dishId)) continue;
+        const diners = Number.isInteger(item.diners) ? Math.max(1, Math.min(12, item.diners)) : 1;
+        clean.push({
+          categoryId: String(item.categoryId),
+          dishId: String(item.dishId),
+          name: String(item.name || '').slice(0, 48),
+          shortName: String(item.shortName || item.name || '').slice(0, 24),
+          diners,
+          scenarioId: String(item.scenarioId || 'after-school').slice(0, 32),
+          scenarioLabel: String(item.scenarioLabel || '').slice(0, 20)
+        });
+        if (clean.length >= 10) break;
+      }
+      return clean;
     } catch {
-      return fallback;
+      return [];
     }
   }
 
   function saveItem(key, val) {
     try {
-      localStorage.setItem(key, typeof val === 'string' ? val : JSON.stringify(val));
+      const serialized = typeof val === 'string' ? val : JSON.stringify(val);
+      if (serialized.length <= MAX_STORAGE_BYTES) {
+        localStorage.setItem(key, serialized);
+      }
     } catch {
       // ignore
     }
   }
 
   function getDishCartoonSrc(dishId) {
+    if (!SAFE_DISH_ID_RE.test(String(dishId))) {
+      return 'assets/hero-portal.jpg';
+    }
     return `assets/dishes/${dishId}.jpg`;
   }
 
@@ -232,16 +322,15 @@
     if (i >= 0) arr.splice(i, 1);
   }
 
-  // 检查某道菜是否触碰了已勾选的过敏/忌口排除项
+  // 检查某道菜是否触碰了已勾选的过敏/忌口排除项（使用预编译正则避免重复编译开销）
   function isDishExcludedByAllergens(dish, cat) {
     const activeAllergens = getSelectedVibeItems('allergens');
     if (activeAllergens.length === 0) return false;
 
     const fullText = `${dish.name} ${dish.shortName || ''} ${dish.subtitle || ''} ${cat ? cat.name : ''}`;
     for (const item of activeAllergens) {
-      if (!item.excludeRegex) continue;
-      const re = new RegExp(item.excludeRegex);
-      if (re.test(fullText)) {
+      const re = compiledExcludeMap.get(item.id);
+      if (re && re.test(fullText)) {
         return true;
       }
     }
@@ -352,9 +441,9 @@
           if (dish.spice === '不辣') w += 3.5;
           else if (/中辣|重辣/.test(dish.spice)) w *= 0.15;
         }
-        if (f.flavorKeyword) {
-          const re = new RegExp(f.flavorKeyword);
-          if (re.test(text)) w += 2.6;
+        const re = compiledFlavorMap.get(f.id);
+        if (re && re.test(text)) {
+          w += 2.6;
         }
       });
 
@@ -585,6 +674,7 @@
   }
 
   function handleFirstDrawCategory() {
+    if (!allowAction('drawCategory', 240)) return;
     ensureValidPool();
     const cats = getEligibleCategories({ includeDisabled: false });
     if (cats.length === 0) return;
@@ -616,6 +706,7 @@
   }
 
   function handleSecondDrawDish() {
+    if (!allowAction('drawDish', 240)) return;
     if (!state.selectedCategory) return;
     const cats = getEligibleCategories({ includeDisabled: true });
     const freshCat =
@@ -766,8 +857,8 @@
         const directHit = flavorPicked.some((f) => {
           if (f.flavorRule === 'spicy') return /辣/.test(dishFullText) && dish.spice !== '不辣';
           if (f.flavorRule === 'non_spicy') return dish.spice === '不辣';
-          if (f.flavorKeyword) return new RegExp(f.flavorKeyword).test(dishFullText);
-          return false;
+          const re = compiledFlavorMap.get(f.id);
+          return Boolean(re && re.test(dishFullText));
         });
         const names = flavorPicked.map((f) => f.shortLabel).join('、');
         flavorTail = directHit
@@ -820,6 +911,7 @@
   }
 
   async function copyDeliveryKeyword() {
+    if (!allowAction('copyKeyword', 450)) return;
     if (!state.selectedDish) return;
     const keyword = state.selectedDish.shortName || state.selectedDish.name;
     try {
@@ -828,8 +920,8 @@
     } catch {
       const ta = document.createElement('textarea');
       ta.value = keyword;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
+      ta.className = 'sr-clip-helper';
+      ta.setAttribute('readonly', '');
       document.body.appendChild(ta);
       ta.select();
       try {
@@ -997,10 +1089,15 @@
       chip.type = 'button';
       chip.className = 'recent-item';
       const label = state.conciseMode ? h.shortName : h.name;
-      chip.innerHTML = `
-        <img src="${getDishCartoonSrc(h.dishId)}" alt="" class="recent-thumb" loading="lazy" />
-        <span>${escapeHTML(label)}</span>
-      `;
+      const thumb = document.createElement('img');
+      thumb.src = getDishCartoonSrc(h.dishId);
+      thumb.alt = '';
+      thumb.className = 'recent-thumb';
+      thumb.loading = 'lazy';
+      const txt = document.createElement('span');
+      txt.textContent = label;
+      chip.appendChild(thumb);
+      chip.appendChild(txt);
       chip.addEventListener('click', () => {
         const foundCat = data.categories.find((c) => c.id === h.categoryId);
         const foundDish = foundCat && foundCat.dishes.find((d) => d.id === h.dishId);
