@@ -3,338 +3,270 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>今天吃什么 — 食格灵感盲盒</title>
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <title>今天吃什么</title>
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
-  <!-- 清透呼吸极光背景 -->
-  <div class="aurora-canvas" aria-hidden="true">
-    <div class="aurora-glow glow-1"></div>
-    <div class="aurora-glow glow-2"></div>
-    <div class="aurora-glow glow-3"></div>
+  <!-- 轻提示 -->
+  <div class="minimal-toast" id="copyToast" role="status" aria-live="polite">
+    <span id="copyToastText">已复制</span>
   </div>
 
-  <!-- 复制成功轻提示 Toast -->
-  <div class="apple-toast" id="copyToast" role="status" aria-live="polite">
-    <span class="toast-check">✓</span>
-    <span id="copyToastText">已复制外卖搜索词</span>
-  </div>
+  <!-- 极简顶栏：纯文字排版导航，无套娃圆框 -->
+  <header class="top-nav">
+    <div class="top-nav-inner">
+      <button type="button" class="site-wordmark" id="brandHomeBtn">
+        今天吃什么
+      </button>
 
-  <div class="app-shell">
-    <!-- 顶部 Apple 毛玻璃导航栏 + 版本切换（灵感版 ⇄ 外卖极简） -->
-    <header class="glass-header">
-      <div class="brand-btn" id="brandHomeBtn" role="button" tabindex="0" aria-label="回到食格盲盒首页">
-        <span class="brand-mark" aria-hidden="true">✦</span>
-        <span class="brand-text">今天吃什么</span>
-      </div>
-
-      <nav class="page-segmented" role="tablist" aria-label="页面切换">
-        <button type="button" class="nav-pill active" role="tab" aria-selected="true" data-page="oracle" id="tabOracle">
-          ✨ 食格盲盒
+      <nav class="nav-links" role="tablist" aria-label="页面导航">
+        <button type="button" class="nav-link active" role="tab" aria-selected="true" data-page="oracle" id="tabOracle">
+          抽签
         </button>
-        <button type="button" class="nav-pill" role="tab" aria-selected="false" data-page="scene" id="tabScene">
-          🎛️ 场景与人数
+        <button type="button" class="nav-link" role="tab" aria-selected="false" data-page="scene" id="tabScene">
+          人数与场景
         </button>
-        <button type="button" class="nav-pill" role="tab" aria-selected="false" data-page="atlas" id="tabAtlas">
-          📖 食格图鉴
+        <button type="button" class="nav-link" role="tab" aria-selected="false" data-page="atlas" id="tabAtlas">
+          全部菜单
         </button>
       </nav>
 
-      <!-- 版本切换器：灵感详尽版 vs 外卖极简版 -->
-      <div class="version-toggle" role="group" aria-label="菜名显示模式切换">
-        <button type="button" class="ver-btn active" data-concise="false" id="verRichBtn" title="完整灵感菜名与心理食格解读">
-          灵感版
+      <!-- 菜名模式切换：详细 / 搜外卖 -->
+      <div class="mode-switch" role="group" aria-label="菜名简繁切换">
+        <button type="button" class="mode-btn active" data-concise="false" id="verRichBtn" title="完整菜名与介绍">
+          详细
         </button>
-        <button type="button" class="ver-btn" data-concise="true" id="verConciseBtn" title="简短精准菜名，一键复制搜美团/饿了么">
-          🛵 外卖极简
+        <button type="button" class="mode-btn" data-concise="true" id="verConciseBtn" title="简短通用词，方便直接搜外卖">
+          搜外卖
         </button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <main class="viewport-stage">
-      <!-- =====================================================
-           PAGE 1: 食格盲盒主舞台 + 右侧可收起/展开的可爱天气心情贴纸栏
-           ===================================================== -->
-      <section class="page-panel active" id="page-oracle" role="tabpanel" aria-labelledby="tabOracle">
-        <!-- 顶部干净轻巧的上下文条 + 右侧收起态可爱天气胶囊入口 -->
-        <div class="context-whisper-bar">
-          <button type="button" class="context-badge-btn" id="quickContextJumpBtn" title="点击调整人数与就餐场景">
-            <span class="live-dot"></span>
-            <span id="activeContextSummary">1人独享 · 🎒 放学后</span>
-            <span class="subtle-arrow">切换 ›</span>
-          </button>
+  <main class="main-wrap">
+    <!-- =====================================================
+         PAGE 1: 抽签主页面（开放式留白画布，无外层大盒子套小盒子）
+         ===================================================== -->
+    <section class="page-section active" id="page-oracle" role="tabpanel" aria-labelledby="tabOracle">
+      <!-- 顶部轻量状态行 -->
+      <div class="sub-bar">
+        <button type="button" class="context-inline-btn" id="quickContextJumpBtn" title="点击修改人数与场景">
+          <span id="activeContextSummary">1 个人 · 放学后</span>
+          <span class="inline-change">修改</span>
+        </button>
 
-          <!-- 当右侧小气象抽屉收起时，显示在右上方的可爱糖果胶囊按钮 -->
-          <button
-            type="button"
-            class="cute-dock-pill hidden"
-            id="expandVibeDockBtn"
-            aria-expanded="false"
-            aria-controls="sideVibeDrawer"
-          >
-            <span class="dock-cloud-bob" aria-hidden="true">🌤️</span>
-            <span class="dock-pill-text" id="dockVibeSummaryText">今日小气象贴纸</span>
-            <span class="dock-mini-emojis" id="dockMiniEmojis"></span>
-            <span class="dock-expand-tag">展开 ▾</span>
-          </button>
-        </div>
+        <!-- 右侧天气心情栏收起时的轻量入口 -->
+        <button
+          type="button"
+          class="vibe-toggle-trigger hidden"
+          id="expandVibeDockBtn"
+          aria-expanded="false"
+          aria-controls="sideVibeDrawer"
+        >
+          <span id="dockMiniEmojis"></span>
+          <span id="dockVibeSummaryText">加点天气心情</span>
+          <span aria-hidden="true">+</span>
+        </button>
+      </div>
 
-        <!-- 主体双栏弹性布局：左侧核心神谕卡 + 右侧可收起可爱贴纸挂件 -->
-        <div class="oracle-workspace" id="oracleWorkspace">
-          <!-- 核心三阶段神谕舞台：
-               Stage 0 (idle): 神秘穹顶插画 + 第一抽按钮（不剧透任何食品大类！）
-               Stage 1 (category): 震撼揭晓唯一选中大类 + 食格原型 + 第二抽按钮
-               Stage 2 (dish): 专属可爱卡通菜品插画 + 外卖极简复制 + 心理印证标签 -->
-          <div class="oracle-card-shell">
-            <!-- STAGE 0: 初始待开启态（零大类剧透，极简神秘） -->
-            <div class="oracle-stage stage-idle" id="stageIdleView">
-              <div class="portal-visual-wrap">
-                <img
-                  src="assets/hero-portal.jpg"
-                  alt="食格灵感穹顶"
-                  class="portal-art-img"
-                />
+      <!-- 主体分栏：左侧开放式舞台 + 右侧细线分隔的轻量天气心情贴纸栏 -->
+      <div class="oracle-layout" id="oracleWorkspace">
+        <div class="open-stage" id="oracleCardShell">
+          <!-- STAGE 0: 初始页（不剧透大类列表，干净克制） -->
+          <div class="stage-pane stage-idle" id="stageIdleView">
+            <div class="portal-illustration">
+              <img src="assets/hero-portal.jpg" alt="" class="portal-img" />
+            </div>
+
+            <h1 class="hero-heading">今天吃点啥？</h1>
+            <p class="hero-subtext" id="idleSubPrompt">
+              1 个人 · 放学后 — 先盲抽一个大方向，再翻具体吃哪道。
+            </p>
+
+            <div class="action-row">
+              <button type="button" class="btn-ink" id="drawCategoryBtn">
+                先抽大方向
+              </button>
+            </div>
+          </div>
+
+          <!-- STAGE 1: 第一步 —— 只揭晓抽中的大方向与食客画像 -->
+          <div class="stage-pane stage-category hidden" id="stageCategoryView">
+            <div class="cat-stage-layout">
+              <div class="cat-visual">
+                <img src="assets/art-noodles.jpg" alt="" class="cat-img" id="catStageArtImg" />
               </div>
 
-              <div class="idle-copy">
-                <span class="stage-step-chip">两步渐进式食格占卜</span>
-                <h1 class="idle-headline">今天，你的味蕾属于哪种食格？</h1>
-                <p class="idle-description" id="idleSubPrompt">
-                  当前守护场：「1人独享 · 放学后」。第一抽先揭晓你的本命食格大类，第二抽再翻出细分单品。
+              <div class="cat-copy">
+                <p class="eyebrow-line">
+                  <span>第一步 · 抽中方向</span>
+                  <span class="dot-sep">·</span>
+                  <span id="catStageTribePill">约 8.6% 的人同款胃口</span>
                 </p>
-              </div>
 
-              <div class="stage-cta-row">
-                <button type="button" class="btn-primary-halo" id="drawCategoryBtn">
-                  <span class="btn-spark" aria-hidden="true">✦</span>
-                  <span>第一抽 · 揭晓今日食格大类</span>
-                </button>
-              </div>
-            </div>
+                <h1 class="cat-heading" id="catStageTitle">米粉米线</h1>
 
-            <!-- STAGE 1: 第一抽完成 —— 仅揭晓命中的宽泛大类与专属食格原型 -->
-            <div class="oracle-stage stage-category hidden" id="stageCategoryView">
-              <div class="reveal-flash-bar">
-                <span class="step-done-pill">STEP 1 · 本命大类已锁定</span>
-                <span class="tribe-pill" id="catStageTribePill">与 8.6% 同频食客共鸣</span>
-              </div>
+                <p class="persona-line">
+                  <span class="persona-tag" id="catStageCodeBadge">汤粉派</span>
+                  <span id="catStagePersonaTitle">热汤嗦粉回血型</span>
+                </p>
 
-              <div class="cat-reveal-hero">
-                <div class="cat-art-frame">
-                  <img src="assets/art-noodles.jpg" alt="" class="cat-art-img" id="catStageArtImg" />
-                </div>
+                <p class="cat-quote" id="catStageTagline"></p>
 
-                <div class="cat-archetype-body">
-                  <div class="archetype-code-badge" id="catStageCodeBadge">SLRP · 灵动水象</div>
-                  <h2 class="cat-reveal-name">
-                    <span id="catStageIcon">🍜</span>
-                    <span id="catStageTitle">米粉米线</span>
-                  </h2>
-                  <p class="cat-archetype-title" id="catStagePersonaTitle">「雾气里的感官浪漫家」</p>
-                  <p class="cat-archetype-quote" id="catStageTagline"></p>
+                <div class="action-row left-align">
+                  <button type="button" class="btn-ink" id="drawDishBtn">
+                    <span id="drawDishBtnLabel">再抽吃哪一道</span>
+                  </button>
+                  <button type="button" class="btn-plain" id="redrawCategoryBtn">
+                    换个方向
+                  </button>
                 </div>
               </div>
-
-              <div class="stage-cta-row">
-                <button type="button" class="btn-primary-halo pulse-cta" id="drawDishBtn">
-                  <span class="btn-spark" aria-hidden="true">✦</span>
-                  <span id="drawDishBtnLabel">第二抽 · 抽取「米粉米线」细分本命菜</span>
-                </button>
-                <button type="button" class="btn-ghost-pill" id="redrawCategoryBtn">
-                  ↻ 换个大类重抽
-                </button>
-              </div>
             </div>
+          </div>
 
-            <!-- STAGE 2: 第二抽完成 —— 每道菜专属可爱卡通插画 + 外卖一键搜 + 深度食格印证 -->
-            <div class="oracle-stage stage-dish hidden" id="stageDishView">
-              <div class="sparkle-burst" id="dishSparkleLayer" aria-hidden="true"></div>
+          <!-- STAGE 2: 第二步 —— 无边框融入白底的手绘菜品插画 + 自然解读 -->
+          <div class="stage-pane stage-dish hidden" id="stageDishView">
+            <div class="dish-stage-top">
+              <div class="dish-illustration-wrap" id="dishCartoonFrame">
+                <img src="assets/dishes/rn-1.jpg" alt="" class="dish-illustration" id="dishStageArtImg" />
+              </div>
 
-              <div class="dish-top-meta">
-                <div class="dish-breadcrumb" id="dishStageBreadcrumb">
-                  <span id="dishCatIcon">🍜</span>
+              <div class="dish-info">
+                <p class="eyebrow-line">
                   <span id="dishCatName">米粉米线</span>
-                  <span class="sep">·</span>
-                  <span id="dishArchetypeCode">SLRP · 灵动水象</span>
-                </div>
+                  <span class="dot-sep">·</span>
+                  <span id="dishArchetypeCode">汤粉派</span>
+                  <span class="concise-hint hidden" id="conciseModeBadge">外卖搜索词</span>
+                </p>
 
-                <div class="resonance-meter">
-                  <span class="resonance-dot"></span>
-                  <span id="dishResonanceScore">今日磁场契合度 97%</span>
-                </div>
-              </div>
+                <h1 class="dish-heading" id="dishFinalTitle">浓汤番茄肥牛米线</h1>
+                <p class="dish-desc" id="dishFinalSubtitle">
+                  鲜熬番茄红汤，肥牛卷吸满酸甜汤汁
+                </p>
 
-              <div class="dish-showcase-grid">
-                <div class="dish-art-column">
-                  <div class="dish-cartoon-frame" id="dishCartoonFrame">
-                    <img src="assets/dishes/rn-1.jpg" alt="" class="dish-cartoon-img" id="dishStageArtImg" />
-                    <span class="cartoon-sticker-tag">专属手绘卡</span>
-                  </div>
-                </div>
+                <!-- 用自然中点分隔取代一堆灰色圆角小盒子 -->
+                <p class="dish-meta-inline" id="dishQuickTags"></p>
 
-                <div class="dish-main-column">
-                  <div class="concise-indicator hidden" id="conciseModeBadge">
-                    🛵 外卖极简模式 · 可直接搜同款
-                  </div>
-
-                  <h1 class="dish-final-name" id="dishFinalTitle">浓汤番茄肥牛米线</h1>
-                  <p class="dish-final-sub" id="dishFinalSubtitle">
-                    鲜熬番茄红汤 · 肥牛卷吸满酸甜汁水 · 滑嫩米线
-                  </p>
-
-                  <div class="dish-quick-tags" id="dishQuickTags"></div>
-
-                  <!-- 一键复制搜外卖快捷栏 -->
-                  <div class="delivery-copy-row">
-                    <button type="button" class="btn-copy-delivery" id="copyDeliveryNameBtn">
-                      <span aria-hidden="true">📋</span>
-                      <span id="copyDeliveryBtnText">复制外卖词「番茄肥牛米线」</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 激发探索欲与心理印证的交互解读卡 -->
-              <div class="validation-explorer">
-                <div class="explorer-tabs" role="tablist" aria-label="深度食格解析">
-                  <button type="button" class="exp-tab active" data-insight="mirror" id="expTabMirror">
-                    🪞 为什么偏偏是它
-                  </button>
-                  <button type="button" class="exp-tab" data-insight="persona" id="expTabPersona">
-                    🧬 食格隐藏面与同类
-                  </button>
-                  <button type="button" class="exp-tab" data-insight="ritual" id="expTabRitual">
-                    🥢 灵魂点单暗号
+                <div class="copy-action-wrap">
+                  <button type="button" class="btn-outline-sm" id="copyDeliveryNameBtn">
+                    <span id="copyDeliveryBtnText">复制「番茄肥牛米线」搜外卖</span>
                   </button>
                 </div>
-
-                <div class="explorer-content-box" id="explorerContentBox"></div>
-              </div>
-
-              <!-- 底部操作栏 -->
-              <div class="stage-cta-row dish-footer-actions">
-                <button type="button" class="btn-primary-halo" id="rerollSubDishBtn">
-                  <span aria-hidden="true">🎯</span>
-                  <span id="rerollSubDishLabel">在「米粉米线」里换一道</span>
-                </button>
-                <button type="button" class="btn-ghost-pill" id="restartOracleBtn">
-                  ✨ 重新开启第一抽
-                </button>
               </div>
             </div>
-          </div>
 
-          <!-- 右侧可收起/展开的可爱天气与心情贴纸小挂件 -->
-          <aside class="side-vibe-drawer" id="sideVibeDrawer" aria-label="今日小气象与心情贴纸">
-            <div class="vibe-drawer-header">
-              <div class="vibe-drawer-brand">
-                <span class="cute-cloud-icon" aria-hidden="true">☁️</span>
-                <div>
-                  <h2 class="vibe-drawer-title">小气象贴纸</h2>
-                  <p class="vibe-drawer-hint" id="vibeCountHint">随心选 · 不选也能抽</p>
-                </div>
-              </div>
-
-              <div class="vibe-drawer-controls">
-                <button type="button" class="vibe-reset-mini hidden" id="clearVibesBtn" title="清空已选贴纸">
-                  清空
+            <!-- 细线分隔的探索笔记（无灰色背景框套娃） -->
+            <div class="notes-section">
+              <div class="notes-tabs" role="tablist" aria-label="口味解读">
+                <button type="button" class="note-tab active" data-insight="mirror" id="expTabMirror">
+                  为什么适合现在
                 </button>
-                <button
-                  type="button"
-                  class="vibe-minimize-btn"
-                  id="minimizeVibeDrawerBtn"
-                  title="收起至右侧胶囊"
-                  aria-label="收起小气象面板"
-                >
-                  <span>收起</span>
-                  <span aria-hidden="true">›</span>
+                <button type="button" class="note-tab" data-insight="persona" id="expTabPersona">
+                  同款胃口画像
+                </button>
+                <button type="button" class="note-tab" data-insight="ritual" id="expTabRitual">
+                  怎么点更好吃
                 </button>
               </div>
+
+              <div class="note-body" id="explorerContentBox"></div>
             </div>
 
-            <div class="vibe-sticker-sections" id="vibeRowsContainer">
-              <!-- 由 JS 渲染可爱的糖果色贴纸按钮（体感 / 天气 / 心情） -->
+            <!-- 底部操作 -->
+            <div class="action-row dish-actions">
+              <button type="button" class="btn-ink" id="rerollSubDishBtn">
+                <span id="rerollSubDishLabel">换一道米粉米线</span>
+              </button>
+              <button type="button" class="btn-plain" id="restartOracleBtn">
+                重新抽大方向
+              </button>
             </div>
-          </aside>
-        </div>
-      </section>
-
-      <!-- =====================================================
-           PAGE 2: 场景与人数定制页（纯点选卡片，零文字输入疲劳）
-           ===================================================== -->
-      <section class="page-panel" id="page-scene" role="tabpanel" aria-labelledby="tabScene" hidden>
-        <div class="subpage-header">
-          <h1 class="subpage-title">调整就餐人数与场景</h1>
-          <p class="subpage-desc">全点选零输入，切换后自动适配专属一人食格或多人欢聚池</p>
-        </div>
-
-        <div class="scene-studio-grid">
-          <div class="apple-card">
-            <div class="card-head-row">
-              <div>
-                <span class="card-eyebrow">DINERS</span>
-                <h2 class="card-heading">几个人一起吃？</h2>
-              </div>
-              <div class="stepper-pill" role="group" aria-label="人数微调">
-                <button type="button" class="stepper-circle" id="decreaseDinersBtn" aria-label="减少人数">−</button>
-                <span class="stepper-val" id="exactDinerDisplay">1 人</span>
-                <button type="button" class="stepper-circle" id="increaseDinersBtn" aria-label="增加人数">+</button>
-              </div>
-            </div>
-
-            <div class="diner-preset-grid" id="dinerPresetsContainer"></div>
-            <p class="mode-explain-note" id="sceneDinerNote"></p>
-          </div>
-
-          <div class="apple-card">
-            <div class="card-head-row">
-              <div>
-                <span class="card-eyebrow">SCENARIO</span>
-                <h2 class="card-heading">这顿饭是什么氛围？</h2>
-              </div>
-            </div>
-
-            <div class="scenario-grid" id="scenarioContainer"></div>
-            <p class="mode-explain-note neutral" id="scenarioTagline"></p>
           </div>
         </div>
 
-        <div class="scene-confirm-bar">
-          <div class="confirm-info">
-            <strong id="scenePoolStat">当前守护池：95 道精选美味待唤醒</strong>
-            <span id="sceneSubHint">返回盲盒页后将为你隐藏大类悬念，重新开启第一抽</span>
+        <!-- 右侧轻量天气/心情栏：仅用一道极浅竖线分隔，无厚重外框 -->
+        <aside class="side-vibes" id="sideVibeDrawer" aria-label="今日天气与心情">
+          <div class="side-vibes-head">
+            <div>
+              <h2 class="side-vibes-title">今日小状态</h2>
+              <p class="side-vibes-sub" id="vibeCountHint">选填 · 点两下更准</p>
+            </div>
+            <div class="side-vibes-actions">
+              <button type="button" class="link-muted hidden" id="clearVibesBtn">重置</button>
+              <button type="button" class="link-muted" id="minimizeVibeDrawerBtn" aria-label="收起状态栏">
+                收起
+              </button>
+            </div>
           </div>
-          <button type="button" class="btn-primary-halo" id="saveSceneGoDrawBtn">
-            <span>✦ 锁定氛围，去开启第一抽</span>
-          </button>
-        </div>
-      </section>
 
-      <!-- =====================================================
-           PAGE 3: 食格图鉴与历史记录页（每道菜均配专属可爱卡通插画）
-           ===================================================== -->
-      <section class="page-panel" id="page-atlas" role="tabpanel" aria-labelledby="tabAtlas" hidden>
-        <div class="subpage-header">
-          <h1 class="subpage-title">食格全图鉴 &amp; 卡通菜谱</h1>
-          <p class="subpage-desc">探索 16 种饮食人格与 95 幅手绘卡通美食，可开关抽签大类或点击任意美食直接揭晓</p>
-        </div>
+          <div class="vibe-groups" id="vibeRowsContainer"></div>
+        </aside>
+      </div>
+    </section>
 
-        <!-- 历史足迹 -->
-        <div class="apple-card compact-card">
-          <div class="card-head-row">
-            <h2 class="card-heading-sm">🕒 最近解锁的本命食签</h2>
-            <button type="button" class="text-btn" id="clearHistoryBtn">清空足迹</button>
+    <!-- =====================================================
+         PAGE 2: 人数与场景（清爽分段排版，去除卡片堆叠）
+         ===================================================== -->
+    <section class="page-section" id="page-scene" role="tabpanel" aria-labelledby="tabScene" hidden>
+      <div class="section-intro">
+        <h1 class="section-heading">几个人，什么场合？</h1>
+        <p class="section-sub">改完直接点下方按钮重新抽签，选项会自动跟着人数调整。</p>
+      </div>
+
+      <div class="clean-block">
+        <div class="block-header">
+          <h2 class="block-title">就餐人数</h2>
+          <div class="inline-stepper" role="group" aria-label="精确人数">
+            <button type="button" class="step-btn" id="decreaseDinersBtn" aria-label="减少人数">−</button>
+            <span class="step-num" id="exactDinerDisplay">1 人</span>
+            <button type="button" class="step-btn" id="increaseDinersBtn" aria-label="增加人数">+</button>
           </div>
-          <div class="history-pills" id="historyList"></div>
         </div>
+        <div class="choice-row" id="dinerPresetsContainer"></div>
+        <p class="quiet-note" id="sceneDinerNote"></p>
+      </div>
 
-        <!-- 食格图鉴 Bento 卡片网格 -->
-        <div class="atlas-grid" id="atlasGrid"></div>
-      </section>
-    </main>
-  </div>
+      <div class="clean-block">
+        <div class="block-header">
+          <h2 class="block-title">就餐场景</h2>
+        </div>
+        <div class="choice-wrap" id="scenarioContainer"></div>
+        <p class="quiet-note" id="scenarioTagline"></p>
+      </div>
 
-  <script src="data.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+      <div class="confirm-row">
+        <span class="pool-note" id="scenePoolStat">当前共有 64 道候选菜</span>
+        <button type="button" class="btn-ink" id="saveSceneGoDrawBtn">
+          去抽签
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         PAGE 3: 全部菜单（杂志目录式清爽排版）
+         ===================================================== -->
+    <section class="page-section" id="page-atlas" role="tabpanel" aria-labelledby="tabAtlas" hidden>
+      <div class="section-intro">
+        <h1 class="section-heading">全部菜单</h1>
+        <p class="section-sub">不想抽某个品类可以关掉右侧开关；看到想吃的也可以直接点菜名。</p>
+      </div>
+
+      <!-- 最近记录 -->
+      <div class="recent-bar" id="recentBarWrap">
+        <div class="recent-head">
+          <span class="recent-label">最近抽过</span>
+          <button type="button" class="link-muted" id="clearHistoryBtn">清空</button>
+        </div>
+        <div class="recent-list" id="historyList"></div>
+      </div>
+
+      <!-- 目录式分类列表 -->
+      <div class="catalog-list" id="atlasGrid"></div>
+    </section>
+  </main>
+
+  <script src="data.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
