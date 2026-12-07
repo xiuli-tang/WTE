@@ -161,7 +161,7 @@
     copyToast: document.getElementById('copyToast'),
     copyToastText: document.getElementById('copyToastText'),
     brandHomeBtn: document.getElementById('brandHomeBtn'),
-    navLinks: Array.from(document.querySelectorAll('.nav-link')),
+    navLinks: Array.from(document.querySelectorAll('#module-eat .nav-link')),
     pages: {
       oracle: document.getElementById('page-oracle'),
       scene: document.getElementById('page-scene'),
@@ -1204,8 +1204,6 @@
       link.addEventListener('click', () => switchPage(link.dataset.page));
     });
 
-    els.brandHomeBtn.addEventListener('click', () => switchPage('oracle'));
-
     els.verRichBtn.addEventListener('click', () => toggleConciseMode(false));
     els.verConciseBtn.addEventListener('click', () => toggleConciseMode(true));
 
@@ -1267,6 +1265,30 @@
     renderTopAndContext();
     syncStageVisibility();
   }
+
+  // 暴露给个人主页与专注计时板块联动的轻量接口
+  window.EatModule = Object.freeze({
+    showToast,
+    getHistoryCount: () => state.history.length,
+    syncProfileAllergens: (allergenIds) => {
+      if (!Array.isArray(allergenIds)) return;
+      const validOpts = new Set(
+        ((data.vibeDimensions && data.vibeDimensions.allergens && data.vibeDimensions.allergens.options) || []).map((o) => o.id)
+      );
+      state.vibes.allergens = allergenIds.filter((id) => validOpts.has(id));
+      onVibeSelectionChanged();
+    },
+    applyStudyBreakPreset: () => {
+      switchPage('oracle');
+      if (!state.vibes.bodyState.includes('brain_drained')) {
+        state.vibes.bodyState.push('brain_drained');
+      }
+      if (!state.vibes.mood.includes('relieved')) {
+        state.vibes.mood.push('relieved');
+      }
+      onVibeSelectionChanged();
+    }
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

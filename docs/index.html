@@ -8,8 +8,8 @@
     content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
   <meta name="referrer" content="no-referrer" />
-  <title>今天吃什么</title>
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <title>食光自习室 · 专注计时 · 放松小游戏 · 今天吃什么</title>
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <!-- 冬日天气与互动飘雪物理画布（不遮挡点击，兼容严格 CSP） -->
@@ -17,35 +17,50 @@
 
   <!-- 轻提示 -->
   <div class="minimal-toast" id="copyToast" role="status" aria-live="polite">
-    <span id="copyToastText">已复制</span>
+    <span id="copyToastText">已保存</span>
   </div>
 
-  <!-- 极简顶栏 -->
+  <!-- =====================================================
+       极简顶栏：四大核心板块（专注计时 / 吃点东西 / 放松游戏 / 个人主页）
+       ===================================================== -->
   <header class="top-nav">
     <div class="top-nav-inner">
-      <button type="button" class="site-wordmark" id="brandHomeBtn">
-        今天吃什么
+      <button type="button" class="site-wordmark" id="brandHomeBtn" title="回到专注计时首页">
+        食光自习室
       </button>
 
-      <nav class="nav-links" role="tablist" aria-label="页面导航">
-        <button type="button" class="nav-link active" role="tab" aria-selected="true" data-page="oracle" id="tabOracle">
-          抽签
+      <nav class="module-nav-links" role="tablist" aria-label="主板块导航">
+        <button type="button" class="module-link active" role="tab" aria-selected="true" data-module="study" id="modTabStudy">
+          专注计时
         </button>
-        <button type="button" class="nav-link" role="tab" aria-selected="false" data-page="scene" id="tabScene">
-          人数与场景
+        <button type="button" class="module-link" role="tab" aria-selected="false" data-module="eat" id="modTabEat">
+          吃点东西
         </button>
-        <button type="button" class="nav-link" role="tab" aria-selected="false" data-page="atlas" id="tabAtlas">
-          全部菜单
+        <button type="button" class="module-link" role="tab" aria-selected="false" data-module="games" id="modTabGames">
+          放松游戏
+        </button>
+        <button type="button" class="module-link" role="tab" aria-selected="false" data-module="profile" id="modTabProfile">
+          个人主页
         </button>
       </nav>
 
-      <!-- 菜名模式切换：详细 / 搜外卖 -->
-      <div class="mode-switch" role="group" aria-label="菜名简繁切换">
-        <button type="button" class="mode-btn active" data-concise="false" id="verRichBtn" title="完整菜名与介绍">
-          详细
+      <div class="top-nav-right">
+        <!-- 跨板块计时悬浮胶囊：切换到吃东西或游戏时仍可一眼看到计时进度 -->
+        <button type="button" class="nav-live-timer hidden" id="navLiveTimerBtn" title="点击返回专注计时">
+          <span class="live-dot"></span>
+          <span id="navLiveTimerText">25:00</span>
         </button>
-        <button type="button" class="mode-btn" data-concise="true" id="verConciseBtn" title="简短通用词，方便直接搜外卖">
-          搜外卖
+
+        <!-- 全局轻量天气氛围小开关 -->
+        <button type="button" class="weather-scene-pill" id="cycleWeatherFxBtn" title="点击切换界面天气特效（也会随吃什么板块的天气选项自动联动）">
+          <span id="weatherFxIcon">❄️</span>
+          <span id="weatherFxLabel">微雪</span>
+        </button>
+
+        <!-- 顶部迷你个人名片入口 -->
+        <button type="button" class="nav-user-chip" id="navProfileChipBtn" title="查看或编辑个人信息">
+          <span class="nav-user-avatar" id="navUserAvatar">🦊</span>
+          <span class="nav-user-name" id="navUserName">自习同学</span>
         </button>
       </div>
     </div>
@@ -53,243 +68,755 @@
 
   <main class="main-wrap">
     <!-- =====================================================
-         PAGE 1: 抽签主页面
+         MODULE 1: 专注计时 + 学习目标 + 本周时长分布缩略图与可视化统计
          ===================================================== -->
-    <section class="page-section active" id="page-oracle" role="tabpanel" aria-labelledby="tabOracle">
-      <div class="sub-bar">
-        <div class="sub-bar-left">
-          <button type="button" class="context-inline-btn" id="quickContextJumpBtn" title="点击修改人数与场景">
-            <span id="activeContextSummary">1 个人 · 放学/下班后</span>
-            <span class="inline-change">修改</span>
+    <section class="module-pane active" id="module-study" role="tabpanel" aria-labelledby="modTabStudy">
+      <!-- 顶部欢迎语与快捷状态 -->
+      <div class="study-hero-bar">
+        <div>
+          <h1 class="study-greeting" id="studyGreetingTitle">今天学点什么？</h1>
+          <p class="study-subline" id="studyGreetingSub">
+            选一个目标按下开始；学累了随时去抽顿热乎饭或玩局小游戏换换脑子。
+          </p>
+        </div>
+        <div class="study-break-shortcuts">
+          <button type="button" class="btn-outline-sm" id="studyToEatBtn">
+            学累了 · 去吃点东西
           </button>
-
-          <!-- 轻量天气氛围小开关：可一键切换飘雪 / 细雨 / 冬阳 / 静谧 -->
-          <button type="button" class="weather-scene-pill" id="cycleWeatherFxBtn" title="点击切换界面天气特效（也会随右侧天气选项自动联动）">
-            <span id="weatherFxIcon">❄️</span>
-            <span id="weatherFxLabel">微雪</span>
+          <button type="button" class="btn-outline-sm" id="studyToGameBtn">
+            歇五分钟 · 玩局游戏
           </button>
         </div>
-
-        <!-- 右侧收起后的轻量入口 -->
-        <button
-          type="button"
-          class="vibe-toggle-trigger hidden"
-          id="expandVibeDockBtn"
-          aria-expanded="false"
-          aria-controls="sideVibeDrawer"
-        >
-          <span id="dockMiniEmojis"></span>
-          <span id="dockVibeSummaryText">天气·心情·忌口</span>
-          <span aria-hidden="true">+</span>
-        </button>
       </div>
 
-      <!-- 主体分栏：左侧开放式舞台 + 右侧多维可多选面板 -->
-      <div class="oracle-layout" id="oracleWorkspace">
-        <div class="open-stage" id="oracleCardShell">
-          <!-- STAGE 0: 初始态（不剧透大类列表） -->
-          <div class="stage-pane stage-idle" id="stageIdleView">
-            <div class="portal-illustration">
-              <img src="assets/hero-portal.jpg" alt="" class="portal-img" />
+      <!-- 主工作台：左侧正/倒计时器 + 右侧本周缩略图与自定义学习目标 -->
+      <div class="study-workbench">
+        <!-- 左侧：计时器核心舞台 -->
+        <div class="timer-stage-panel">
+          <div class="timer-mode-header">
+            <div class="mode-switch" role="group" aria-label="计时模式切换">
+              <button type="button" class="mode-btn active" data-timer-mode="countdown" id="modeCountdownBtn">
+                倒计时
+              </button>
+              <button type="button" class="mode-btn" data-timer-mode="stopwatch" id="modeStopwatchBtn">
+                正向计时
+              </button>
             </div>
 
-            <h1 class="hero-heading">今天吃点啥？</h1>
-            <p class="hero-subtext" id="idleSubPrompt">
-              1 个人 · 放学/下班后 — 可在右侧随手勾几个天气心情或忌口，也可以直接盲抽。
-            </p>
+            <span class="active-goal-badge" id="timerCurrentGoalBadge">
+              当前目标：专业课精读
+            </span>
+          </div>
 
-            <div class="action-row">
-              <button type="button" class="btn-ink" id="drawCategoryBtn">
-                先抽大方向
-              </button>
+          <!-- 倒计时时长快捷预设与自定义输入（仅倒计时模式显示） -->
+          <div class="countdown-presets-bar" id="countdownConfigBar">
+            <div class="preset-chips" id="countdownPresetChips">
+              <button type="button" class="preset-chip active" data-mins="25">25 分钟</button>
+              <button type="button" class="preset-chip" data-mins="45">45 分钟</button>
+              <button type="button" class="preset-chip" data-mins="60">60 分钟</button>
+              <button type="button" class="preset-chip" data-mins="90">90 分钟</button>
+            </div>
+            <div class="custom-min-group">
+              <input
+                type="number"
+                id="customMinutesInput"
+                class="clean-num-input"
+                min="1"
+                max="240"
+                placeholder="自定义"
+                aria-label="自定义倒计时分钟数"
+              />
+              <button type="button" class="link-action" id="applyCustomMinutesBtn">设定分钟</button>
             </div>
           </div>
 
-          <!-- STAGE 1: 第一步 —— 揭晓抽中的唯一大方向 -->
-          <div class="stage-pane stage-category hidden" id="stageCategoryView">
-            <div class="cat-stage-layout">
-              <div class="cat-visual">
-                <img src="assets/art-noodles.jpg" alt="" class="cat-img" id="catStageArtImg" />
-              </div>
-
-              <div class="cat-copy">
-                <p class="eyebrow-line">
-                  <span>第一步 · 抽中方向</span>
-                  <span class="dot-sep">·</span>
-                  <span id="catStageTribePill">约 8.6% 的人同款胃口</span>
-                </p>
-
-                <h1 class="cat-heading" id="catStageTitle">米粉米线</h1>
-
-                <p class="persona-line">
-                  <span class="persona-tag" id="catStageCodeBadge">汤粉派</span>
-                  <span id="catStagePersonaTitle">热汤嗦粉回血型</span>
-                </p>
-
-                <p class="cat-quote" id="catStageTagline"></p>
-
-                <div class="action-row left-align">
-                  <button type="button" class="btn-ink" id="drawDishBtn">
-                    <span id="drawDishBtnLabel">在「米粉米线」里抽一道</span>
-                  </button>
-                  <button type="button" class="btn-plain" id="redrawCategoryBtn">
-                    换个方向
-                  </button>
-                </div>
-              </div>
+          <!-- Canvas 环形计时表盘 -->
+          <div class="timer-dial-wrap">
+            <canvas id="timerRingCanvas" width="248" height="248" aria-hidden="true"></canvas>
+            <div class="timer-dial-Overlay">
+              <span class="timer-status-caption" id="timerStateCaption">准备开始倒计时</span>
+              <div class="timer-digits" id="timerDisplayDigits">25:00</div>
+              <span class="timer-sub-hint" id="timerTargetHint">完成后自动记入本周学习时长</span>
             </div>
           </div>
 
-          <!-- STAGE 2: 第二步 —— 揭晓具体菜品 + 天气心情关联与夸夸解读 -->
-          <div class="stage-pane stage-dish hidden" id="stageDishView">
-            <div class="dish-stage-top">
-              <div class="dish-illustration-wrap" id="dishCartoonFrame">
-                <img src="assets/dishes/rn-1.jpg" alt="" class="dish-illustration" id="dishStageArtImg" />
-              </div>
-
-              <div class="dish-info">
-                <p class="eyebrow-line">
-                  <span id="dishCatName">米粉米线</span>
-                  <span class="dot-sep">·</span>
-                  <span id="dishArchetypeCode">汤粉派</span>
-                  <span class="concise-hint hidden" id="conciseModeBadge">外卖搜索词</span>
-                </p>
-
-                <h1 class="dish-heading" id="dishFinalTitle">浓汤番茄肥牛米线</h1>
-                <p class="dish-desc" id="dishFinalSubtitle">
-                  鲜熬番茄红汤，肥牛卷吸满酸甜汤汁
-                </p>
-
-                <p class="dish-meta-inline" id="dishQuickTags"></p>
-
-                <!-- 参与感回显条：展示本次结合了哪些天气/心情/口味/忌口 -->
-                <p class="active-factors-echo hidden" id="activeFactorsEcho"></p>
-
-                <div class="copy-action-wrap">
-                  <button type="button" class="btn-outline-sm" id="copyDeliveryNameBtn">
-                    <span id="copyDeliveryBtnText">复制「番茄肥牛米线」搜外卖</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 细线分隔的解读与夸夸区 -->
-            <div class="notes-section">
-              <div class="notes-tabs" role="tablist" aria-label="专属解读">
-                <button type="button" class="note-tab active" data-insight="mirror" id="expTabMirror">
-                  为什么偏偏抽中它
-                </button>
-                <button type="button" class="note-tab" data-insight="persona" id="expTabPersona">
-                  今日夸夸与画像
-                </button>
-                <button type="button" class="note-tab" data-insight="ritual" id="expTabRitual">
-                  点单窍门与小彩蛋
-                </button>
-              </div>
-
-              <div class="note-body" id="explorerContentBox"></div>
-            </div>
-
-            <!-- 底部操作 -->
-            <div class="action-row dish-actions">
-              <button type="button" class="btn-ink" id="rerollSubDishBtn">
-                <span id="rerollSubDishLabel">换一道米粉米线</span>
-              </button>
-              <button type="button" class="btn-plain" id="restartOracleBtn">
-                重新抽大方向
-              </button>
-            </div>
+          <!-- 计时控制按钮组 -->
+          <div class="action-row timer-controls-row">
+            <button type="button" class="btn-ink" id="timerStartPauseBtn">
+              开始专注
+            </button>
+            <button type="button" class="btn-outline-sm hidden" id="timerFinishSaveBtn">
+              结算并记录时长
+            </button>
+            <button type="button" class="btn-plain" id="timerResetBtn">
+              重置
+            </button>
           </div>
         </div>
 
-        <!-- 右侧 5 大维度可多选状态栏（天气 / 心情 / 状态 / 口味 / 忌口，每组10项，支持自由多选与收起） -->
-        <aside class="side-vibes" id="sideVibeDrawer" aria-label="天气、心情、状态、口味与过敏忌口">
-          <div class="side-vibes-head">
-            <div>
-              <h2 class="side-vibes-title">此刻线索（可多选）</h2>
-              <p class="side-vibes-sub" id="vibeCountHint">选填 · 勾几项试试，解读更懂你</p>
+        <!-- 右侧：1) 本周学习时长分布缩略图 + 2) 自定义学习目标清单 -->
+        <aside class="study-side-column">
+          <!-- 本周学习时长分布缩略图（紧凑一目了然） -->
+          <div class="side-block thumb-card">
+            <div class="side-block-head">
+              <div>
+                <h2 class="side-block-title">本周时长分布缩略图</h2>
+                <p class="side-block-sub" id="thumbSummaryLine">今日 0 分钟 · 本周累计 0 小时</p>
+              </div>
+              <button type="button" class="link-muted" id="scrollToChartsBtn">看详细图表 ↓</button>
             </div>
-            <div class="side-vibes-actions">
-              <button type="button" class="link-muted hidden" id="clearVibesBtn">清空</button>
-              <button type="button" class="link-muted" id="minimizeVibeDrawerBtn" aria-label="收起状态栏">
-                收起
-              </button>
+            <canvas id="weeklyThumbCanvas" class="weekly-thumb-canvas" width="320" height="88" aria-label="本周七天学习时长缩略图"></canvas>
+            <div class="thumb-meta-row">
+              <span id="thumbTodayGoalRate">今日目标达成 0%</span>
+              <span id="thumbStreakText">连续专注 0 天</span>
             </div>
           </div>
 
-          <!-- 已选标签汇总条（跨维度一目了然，点击可直接移除） -->
-          <div class="picked-summary-strip hidden" id="pickedSummaryStrip"></div>
+          <!-- 自定义学习目标清单 -->
+          <div class="side-block goals-card">
+            <div class="side-block-head">
+              <div>
+                <h2 class="side-block-title">自定义学习目标</h2>
+                <p class="side-block-sub">点击条目设为当前计时目标，勾选表示阶段完成</p>
+              </div>
+            </div>
 
-          <!-- 5 大维度切换小标签，避免 50 个按钮一次堆满屏幕 -->
-          <div class="dim-tabs" id="dimTabsBar" role="tablist" aria-label="选择维度"></div>
+            <form class="goal-add-form" id="addGoalForm">
+              <input
+                type="text"
+                id="newGoalTitleInput"
+                class="clean-text-input"
+                maxlength="28"
+                placeholder="输入新目标（如：高数第三章）"
+                aria-label="新学习目标名称"
+              />
+              <input
+                type="number"
+                id="newGoalTargetInput"
+                class="clean-num-input goal-min-input"
+                min="10"
+                max="1200"
+                value="60"
+                title="计划投入分钟数"
+                aria-label="目标计划分钟数"
+              />
+              <button type="submit" class="btn-outline-sm goal-add-btn">添加</button>
+            </form>
 
-          <!-- 当前维度的 10 个可多选胶囊 -->
-          <div class="dim-options-panel" id="vibeRowsContainer"></div>
+            <div class="goals-list" id="studyGoalsList"></div>
+          </div>
         </aside>
       </div>
-    </section>
 
-    <!-- =====================================================
-         PAGE 2: 人数与场景
-         ===================================================== -->
-    <section class="page-section" id="page-scene" role="tabpanel" aria-labelledby="tabScene" hidden>
-      <div class="section-intro">
-        <h1 class="section-heading">几个人，什么场合？</h1>
-        <p class="section-sub">共收录 16 大类、237 道手绘美食，选项会随人数与忌口实时调整。</p>
-      </div>
-
-      <div class="clean-block">
-        <div class="block-header">
-          <h2 class="block-title">就餐人数</h2>
-          <div class="inline-stepper" role="group" aria-label="精确人数">
-            <button type="button" class="step-btn" id="decreaseDinersBtn" aria-label="减少人数">−</button>
-            <span class="step-num" id="exactDinerDisplay">1 人</span>
-            <button type="button" class="step-btn" id="increaseDinersBtn" aria-label="增加人数">+</button>
+      <!-- =====================================================
+           下方：本周学习统计图与多维可视化图表区
+           ===================================================== -->
+      <div class="analytics-section" id="studyAnalyticsSection">
+        <div class="analytics-head">
+          <div>
+            <h2 class="analytics-title">本周学习统计与可视化分析</h2>
+            <p class="analytics-sub" id="analyticsDataBadge">
+              实时汇总你的每一段专注记录
+            </p>
+          </div>
+          <div class="analytics-actions">
+            <button type="button" class="link-muted" id="toggleManualLogBtn">+ 手动补录时长</button>
+            <button type="button" class="link-muted" id="toggleDemoDataBtn">载入示例预览</button>
           </div>
         </div>
-        <div class="choice-row" id="dinerPresetsContainer"></div>
-        <p class="quiet-note" id="sceneDinerNote"></p>
-      </div>
 
-      <div class="clean-block">
-        <div class="block-header">
-          <h2 class="block-title">就餐场景</h2>
+        <!-- 可展开的手动补录小面板 -->
+        <form class="manual-log-bar hidden" id="manualLogForm">
+          <label class="inline-field">
+            <span>目标</span>
+            <select id="manualLogGoalSelect" class="clean-select"></select>
+          </label>
+          <label class="inline-field">
+            <span>星期</span>
+            <select id="manualLogDaySelect" class="clean-select">
+              <option value="0">周一</option>
+              <option value="1">周二</option>
+              <option value="2">周三</option>
+              <option value="3">周四</option>
+              <option value="4">周五</option>
+              <option value="5">周六</option>
+              <option value="6">周日</option>
+            </select>
+          </label>
+          <label class="inline-field">
+            <span>时段</span>
+            <select id="manualLogSlotSelect" class="clean-select">
+              <option value="0">上午 (06–12点)</option>
+              <option value="1">下午 (12–18点)</option>
+              <option value="2">傍晚 (18–22点)</option>
+              <option value="3">深夜 (22–06点)</option>
+            </select>
+          </label>
+          <label class="inline-field">
+            <span>时长(分)</span>
+            <input type="number" id="manualLogMinsInput" class="clean-num-input" min="5" max="360" value="45" />
+          </label>
+          <button type="submit" class="btn-outline-sm">记入统计</button>
+        </form>
+
+        <!-- 4 项核心指标概览行 -->
+        <div class="kpi-strip">
+          <div class="kpi-item">
+            <span class="kpi-label">本周总专注</span>
+            <strong class="kpi-val" id="kpiWeekTotal">0h 0m</strong>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">日均学习</span>
+            <strong class="kpi-val" id="kpiDailyAvg">0 分钟</strong>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">今日目标完成度</span>
+            <strong class="kpi-val" id="kpiTodayPct">0%</strong>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">最高效专注日</span>
+            <strong class="kpi-val" id="kpiBestDay">—</strong>
+          </div>
         </div>
-        <div class="choice-wrap" id="scenarioContainer"></div>
-        <p class="quiet-note" id="scenarioTagline"></p>
-      </div>
 
-      <div class="confirm-row">
-        <span class="pool-note" id="scenePoolStat">当前共有 150 道候选菜</span>
-        <button type="button" class="btn-ink" id="saveSceneGoDrawBtn">
-          去抽签
-        </button>
+        <!-- 图表网格：1) 七天柱状与趋势统计图 + 2) 学习目标投入占比环形图 -->
+        <div class="charts-grid-two">
+          <div class="chart-box">
+            <div class="chart-box-head">
+              <h3 class="chart-box-title">本周每日学习时长统计图（柱状 + 趋势线）</h3>
+              <span class="chart-legend-inline">虚线为每日目标线</span>
+            </div>
+            <canvas id="weeklyBarChartCanvas" class="full-chart-canvas" width="520" height="230" aria-label="本周每日学习时长柱状与趋势统计图"></canvas>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-box-head">
+              <h3 class="chart-box-title">各学习目标时长占比可视化</h3>
+              <span class="chart-legend-inline" id="donutTotalSessionsText">共 0 次专注</span>
+            </div>
+            <div class="donut-layout">
+              <canvas id="goalDonutChartCanvas" class="donut-canvas" width="180" height="180" aria-label="学习目标占比环形图"></canvas>
+              <div class="donut-legend-list" id="goalDonutLegend"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 图表 3：全周 4 时段 × 7 天 专注分布热力可视化图 -->
+        <div class="chart-box heatmap-box">
+          <div class="chart-box-head">
+            <div>
+              <h3 class="chart-box-title">一周全天时段专注分布可视化矩阵（上午 / 下午 / 傍晚 / 深夜）</h3>
+              <p class="chart-insight-note" id="heatmapInsightText">完成专注后，这里会自动识别你一周里精力最集中的黄金时段。</p>
+            </div>
+            <span class="chart-legend-inline">颜色越深代表专注越久</span>
+          </div>
+          <canvas id="timeHeatmapCanvas" class="full-chart-canvas" width="880" height="168" aria-label="本周时段专注热力分布图"></canvas>
+        </div>
       </div>
     </section>
 
     <!-- =====================================================
-         PAGE 3: 全部菜单（237 道手绘美食全图鉴）
+         MODULE 2: 吃点东西（学累了吃顿热乎的 · 原「今天吃什么」完整板块）
          ===================================================== -->
-    <section class="page-section" id="page-atlas" role="tabpanel" aria-labelledby="tabAtlas" hidden>
-      <div class="section-intro">
-        <h1 class="section-heading">全部菜单（237 道）</h1>
-        <p class="section-sub">不想抽某个品类可关掉右侧开关；已勾选过敏忌口时会自动隐藏不适合的菜品。</p>
-      </div>
+    <section class="module-pane" id="module-eat" role="tabpanel" aria-labelledby="modTabEat" hidden>
+      <!-- 吃什么板块内部二级导航栏：抽签 / 人数与场景 / 全部菜单 + 详细/搜外卖切换 -->
+      <div class="module-subnav">
+        <nav class="nav-links" role="tablist" aria-label="吃点东西子导航">
+          <button type="button" class="nav-link active" role="tab" aria-selected="true" data-page="oracle" id="tabOracle">
+            抽签选吃的
+          </button>
+          <button type="button" class="nav-link" role="tab" aria-selected="false" data-page="scene" id="tabScene">
+            人数与场景
+          </button>
+          <button type="button" class="nav-link" role="tab" aria-selected="false" data-page="atlas" id="tabAtlas">
+            全部菜单 (237)
+          </button>
+        </nav>
 
-      <div class="recent-bar" id="recentBarWrap">
-        <div class="recent-head">
-          <span class="recent-label">最近抽过</span>
-          <button type="button" class="link-muted" id="clearHistoryBtn">清空</button>
+        <!-- 菜名模式切换：详细 / 搜外卖 -->
+        <div class="mode-switch" role="group" aria-label="菜名简繁切换">
+          <button type="button" class="mode-btn active" data-concise="false" id="verRichBtn" title="完整菜名与介绍">
+            详细
+          </button>
+          <button type="button" class="mode-btn" data-concise="true" id="verConciseBtn" title="简短通用词，方便直接搜外卖">
+            搜外卖
+          </button>
         </div>
-        <div class="recent-list" id="historyList"></div>
       </div>
 
-      <div class="catalog-list" id="atlasGrid"></div>
+      <!-- SUB-PAGE 1: 抽签主页面 -->
+      <div class="page-section active" id="page-oracle" role="tabpanel" aria-labelledby="tabOracle">
+        <div class="sub-bar">
+          <div class="sub-bar-left">
+            <button type="button" class="context-inline-btn" id="quickContextJumpBtn" title="点击修改人数与场景">
+              <span id="activeContextSummary">1 个人 · 放学/下班后</span>
+              <span class="inline-change">修改</span>
+            </button>
+          </div>
+
+          <!-- 右侧收起后的轻量入口 -->
+          <button
+            type="button"
+            class="vibe-toggle-trigger hidden"
+            id="expandVibeDockBtn"
+            aria-expanded="false"
+            aria-controls="sideVibeDrawer"
+          >
+            <span id="dockMiniEmojis"></span>
+            <span id="dockVibeSummaryText">天气·心情·忌口</span>
+            <span aria-hidden="true">+</span>
+          </button>
+        </div>
+
+        <!-- 主体分栏：左侧开放式舞台 + 右侧多维可多选面板 -->
+        <div class="oracle-layout" id="oracleWorkspace">
+          <div class="open-stage" id="oracleCardShell">
+            <!-- STAGE 0: 初始态（不剧透大类列表） -->
+            <div class="stage-pane stage-idle" id="stageIdleView">
+              <div class="portal-illustration">
+                <img src="assets/hero-portal.jpg" alt="" class="portal-img" />
+              </div>
+
+              <h1 class="hero-heading">学累了，吃点啥？</h1>
+              <p class="hero-subtext" id="idleSubPrompt">
+                1 个人 · 放学/下班后 — 可在右侧随手勾几个天气心情或忌口，也可以直接盲抽。
+              </p>
+
+              <div class="action-row">
+                <button type="button" class="btn-ink" id="drawCategoryBtn">
+                  先抽大方向
+                </button>
+              </div>
+            </div>
+
+            <!-- STAGE 1: 第一步 —— 揭晓抽中的唯一大方向 -->
+            <div class="stage-pane stage-category hidden" id="stageCategoryView">
+              <div class="cat-stage-layout">
+                <div class="cat-visual">
+                  <img src="assets/art-noodles.jpg" alt="" class="cat-img" id="catStageArtImg" />
+                </div>
+
+                <div class="cat-copy">
+                  <p class="eyebrow-line">
+                    <span>第一步 · 抽中方向</span>
+                    <span class="dot-sep">·</span>
+                    <span id="catStageTribePill">约 8.6% 的人同款胃口</span>
+                  </p>
+
+                  <h1 class="cat-heading" id="catStageTitle">米粉米线</h1>
+
+                  <p class="persona-line">
+                    <span class="persona-tag" id="catStageCodeBadge">汤粉派</span>
+                    <span id="catStagePersonaTitle">热汤嗦粉回血型</span>
+                  </p>
+
+                  <p class="cat-quote" id="catStageTagline"></p>
+
+                  <div class="action-row left-align">
+                    <button type="button" class="btn-ink" id="drawDishBtn">
+                      <span id="drawDishBtnLabel">在「米粉米线」里抽一道</span>
+                    </button>
+                    <button type="button" class="btn-plain" id="redrawCategoryBtn">
+                      换个方向
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STAGE 2: 第二步 —— 揭晓具体菜品 + 天气心情关联与夸夸解读 -->
+            <div class="stage-pane stage-dish hidden" id="stageDishView">
+              <div class="dish-stage-top">
+                <div class="dish-illustration-wrap" id="dishCartoonFrame">
+                  <img src="assets/dishes/rn-1.jpg" alt="" class="dish-illustration" id="dishStageArtImg" />
+                </div>
+
+                <div class="dish-info">
+                  <p class="eyebrow-line">
+                    <span id="dishCatName">米粉米线</span>
+                    <span class="dot-sep">·</span>
+                    <span id="dishArchetypeCode">汤粉派</span>
+                    <span class="concise-hint hidden" id="conciseModeBadge">外卖搜索词</span>
+                  </p>
+
+                  <h1 class="dish-heading" id="dishFinalTitle">浓汤番茄肥牛米线</h1>
+                  <p class="dish-desc" id="dishFinalSubtitle">
+                    鲜熬番茄红汤，肥牛卷吸满酸甜汤汁
+                  </p>
+
+                  <p class="dish-meta-inline" id="dishQuickTags"></p>
+
+                  <!-- 参与感回显条：展示本次结合了哪些天气/心情/口味/忌口 -->
+                  <p class="active-factors-echo hidden" id="activeFactorsEcho"></p>
+
+                  <div class="copy-action-wrap">
+                    <button type="button" class="btn-outline-sm" id="copyDeliveryNameBtn">
+                      <span id="copyDeliveryBtnText">复制「番茄肥牛米线」搜外卖</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 细线分隔的解读与夸夸区 -->
+              <div class="notes-section">
+                <div class="notes-tabs" role="tablist" aria-label="专属解读">
+                  <button type="button" class="note-tab active" data-insight="mirror" id="expTabMirror">
+                    为什么偏偏抽中它
+                  </button>
+                  <button type="button" class="note-tab" data-insight="persona" id="expTabPersona">
+                    今日夸夸与画像
+                  </button>
+                  <button type="button" class="note-tab" data-insight="ritual" id="expTabRitual">
+                    点单窍门与小彩蛋
+                  </button>
+                </div>
+
+                <div class="note-body" id="explorerContentBox"></div>
+              </div>
+
+              <!-- 底部操作 -->
+              <div class="action-row dish-actions">
+                <button type="button" class="btn-ink" id="rerollSubDishBtn">
+                  <span id="rerollSubDishLabel">换一道米粉米线</span>
+                </button>
+                <button type="button" class="btn-plain" id="restartOracleBtn">
+                  重新抽大方向
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右侧 5 大维度可多选状态栏 -->
+          <aside class="side-vibes" id="sideVibeDrawer" aria-label="天气、心情、状态、口味与过敏忌口">
+            <div class="side-vibes-head">
+              <div>
+                <h2 class="side-vibes-title">此刻线索（可多选）</h2>
+                <p class="side-vibes-sub" id="vibeCountHint">选填 · 勾几项试试，解读更懂你</p>
+              </div>
+              <div class="side-vibes-actions">
+                <button type="button" class="link-muted hidden" id="clearVibesBtn">清空</button>
+                <button type="button" class="link-muted" id="minimizeVibeDrawerBtn" aria-label="收起状态栏">
+                  收起
+                </button>
+              </div>
+            </div>
+
+            <div class="picked-summary-strip hidden" id="pickedSummaryStrip"></div>
+            <div class="dim-tabs" id="dimTabsBar" role="tablist" aria-label="选择维度"></div>
+            <div class="dim-options-panel" id="vibeRowsContainer"></div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- SUB-PAGE 2: 人数与场景 -->
+      <div class="page-section" id="page-scene" role="tabpanel" aria-labelledby="tabScene" hidden>
+        <div class="section-intro">
+          <h1 class="section-heading">几个人，什么场合？</h1>
+          <p class="section-sub">共收录 16 大类、237 道手绘美食，选项会随人数与忌口实时调整。</p>
+        </div>
+
+        <div class="clean-block">
+          <div class="block-header">
+            <h2 class="block-title">就餐人数</h2>
+            <div class="inline-stepper" role="group" aria-label="精确人数">
+              <button type="button" class="step-btn" id="decreaseDinersBtn" aria-label="减少人数">−</button>
+              <span class="step-num" id="exactDinerDisplay">1 人</span>
+              <button type="button" class="step-btn" id="increaseDinersBtn" aria-label="增加人数">+</button>
+            </div>
+          </div>
+          <div class="choice-row" id="dinerPresetsContainer"></div>
+          <p class="quiet-note" id="sceneDinerNote"></p>
+        </div>
+
+        <div class="clean-block">
+          <div class="block-header">
+            <h2 class="block-title">就餐场景</h2>
+          </div>
+          <div class="choice-wrap" id="scenarioContainer"></div>
+          <p class="quiet-note" id="scenarioTagline"></p>
+        </div>
+
+        <div class="confirm-row">
+          <span class="pool-note" id="scenePoolStat">当前共有 150 道候选菜</span>
+          <button type="button" class="btn-ink" id="saveSceneGoDrawBtn">
+            去抽签
+          </button>
+        </div>
+      </div>
+
+      <!-- SUB-PAGE 3: 全部菜单 -->
+      <div class="page-section" id="page-atlas" role="tabpanel" aria-labelledby="tabAtlas" hidden>
+        <div class="section-intro">
+          <h1 class="section-heading">全部菜单（237 道）</h1>
+          <p class="section-sub">不想抽某个品类可关掉右侧开关；已勾选过敏忌口时会自动隐藏不适合的菜品。</p>
+        </div>
+
+        <div class="recent-bar" id="recentBarWrap">
+          <div class="recent-head">
+            <span class="recent-label">最近抽过</span>
+            <button type="button" class="link-muted" id="clearHistoryBtn">清空</button>
+          </div>
+          <div class="recent-list" id="historyList"></div>
+        </div>
+
+        <div class="catalog-list" id="atlasGrid"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         MODULE 3: 放松小游戏板块（学累了换换脑子）
+         ===================================================== -->
+    <section class="module-pane" id="module-games" role="tabpanel" aria-labelledby="modTabGames" hidden>
+      <div class="games-header">
+        <div>
+          <h1 class="section-heading">课间休息室</h1>
+          <p class="section-sub">学累了玩五分钟轻松小游戏放空大脑，最高分会自动记入你的个人主页。</p>
+        </div>
+        <div class="study-break-shortcuts">
+          <button type="button" class="btn-outline-sm" id="gameBackToStudyBtn">
+            充好电了 · 回到专注计时
+          </button>
+          <button type="button" class="btn-outline-sm" id="gameGoEatBtn">
+            玩饿了 · 去抽好吃的
+          </button>
+        </div>
+      </div>
+
+      <!-- 三款轻量小游戏切换 -->
+      <div class="module-subnav games-subnav">
+        <div class="nav-links" role="tablist" aria-label="选择小游戏">
+          <button type="button" class="nav-link active" data-game="memory" id="gameTabMemory">
+            美食记忆翻牌
+          </button>
+          <button type="button" class="nav-link" data-game="g2048" id="gameTab2048">
+            2048 数字合成
+          </button>
+          <button type="button" class="nav-link" data-game="snake" id="gameTabSnake">
+            贪吃觅食蛇
+          </button>
+        </div>
+      </div>
+
+      <!-- GAME 1: 美食记忆翻牌（使用真实手绘美食插画配对） -->
+      <div class="game-stage active" id="game-pane-memory">
+        <div class="game-meta-bar">
+          <div class="game-stats-inline">
+            <span>翻牌步数：<strong id="memMovesText">0</strong></span>
+            <span>已配对：<strong id="memPairsText">0 / 8</strong></span>
+            <span>最佳纪录：<strong id="memBestText">—</strong></span>
+          </div>
+          <button type="button" class="btn-ink btn-sm" id="memRestartBtn">重新洗牌</button>
+        </div>
+        <div class="memory-board" id="memoryBoardGrid" aria-label="4乘4美食翻牌棋盘"></div>
+      </div>
+
+      <!-- GAME 2: 2048 数字合成 -->
+      <div class="game-stage" id="game-pane-g2048" hidden>
+        <div class="game-meta-bar">
+          <div class="game-stats-inline">
+            <span>当前得分：<strong id="g2048ScoreText">0</strong></span>
+            <span>最高纪录：<strong id="g2048BestText">0</strong></span>
+          </div>
+          <div class="game-btn-group">
+            <button type="button" class="btn-outline-sm" id="g2048UndoBtn">撤回一步</button>
+            <button type="button" class="btn-ink btn-sm" id="g2048RestartBtn">新开一局</button>
+          </div>
+        </div>
+
+        <div class="g2048-layout">
+          <div class="g2048-board" id="g2048Board" aria-label="2048棋盘"></div>
+          <div class="dpad-panel">
+            <p class="quiet-note">可用键盘方向键 / WASD 或点击下方方向键移动方块</p>
+            <div class="dpad-grid">
+              <span></span>
+              <button type="button" class="dpad-btn" data-dir2048="up" aria-label="向上合并">↑</button>
+              <span></span>
+              <button type="button" class="dpad-btn" data-dir2048="left" aria-label="向左合并">←</button>
+              <button type="button" class="dpad-btn" data-dir2048="down" aria-label="向下合并">↓</button>
+              <button type="button" class="dpad-btn" data-dir2048="right" aria-label="向右合并">→</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GAME 3: 贪吃觅食蛇 -->
+      <div class="game-stage" id="game-pane-snake" hidden>
+        <div class="game-meta-bar">
+          <div class="game-stats-inline">
+            <span>觅食得分：<strong id="snakeScoreText">0</strong></span>
+            <span>最高纪录：<strong id="snakeBestText">0</strong></span>
+            <span class="snake-status-tag" id="snakeStatusText">按开始或方向键出发</span>
+          </div>
+          <div class="game-btn-group">
+            <button type="button" class="btn-ink btn-sm" id="snakeStartPauseBtn">开始觅食</button>
+            <button type="button" class="btn-outline-sm" id="snakeResetBtn">重开</button>
+          </div>
+        </div>
+
+        <div class="snake-layout">
+          <canvas id="snakeCanvas" class="snake-canvas" width="360" height="360" aria-label="贪吃觅食蛇画布"></canvas>
+          <div class="dpad-panel">
+            <p class="quiet-note">支持键盘方向键 / WASD 或屏幕方向键控制，吃到美食加分</p>
+            <div class="dpad-grid">
+              <span></span>
+              <button type="button" class="dpad-btn" data-dirsnake="up" aria-label="向上转向">↑</button>
+              <span></span>
+              <button type="button" class="dpad-btn" data-dirsnake="left" aria-label="向左转向">←</button>
+              <button type="button" class="dpad-btn" data-dirsnake="down" aria-label="向下转向">↓</button>
+              <button type="button" class="dpad-btn" data-dirsnake="right" aria-label="向右转向">→</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         MODULE 4: 个人用户板块（创建与定制个人信息、成就与常驻偏好）
+         ===================================================== -->
+    <section class="module-pane" id="module-profile" role="tabpanel" aria-labelledby="modTabProfile" hidden>
+      <div class="profile-layout">
+        <!-- 左侧：个人自习名片与累计成就 -->
+        <div class="profile-card-col">
+          <div class="profile-id-card">
+            <div class="profile-id-top">
+              <div class="profile-big-avatar" id="profileCardAvatar">🦊</div>
+              <div>
+                <div class="profile-name-row">
+                  <h1 class="profile-display-name" id="profileCardName">自习同学</h1>
+                  <span class="persona-tag" id="profileCardRole">专注充电中</span>
+                </div>
+                <p class="profile-bio-text" id="profileCardBio">好好学习，认真吃饭，每天进步一点点。</p>
+              </div>
+            </div>
+
+            <div class="profile-stats-grid">
+              <div class="p-stat">
+                <span class="p-stat-label">累计专注总时长</span>
+                <strong class="p-stat-num" id="profTotalStudyText">0 分钟</strong>
+              </div>
+              <div class="p-stat">
+                <span class="p-stat-label">完成专注次数</span>
+                <strong class="p-stat-num" id="profSessionsCountText">0 次</strong>
+              </div>
+              <div class="p-stat">
+                <span class="p-stat-label">每日目标设定</span>
+                <strong class="p-stat-num" id="profDailyGoalText">120 分钟</strong>
+              </div>
+              <div class="p-stat">
+                <span class="p-stat-label">美食抽签足迹</span>
+                <strong class="p-stat-num" id="profDishCountText">0 道</strong>
+              </div>
+            </div>
+
+            <div class="profile-game-records">
+              <h2 class="mini-sec-title">课间游戏最高纪录</h2>
+              <div class="record-pills-row">
+                <span class="record-pill" id="profBestMemory">翻牌最佳：—</span>
+                <span class="record-pill" id="profBest2048">2048 最高：0</span>
+                <span class="record-pill" id="profBestSnake">贪吃蛇最高：0</span>
+              </div>
+            </div>
+
+            <div class="profile-backup-row">
+              <button type="button" class="btn-outline-sm" id="exportProfileJsonBtn">导出个人数据备份</button>
+              <label class="btn-outline-sm file-import-label">
+                <span>导入恢复数据</span>
+                <input type="file" id="importProfileJsonInput" accept="application/json" class="sr-clip-helper" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：创建 / 编辑个人信息与常驻饮食偏好表单 -->
+        <div class="profile-form-col">
+          <form class="profile-edit-form" id="profileEditForm">
+            <h2 class="block-title">创建与编辑个人信息</h2>
+            <p class="quiet-note">信息安全保存在你的本地浏览器中，修改后点击保存即可同步到全站。</p>
+
+            <div class="form-field">
+              <span class="field-label">选择你的头像标识</span>
+              <div class="avatar-picker-row" id="avatarPickerContainer"></div>
+            </div>
+
+            <div class="form-row-two">
+              <label class="form-field">
+                <span class="field-label">昵称 / 称呼</span>
+                <input
+                  type="text"
+                  id="profInputNickname"
+                  class="clean-text-input"
+                  maxlength="18"
+                  placeholder="例如：小橘 / 阿树"
+                  required
+                />
+              </label>
+
+              <label class="form-field">
+                <span class="field-label">当前阶段标签</span>
+                <input
+                  type="text"
+                  id="profInputRole"
+                  class="clean-text-input"
+                  maxlength="16"
+                  placeholder="例如：考研冲刺 / 期末备考 / 职场充电"
+                />
+              </label>
+            </div>
+
+            <label class="form-field">
+              <span class="field-label">个性签名 / 自习寄语</span>
+              <input
+                type="text"
+                id="profInputBio"
+                class="clean-text-input"
+                maxlength="60"
+                placeholder="写一句鼓励自己的话吧"
+              />
+            </label>
+
+            <div class="form-row-two">
+              <label class="form-field">
+                <span class="field-label">每日学习目标（分钟）</span>
+                <input
+                  type="number"
+                  id="profInputDailyGoal"
+                  class="clean-num-input full-width-num"
+                  min="15"
+                  max="720"
+                  value="120"
+                />
+              </label>
+
+              <label class="form-field">
+                <span class="field-label">爱吃口味备注</span>
+                <input
+                  type="text"
+                  id="profInputFavFood"
+                  class="clean-text-input"
+                  maxlength="24"
+                  placeholder="例如：热汤米线、少油微辣"
+                />
+              </label>
+            </div>
+
+            <div class="form-field">
+              <span class="field-label">常驻过敏与忌口（保存后自动同步至「吃点东西」过滤池）</span>
+              <div class="profile-allergens-grid" id="profileAllergensGrid"></div>
+            </div>
+
+            <div class="action-row left-align">
+              <button type="submit" class="btn-ink">保存个人信息</button>
+            </div>
+          </form>
+        </div>
+      </div>
     </section>
   </main>
 
-  <script src="data.js?v=10"></script>
-  <script src="weather-fx.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="data.js?v=11"></script>
+  <script src="weather-fx.js?v=11"></script>
+  <script src="app.js?v=11"></script>
+  <script src="study-hub.js?v=11"></script>
+  <script src="games-hub.js?v=11"></script>
 </body>
 </html>
