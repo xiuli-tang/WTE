@@ -5,6 +5,7 @@
   const KEY_GOALS = 'wteStudyHub.v1.goals';
   const KEY_SESSIONS = 'wteStudyHub.v1.sessions';
   const KEY_GAME_RECORDS = 'wteStudyHub.v1.gameRecords';
+  const KEY_FRIENDS = 'wteStudyHub.v1.friends';
   const KEY_DEMO_FLAG = 'wteStudyHub.v1.showDemo';
   const MAX_BYTES = 32768;
 
@@ -27,6 +28,63 @@
     { id: 'g-1', title: '专业课核心章节精读', targetMins: 120, completed: false, color: '#1d1d1f' },
     { id: 'g-2', title: '英语阅读与词汇积累', targetMins: 60, completed: false, color: '#c95b3c' },
     { id: 'g-3', title: '错题整理与笔记复盘', targetMins: 90, completed: false, color: '#527396' }
+  ];
+
+  const DEFAULT_FRIENDS = [
+    {
+      id: 'f-1',
+      avatar: '🦊',
+      name: '阿树',
+      level: 'Lv.14',
+      stateType: 'online',
+      activity: '专注高数核心章 · 42m',
+      pokeReply: '阿树拍了拍你：「这节看完咱们一起去抽夜宵！」'
+    },
+    {
+      id: 'f-2',
+      avatar: '🐱',
+      name: '林小满',
+      level: 'Lv.9',
+      stateType: 'eating',
+      activity: '正在抽晚饭 · 螺蛳粉',
+      pokeReply: '林小满：「刚抽到炸蛋螺蛳粉，汤头绝了，你也快抽一签！」'
+    },
+    {
+      id: 'f-3',
+      avatar: '🦉',
+      name: '陆星河',
+      level: 'Lv.19',
+      stateType: 'online',
+      activity: '刷算法题冲刺中 · 65m',
+      pokeReply: '陆星河比了个耶：「稳住节奏，今天的目标马上拿下了！」'
+    },
+    {
+      id: 'f-4',
+      avatar: '🐰',
+      name: '陈知夏',
+      level: 'Lv.11',
+      stateType: 'gaming',
+      activity: '课间 2048 放松 · 1024分',
+      pokeReply: '陈知夏：「学累了合一把 2048，脑子瞬间清醒～」'
+    },
+    {
+      id: 'f-5',
+      avatar: '🐼',
+      name: '周末末',
+      level: 'Lv.7',
+      stateType: 'online',
+      activity: '背核心词汇 · 28m',
+      pokeReply: '周末末：「背完最后 30 个单词就去整点热乎的！」'
+    },
+    {
+      id: 'f-6',
+      avatar: '🦦',
+      name: '江晚舟',
+      level: 'Lv.12',
+      stateType: 'idle',
+      activity: '刚喝完茶树菇排骨汤',
+      pokeReply: '江晚舟：「外面飘雪喝碗热汤太舒服啦，记得劳逸结合。」'
+    }
   ];
 
   function safeLoadJSON(key, fallback) {
@@ -105,6 +163,31 @@
     return clean.length > 0 ? clean : DEFAULT_GOALS.map((g) => ({ ...g }));
   }
 
+  function loadSanitizedFriends() {
+    const raw = safeLoadJSON(KEY_FRIENDS, null);
+    if (!Array.isArray(raw) || raw.length === 0) {
+      return DEFAULT_FRIENDS.map((f) => ({ ...f }));
+    }
+    const validStates = ['online', 'eating', 'gaming', 'idle'];
+    const clean = [];
+    for (let i = 0; i < raw.length && clean.length < 18; i += 1) {
+      const f = raw[i];
+      if (!f || typeof f !== 'object') continue;
+      const name = String(f.name || '').trim().slice(0, 12);
+      if (!name) continue;
+      clean.push({
+        id: String(f.id || `f-${i}`).slice(0, 24),
+        avatar: AVATAR_OPTIONS.includes(f.avatar) ? f.avatar : AVATAR_OPTIONS[i % AVATAR_OPTIONS.length],
+        name,
+        level: String(f.level || 'Lv.5').slice(0, 8),
+        stateType: validStates.includes(f.stateType) ? f.stateType : 'online',
+        activity: String(f.activity || '专注自习中').slice(0, 22),
+        pokeReply: String(f.pokeReply || `${name}向你挥了挥手：「一起加油，学完吃顿好的！」`).slice(0, 64)
+      });
+    }
+    return clean.length > 0 ? clean : DEFAULT_FRIENDS.map((f) => ({ ...f }));
+  }
+
   function loadSanitizedSessions() {
     const raw = safeLoadJSON(KEY_SESSIONS, null);
     if (!Array.isArray(raw)) return [];
@@ -136,13 +219,11 @@
     };
   }
 
-  // 计算以周一为 0、周日为 6 的索引
   function getMondayDayIndex(dateObj) {
     const d = dateObj.getDay();
     return d === 0 ? 6 : d - 1;
   }
 
-  // 时段索引：0 上午(6-12), 1 下午(12-18), 2 傍晚(18-22), 3 深夜(22-6)
   function getTimeSlotIndex(dateObj) {
     const h = dateObj.getHours();
     if (h >= 6 && h < 12) return 0;
@@ -158,7 +239,6 @@
     return `${y}-${m}-${d}`;
   }
 
-  // 获取本周周一至周日 7 天的 dateKey 数组
   function getCurrentWeekDateKeys() {
     const now = new Date();
     const todayIdx = getMondayDayIndex(now);
@@ -171,7 +251,6 @@
     return keys;
   }
 
-  // 生成清爽自然的本周示例数据（仅在用户尚未产生真实专注或主动点击示例预览时展示）
   function buildDemoWeekSessions(goals) {
     const weekKeys = getCurrentWeekDateKeys();
     const g0 = goals[0] || DEFAULT_GOALS[0];
@@ -204,26 +283,26 @@
   }
 
   const hubState = {
-    activeModule: 'study', // 'study' | 'eat' | 'games' | 'profile'
+    activeModule: 'lobby', // 默认进入王者荣耀风主大厅 'lobby' | 'study' | 'eat' | 'games' | 'profile'
     profile: loadSanitizedProfile(),
     goals: loadSanitizedGoals(),
+    friends: loadSanitizedFriends(),
+    deskMateId: '',
     activeGoalId: '',
     sessions: loadSanitizedSessions(),
     gameRecords: loadGameRecords(),
     showDemoPreview: false,
 
-    // 计时器状态
-    timerMode: 'countdown', // 'countdown' | 'stopwatch'
+    timerMode: 'countdown',
     countdownTotalSec: 25 * 60,
     remainingSec: 25 * 60,
     stopwatchSec: 0,
-    sessionAccumulatedSec: 0, // 本轮倒计时已实际专注秒数
+    sessionAccumulatedSec: 0,
     isRunning: false,
     lastTickMs: 0,
     tickIntervalId: null
   };
 
-  // 若用户还没有真实记录，默认开启示例图表预览（首次记录真实时长后自动关闭示例）
   const savedDemoPref = localStorage.getItem(KEY_DEMO_FLAG);
   if (hubState.sessions.length === 0) {
     hubState.showDemoPreview = savedDemoPref === null ? true : savedDemoPref === 'true';
@@ -234,8 +313,10 @@
 
   const els = {
     brandHomeBtn: document.getElementById('brandHomeBtn'),
+    backToLobbyBtn: document.getElementById('backToLobbyBtn'),
     moduleTabs: Array.from(document.querySelectorAll('.module-link')),
     modulePanes: {
+      lobby: document.getElementById('module-lobby'),
       study: document.getElementById('module-study'),
       eat: document.getElementById('module-eat'),
       games: document.getElementById('module-games'),
@@ -243,9 +324,38 @@
     },
     navLiveTimerBtn: document.getElementById('navLiveTimerBtn'),
     navLiveTimerText: document.getElementById('navLiveTimerText'),
+    hudTodayEnergyBtn: document.getElementById('hudTodayEnergyBtn'),
+    hudTodayMinutesText: document.getElementById('hudTodayMinutesText'),
     navProfileChipBtn: document.getElementById('navProfileChipBtn'),
     navUserAvatar: document.getElementById('navUserAvatar'),
     navUserName: document.getElementById('navUserName'),
+    navUserLevel: document.getElementById('navUserLevel'),
+    navUserRoleSub: document.getElementById('navUserRoleSub'),
+
+    // 王者荣耀风主大厅元素
+    friendsOnlineBadge: document.getElementById('friendsOnlineBadge'),
+    toggleAddFriendBtn: document.getElementById('toggleAddFriendBtn'),
+    addFriendForm: document.getElementById('addFriendForm'),
+    newFriendNameInput: document.getElementById('newFriendNameInput'),
+    newFriendStatusInput: document.getElementById('newFriendStatusInput'),
+    lobbyFriendsList: document.getElementById('lobbyFriendsList'),
+    companionStatusFooter: document.getElementById('companionStatusFooter'),
+    lobbySeasonTag: document.getElementById('lobbySeasonTag'),
+    lobbyHeroTitle: document.getElementById('lobbyHeroTitle'),
+    lobbyHeroSubtitle: document.getElementById('lobbyHeroSubtitle'),
+    activeDeskMatePill: document.getElementById('activeDeskMatePill'),
+    activeDeskMateText: document.getElementById('activeDeskMateText'),
+    clearDeskMateBtn: document.getElementById('clearDeskMateBtn'),
+    heroCoreStudyBtn: document.getElementById('heroCoreStudyBtn'),
+    heroStudyBtnSub: document.getElementById('heroStudyBtnSub'),
+    heroCoreEatBtn: document.getElementById('heroCoreEatBtn'),
+    exploreAnalyticsBtn: document.getElementById('exploreAnalyticsBtn'),
+    lobbyChartMiniStat: document.getElementById('lobbyChartMiniStat'),
+    lobbyMiniSparkCanvas: document.getElementById('lobbyMiniSparkCanvas'),
+    exploreGamesBtn: document.getElementById('exploreGamesBtn'),
+    exploreAtlasBtn: document.getElementById('exploreAtlasBtn'),
+    exploreSceneBtn: document.getElementById('exploreSceneBtn'),
+    exploreProfileBtn: document.getElementById('exploreProfileBtn'),
 
     // 专注计时区
     studyGreetingTitle: document.getElementById('studyGreetingTitle'),
@@ -330,9 +440,9 @@
   }
 
   // =====================================================
-  // 主板块路由切换
+  // 主大厅与四大子舞台路由切换
   // =====================================================
-  function switchModule(modId) {
+  function switchModule(modId, options = {}) {
     if (!els.modulePanes[modId]) return;
     hubState.activeModule = modId;
 
@@ -354,12 +464,26 @@
       }
     });
 
-    updateNavLiveTimerVisibility();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (els.backToLobbyBtn) {
+      els.backToLobbyBtn.classList.toggle('hidden', modId === 'lobby');
+    }
 
-    if (modId === 'study') {
+    updateNavLiveTimerVisibility();
+
+    if (!options.scrollToCharts) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    if (modId === 'lobby') {
+      renderLobbyState();
+    } else if (modId === 'study') {
       renderAllStudyCharts();
       renderTimerRing();
+      if (options.scrollToCharts && els.studyAnalyticsSection) {
+        setTimeout(() => {
+          els.studyAnalyticsSection.scrollIntoView({ behavior: 'smooth' });
+        }, 60);
+      }
     } else if (modId === 'profile') {
       renderProfileCardAndForm();
     }
@@ -375,7 +499,178 @@
   }
 
   // =====================================================
-  // 轻柔提示音（纯 Web Audio 合成，零外部音频请求，兼容严格 CSP）
+  // 王者荣耀风主大厅：左侧好友栏、中央舞台与右侧探索缩略图
+  // =====================================================
+  function getActiveDeskMate() {
+    if (!hubState.deskMateId) return null;
+    return hubState.friends.find((f) => f.id === hubState.deskMateId) || null;
+  }
+
+  function renderLobbyFriends() {
+    if (!els.lobbyFriendsList) return;
+    const onlineCount = hubState.friends.filter((f) => f.stateType !== 'idle').length;
+    if (els.friendsOnlineBadge) {
+      els.friendsOnlineBadge.textContent = `${onlineCount} 在线`;
+    }
+
+    els.lobbyFriendsList.innerHTML = '';
+    hubState.friends.forEach((friend) => {
+      const isMate = hubState.deskMateId === friend.id;
+      const card = document.createElement('div');
+      card.className = `friend-card${isMate ? ' is-deskmate' : ''}`;
+
+      const left = document.createElement('div');
+      left.className = 'friend-left';
+
+      const avBox = document.createElement('div');
+      avBox.className = 'friend-avatar-box';
+      avBox.textContent = friend.avatar;
+      const dot = document.createElement('span');
+      dot.className = `friend-dot ${friend.stateType}`;
+      avBox.appendChild(dot);
+
+      const txt = document.createElement('div');
+      txt.className = 'friend-text';
+
+      const nameRow = document.createElement('div');
+      nameRow.className = 'friend-name-row';
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'friend-name';
+      nameSpan.textContent = friend.name;
+      const tierSpan = document.createElement('span');
+      tierSpan.className = 'friend-tier';
+      tierSpan.textContent = friend.level;
+      nameRow.appendChild(nameSpan);
+      nameRow.appendChild(tierSpan);
+
+      const actSpan = document.createElement('span');
+      actSpan.className = 'friend-activity';
+      actSpan.textContent = isMate ? '正在与你同桌陪学中' : friend.activity;
+
+      txt.appendChild(nameRow);
+      txt.appendChild(actSpan);
+      left.appendChild(avBox);
+      left.appendChild(txt);
+
+      const actions = document.createElement('div');
+      actions.className = 'friend-actions';
+
+      const pokeBtn = document.createElement('button');
+      pokeBtn.type = 'button';
+      pokeBtn.className = 'friend-act-btn';
+      pokeBtn.textContent = '戳一戳';
+      pokeBtn.title = `向 ${friend.name} 打招呼`;
+      pokeBtn.addEventListener('click', () => {
+        if (els.companionStatusFooter) {
+          els.companionStatusFooter.textContent = friend.pokeReply;
+        }
+        toast(friend.pokeReply);
+      });
+
+      const mateBtn = document.createElement('button');
+      mateBtn.type = 'button';
+      mateBtn.className = 'friend-act-btn';
+      mateBtn.textContent = isMate ? '同桌中' : '同桌';
+      mateBtn.title = isMate ? '点击取消同桌陪学' : `邀约 ${friend.name} 一起学一会`;
+      mateBtn.addEventListener('click', () => {
+        if (hubState.deskMateId === friend.id) {
+          hubState.deskMateId = '';
+          toast(`已结束与 ${friend.name} 的同桌陪伴`);
+        } else {
+          hubState.deskMateId = friend.id;
+          toast(`已邀约「${friend.name}」成为同桌搭子！点中间「学一会」开冲吧`);
+        }
+        renderLobbyState();
+        syncProfileToTopNavAndGreeting();
+      });
+
+      actions.appendChild(pokeBtn);
+      actions.appendChild(mateBtn);
+
+      card.appendChild(left);
+      card.appendChild(actions);
+      els.lobbyFriendsList.appendChild(card);
+    });
+  }
+
+  function renderLobbyCenterAndSparkline() {
+    const p = hubState.profile;
+    const activeGoal = getActiveGoal();
+    const mate = getActiveDeskMate();
+    const m = computeWeeklyMetrics();
+
+    const hour = new Date().getHours();
+    let headline = `${p.nickname}，先学一会还是吃点东西？`;
+    if (hour >= 6 && hour < 11) headline = `早安 ${p.nickname}，开启元气满满的一局吧`;
+    else if (hour >= 11 && hour < 14) headline = `饭点到啦 ${p.nickname}，先吃饱还是再冲一会？`;
+    else if (hour >= 18 && hour < 23) headline = `夜色正好 ${p.nickname}，静下心学一会或犒劳自己`;
+
+    if (els.lobbyHeroTitle) els.lobbyHeroTitle.textContent = headline;
+    if (els.lobbyHeroSubtitle) {
+      els.lobbyHeroSubtitle.textContent = `当前锁定目标：「${activeGoal.title}」 · 本周已累计专注 ${formatDurationHuman(m.weekTotalMins)}`;
+    }
+
+    if (els.heroStudyBtnSub) {
+      els.heroStudyBtnSub.textContent = hubState.isRunning
+        ? `专注进行中 · ${els.navLiveTimerText.textContent}`
+        : `目标：${activeGoal.title}`;
+    }
+
+    if (els.activeDeskMatePill) {
+      if (mate) {
+        els.activeDeskMatePill.classList.remove('hidden');
+        els.activeDeskMateText.textContent = `${mate.avatar} ${mate.name} 正在陪你同桌自习`;
+      } else {
+        els.activeDeskMatePill.classList.add('hidden');
+      }
+    }
+
+    if (els.lobbyChartMiniStat) {
+      els.lobbyChartMiniStat.textContent = `本周 ${formatDurationHuman(m.weekTotalMins)} · 今日达成 ${m.todayPct}%`;
+    }
+
+    drawLobbyMiniSparkline(m);
+  }
+
+  function drawLobbyMiniSparkline(m) {
+    const canvas = els.lobbyMiniSparkCanvas;
+    if (!canvas) return;
+    const w = canvas.clientWidth || 220;
+    const h = 42;
+    const ctx = setupHiDPICanvas(canvas, w, h);
+    ctx.clearRect(0, 0, w, h);
+
+    const padX = 12;
+    const bottomY = h - 7;
+    const chartH = h - 15;
+    const maxVal = Math.max(m.dailyTarget, ...m.dailyMins, 60);
+    const step = (w - padX * 2) / 7;
+    const barW = Math.min(13, step * 0.54);
+
+    for (let i = 0; i < 7; i += 1) {
+      const val = m.dailyMins[i];
+      const cx = padX + step * i + step / 2;
+      const bh = val > 0 ? Math.max(4, (val / maxVal) * chartH) : 3;
+      const by = bottomY - bh;
+
+      ctx.fillStyle =
+        val === 0
+          ? 'rgba(255, 255, 255, 0.14)'
+          : i === m.todayIdx
+            ? '#f5c77e'
+            : '#68b5f8';
+      drawRoundedRect(ctx, cx - barW / 2, by, barW, bh, 3);
+      ctx.fill();
+    }
+  }
+
+  function renderLobbyState() {
+    renderLobbyFriends();
+    renderLobbyCenterAndSparkline();
+  }
+
+  // =====================================================
+  // 轻柔提示音（纯 Web Audio 合成）
   // =====================================================
   function playGentleChime() {
     try {
@@ -398,12 +693,12 @@
         osc.stop(start + 0.6);
       });
     } catch {
-      // ignore if audio context blocked
+      // ignore
     }
   }
 
   // =====================================================
-  // 计时器核心（支持倒计时 & 正向计时，基于真实时钟差值防后台漂移）
+  // 计时器核心（倒计时 & 正向计时）
   // =====================================================
   function getActiveGoal() {
     return (
@@ -519,14 +814,18 @@
         hubState.remainingSec = hubState.countdownTotalSec;
         recordStudySession(earnedMins);
         playGentleChime();
-        toast(`专注完成！已记入 ${earnedMins} 分钟，去吃点东西或歇会儿吧`);
+        toast(`专注完成！已记入 ${earnedMins} 分钟，回大厅或去吃点东西吧`);
       }
     } else {
       hubState.stopwatchSec += deltaSec;
     }
 
     renderTimerControlsAndDigits();
-    renderTimerRing();
+    if (hubState.activeModule === 'study') {
+      renderTimerRing();
+    } else if (hubState.activeModule === 'lobby' && els.heroStudyBtnSub) {
+      els.heroStudyBtnSub.textContent = `专注进行中 · ${els.navLiveTimerText.textContent}`;
+    }
   }
 
   function finishAndSavePartialSession() {
@@ -573,15 +872,16 @@
       goalTitle: goalObj.title
     });
 
-    // 一旦产生真实专注数据，自动退出示例预览展示真实记录
     if (hubState.showDemoPreview) {
       hubState.showDemoPreview = false;
       localStorage.setItem(KEY_DEMO_FLAG, 'false');
     }
 
     safeSaveJSON(KEY_SESSIONS, hubState.sessions);
+    syncProfileToTopNavAndGreeting();
     renderGoalsList();
     renderAllStudyCharts();
+    renderLobbyState();
     renderProfileCardAndForm();
   }
 
@@ -637,14 +937,12 @@
 
     ctx.clearRect(0, 0, size, size);
 
-    // 底环
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.strokeStyle = '#ebebea';
     ctx.lineWidth = 7;
     ctx.stroke();
 
-    // 进度弧
     let progress = 0;
     if (hubState.timerMode === 'countdown') {
       progress =
@@ -652,7 +950,6 @@
           ? 1 - hubState.remainingSec / hubState.countdownTotalSec
           : 0;
     } else {
-      // 正向计时每满 60 分钟转满一圈
       progress = (hubState.stopwatchSec % 3600) / 3600;
     }
     progress = Math.max(0, Math.min(1, progress));
@@ -738,6 +1035,7 @@
         renderGoalsList();
         renderTimerControlsAndDigits();
         renderTimerRing();
+        renderLobbyCenterAndSparkline();
       });
 
       left.appendChild(checkBtn);
@@ -767,6 +1065,7 @@
         renderGoalsList();
         renderTimerControlsAndDigits();
         renderAllStudyCharts();
+        renderLobbyCenterAndSparkline();
       });
 
       row.appendChild(left);
@@ -818,7 +1117,6 @@
     const dailyTarget = hubState.profile.dailyGoalMins || 120;
     const todayPct = Math.round((todayMins / dailyTarget) * 100);
 
-    // 计算连续打卡天数
     const dateSet = new Set(dataset.filter((s) => s.mins > 0).map((s) => s.dateKey));
     let streak = 0;
     const now = new Date();
@@ -852,7 +1150,10 @@
   function renderAllStudyCharts() {
     const m = computeWeeklyMetrics();
 
-    // 顶部状态与 KPI 更新
+    if (els.hudTodayMinutesText) {
+      els.hudTodayMinutesText.textContent = `今日 ${m.todayMins}m`;
+    }
+
     els.analyticsDataBadge.textContent = hubState.showDemoPreview
       ? '当前展示示例预览图（开始首次专注或手动补录后，自动切换为你的真实数据）'
       : `实时统计本周真实专注记录（每日目标 ${m.dailyTarget} 分钟）`;
@@ -885,9 +1186,9 @@
     drawWeeklyBarAndTrendChart(m);
     drawGoalDonutChart(m);
     drawTimeSlotHeatmap(m);
+    drawLobbyMiniSparkline(m);
   }
 
-  // 1) 本周学习时长分布缩略图（紧凑 7 日微缩柱图 + 目标虚线）
   function drawWeeklyThumbnail(m) {
     const canvas = els.weeklyThumbCanvas;
     if (!canvas) return;
@@ -902,7 +1203,6 @@
     const chartH = bottomY - topY;
     const maxVal = Math.max(m.dailyTarget * 1.15, ...m.dailyMins, 60);
 
-    // 每日目标参考虚线
     const targetY = bottomY - (m.dailyTarget / maxVal) * chartH;
     ctx.save();
     ctx.setLineDash([3, 3]);
@@ -943,7 +1243,6 @@
     }
   }
 
-  // 2) 本周每日学习时长柱状 + 平滑趋势统计图
   function drawWeeklyBarAndTrendChart(m) {
     const canvas = els.weeklyBarChartCanvas;
     if (!canvas) return;
@@ -960,7 +1259,6 @@
     const plotH = h - padT - padB;
     const maxVal = Math.max(m.dailyTarget * 1.25, ...m.dailyMins, 90);
 
-    // 水平网格线与纵轴刻度
     ctx.font = '11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
@@ -980,7 +1278,6 @@
       ctx.fillText(`${labelVal}m`, padL - 6, y);
     }
 
-    // 每日目标虚线
     const targetY = padT + plotH - (m.dailyTarget / maxVal) * plotH;
     ctx.save();
     ctx.setLineDash([4, 4]);
@@ -1028,7 +1325,6 @@
       ctx.fillText(DAY_LABELS[i], cx, h - 11);
     }
 
-    // 叠加趋势折线与节点圆点
     if (m.weekTotalMins > 0) {
       ctx.beginPath();
       points.forEach((pt, idx) => {
@@ -1051,7 +1347,6 @@
     }
   }
 
-  // 3) 学习目标投入占比环形可视化图
   function drawGoalDonutChart(m) {
     const canvas = els.goalDonutChartCanvas;
     if (!canvas) return;
@@ -1127,7 +1422,6 @@
       els.goalDonutLegend.appendChild(row);
     });
 
-    // 中心总时长读数
     ctx.fillStyle = '#1d1d1f';
     ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.textAlign = 'center';
@@ -1138,7 +1432,6 @@
     ctx.fillText('本周合计', cx, cy + 12);
   }
 
-  // 4) 全周 4 时段 × 7 天 专注热力可视化矩阵
   function drawTimeSlotHeatmap(m) {
     const canvas = els.timeHeatmapCanvas;
     if (!canvas) return;
@@ -1234,12 +1527,18 @@
   }
 
   // =====================================================
-  // MODULE 4: 个人用户主页渲染、资料创建编辑与导入导出
+  // MODULE 4: 个人用户主页渲染、等级铭牌联动与导入导出
   // =====================================================
   function syncProfileToTopNavAndGreeting() {
     const p = hubState.profile;
+    const realTotalMins = hubState.sessions.reduce((sum, s) => sum + s.mins, 0);
+    const level = 1 + Math.floor(realTotalMins / 60);
+    const mate = getActiveDeskMate();
+
     els.navUserAvatar.textContent = p.avatar;
     els.navUserName.textContent = p.nickname;
+    if (els.navUserLevel) els.navUserLevel.textContent = `Lv.${level}`;
+    if (els.navUserRoleSub) els.navUserRoleSub.textContent = p.role;
 
     const hour = new Date().getHours();
     let timeGreet = '你好';
@@ -1248,9 +1547,10 @@
     else timeGreet = '晚上好';
 
     els.studyGreetingTitle.textContent = `${timeGreet}，${p.nickname}`;
-    els.studyGreetingSub.textContent = `${p.role} · ${p.bio}`;
+    els.studyGreetingSub.textContent = mate
+      ? `正在与「${mate.avatar} ${mate.name}」同桌陪学 · ${p.bio}`
+      : `${p.role} · ${p.bio}`;
 
-    // 将个人常驻忌口同步到「吃点东西」过滤池
     if (window.EatModule && window.EatModule.syncProfileAllergens) {
       window.EatModule.syncProfileAllergens(p.allergens || []);
     }
@@ -1283,7 +1583,6 @@
     els.profBest2048.textContent = `2048 最高：${gr.best2048}`;
     els.profBestSnake.textContent = `贪吃蛇最高：${gr.bestSnake}`;
 
-    // 填充右侧编辑表单
     els.profInputNickname.value = p.nickname;
     els.profInputRole.value = p.role;
     els.profInputBio.value = p.bio;
@@ -1346,6 +1645,7 @@
       exportedAt: new Date().toISOString(),
       profile: hubState.profile,
       goals: hubState.goals,
+      friends: hubState.friends,
       sessions: hubState.sessions,
       gameRecords: hubState.gameRecords
     };
@@ -1372,11 +1672,13 @@
         const parsed = JSON.parse(String(reader.result || '{}'));
         if (parsed.profile) safeSaveJSON(KEY_PROFILE, parsed.profile);
         if (Array.isArray(parsed.goals)) safeSaveJSON(KEY_GOALS, parsed.goals);
+        if (Array.isArray(parsed.friends)) safeSaveJSON(KEY_FRIENDS, parsed.friends);
         if (Array.isArray(parsed.sessions)) safeSaveJSON(KEY_SESSIONS, parsed.sessions);
         if (parsed.gameRecords) safeSaveJSON(KEY_GAME_RECORDS, parsed.gameRecords);
 
         hubState.profile = loadSanitizedProfile();
         hubState.goals = loadSanitizedGoals();
+        hubState.friends = loadSanitizedFriends();
         hubState.sessions = loadSanitizedSessions();
         hubState.gameRecords = loadGameRecords();
         if (hubState.sessions.length > 0) {
@@ -1387,6 +1689,7 @@
         syncProfileToTopNavAndGreeting();
         renderGoalsList();
         renderAllStudyCharts();
+        renderLobbyState();
         renderProfileCardAndForm();
         toast('个人资料与学习数据已成功恢复！');
       } catch {
@@ -1396,7 +1699,6 @@
     reader.readAsText(file);
   }
 
-  // 供游戏板块更新最高分纪录
   function updateGameRecord(key, value) {
     const gr = hubState.gameRecords;
     let updated = false;
@@ -1426,9 +1728,100 @@
       tab.addEventListener('click', () => switchModule(tab.dataset.module));
     });
 
-    els.brandHomeBtn.addEventListener('click', () => switchModule('study'));
+    els.brandHomeBtn.addEventListener('click', () => switchModule('lobby'));
+    if (els.backToLobbyBtn) {
+      els.backToLobbyBtn.addEventListener('click', () => switchModule('lobby'));
+    }
     els.navLiveTimerBtn.addEventListener('click', () => switchModule('study'));
     els.navProfileChipBtn.addEventListener('click', () => switchModule('profile'));
+    if (els.hudTodayEnergyBtn) {
+      els.hudTodayEnergyBtn.addEventListener('click', () => {
+        switchModule('study', { scrollToCharts: true });
+      });
+    }
+
+    // 大厅中央两大核心主战大按钮
+    if (els.heroCoreStudyBtn) {
+      els.heroCoreStudyBtn.addEventListener('click', () => switchModule('study'));
+    }
+    if (els.heroCoreEatBtn) {
+      els.heroCoreEatBtn.addEventListener('click', () => {
+        if (window.EatModule && window.EatModule.openSubPage) {
+          window.EatModule.openSubPage('oracle');
+        }
+        switchModule('eat');
+      });
+    }
+
+    // 大厅右侧万象功能探索矩阵入口
+    if (els.exploreAnalyticsBtn) {
+      els.exploreAnalyticsBtn.addEventListener('click', () => {
+        switchModule('study', { scrollToCharts: true });
+      });
+    }
+    if (els.exploreGamesBtn) {
+      els.exploreGamesBtn.addEventListener('click', () => switchModule('games'));
+    }
+    if (els.exploreAtlasBtn) {
+      els.exploreAtlasBtn.addEventListener('click', () => {
+        if (window.EatModule && window.EatModule.openSubPage) {
+          window.EatModule.openSubPage('atlas');
+        }
+        switchModule('eat');
+      });
+    }
+    if (els.exploreSceneBtn) {
+      els.exploreSceneBtn.addEventListener('click', () => {
+        if (window.EatModule && window.EatModule.openSubPage) {
+          window.EatModule.openSubPage('scene');
+        }
+        switchModule('eat');
+      });
+    }
+    if (els.exploreProfileBtn) {
+      els.exploreProfileBtn.addEventListener('click', () => switchModule('profile'));
+    }
+
+    // 大厅左侧添加好友与同桌互动
+    if (els.toggleAddFriendBtn) {
+      els.toggleAddFriendBtn.addEventListener('click', () => {
+        els.addFriendForm.classList.toggle('hidden');
+      });
+    }
+    if (els.addFriendForm) {
+      els.addFriendForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = els.newFriendNameInput.value.trim().slice(0, 12);
+        if (!name) {
+          toast('请填写好友昵称');
+          return;
+        }
+        const activity = els.newFriendStatusInput.value.trim().slice(0, 20) || '沉浸专注自习中';
+        const newFriend = {
+          id: `f-${Date.now()}`,
+          avatar: AVATAR_OPTIONS[hubState.friends.length % AVATAR_OPTIONS.length],
+          name,
+          level: `Lv.${1 + (hubState.friends.length % 15)}`,
+          stateType: 'online',
+          activity,
+          pokeReply: `${name}向你发来鼓励：「一起冲刺，学完抽顿好吃的犒劳自己！」`
+        };
+        hubState.friends.unshift(newFriend);
+        safeSaveJSON(KEY_FRIENDS, hubState.friends);
+        els.newFriendNameInput.value = '';
+        els.newFriendStatusInput.value = '';
+        els.addFriendForm.classList.add('hidden');
+        renderLobbyFriends();
+        toast(`已添加自习好友「${name}」`);
+      });
+    }
+    if (els.clearDeskMateBtn) {
+      els.clearDeskMateBtn.addEventListener('click', () => {
+        hubState.deskMateId = '';
+        renderLobbyState();
+        syncProfileToTopNavAndGreeting();
+      });
+    }
 
     els.studyToEatBtn.addEventListener('click', () => {
       if (window.EatModule && window.EatModule.applyStudyBreakPreset) {
@@ -1494,6 +1887,7 @@
       renderGoalsList();
       renderTimerControlsAndDigits();
       renderTimerRing();
+      renderLobbyCenterAndSparkline();
       toast(`已添加目标「${title}」`);
     });
 
@@ -1520,6 +1914,7 @@
       localStorage.setItem(KEY_DEMO_FLAG, String(hubState.showDemoPreview));
       renderGoalsList();
       renderAllStudyCharts();
+      renderLobbyCenterAndSparkline();
       toast(hubState.showDemoPreview ? '已切换至示例图表预览' : '已切回你的真实专注统计');
     });
 
@@ -1545,6 +1940,7 @@
       syncProfileToTopNavAndGreeting();
       renderProfileCardAndForm();
       renderAllStudyCharts();
+      renderLobbyCenterAndSparkline();
       toast(`已保存「${nickname}」的个人信息与忌口偏好`);
     });
 
@@ -1560,6 +1956,8 @@
       () => {
         if (hubState.activeModule === 'study') {
           renderAllStudyCharts();
+        } else if (hubState.activeModule === 'lobby') {
+          renderLobbyCenterAndSparkline();
         }
       },
       { passive: true }
@@ -1573,6 +1971,7 @@
     renderTimerControlsAndDigits();
     renderTimerRing();
     renderAllStudyCharts();
+    renderLobbyState();
     renderProfileCardAndForm();
   }
 

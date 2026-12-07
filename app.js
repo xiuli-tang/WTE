@@ -1266,9 +1266,10 @@
     syncStageVisibility();
   }
 
-  // 暴露给个人主页与专注计时板块联动的轻量接口
+  // 暴露给大厅、个人主页与专注计时板块联动的轻量接口
   window.EatModule = Object.freeze({
     showToast,
+    openSubPage: (pageId) => switchPage(pageId),
     getHistoryCount: () => state.history.length,
     syncProfileAllergens: (allergenIds) => {
       if (!Array.isArray(allergenIds)) return;

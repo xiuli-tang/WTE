@@ -2265,3 +2265,798 @@ button:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* =====================================================
+   王者荣耀风沉浸式全屏大厅 + 动态幻境背景 + 毛玻璃子舞台
+   ===================================================== */
+body {
+  background-color: #09101f;
+  overflow-x: hidden;
+}
+
+/* 覆盖旧版浅色顶部的单调渐变，交给底层全屏动态 Canvas 呈现沉浸式星夜/极光/破晓动画 */
+body[data-weather="snow"],
+body[data-weather="blizzard"],
+body[data-weather="rain"],
+body[data-weather="sun"] {
+  background-image: none;
+}
+
+.ambient-bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 顶部全局游戏化 HUD 导航栏 */
+.top-nav.hud-topbar {
+  z-index: 45;
+  background: linear-gradient(180deg, rgba(10, 16, 31, 0.86), rgba(13, 21, 38, 0.72));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(230, 199, 139, 0.26);
+}
+
+.hud-topbar-inner {
+  max-width: 1280px;
+  height: 62px;
+  padding: 0 24px;
+}
+
+.hud-left-cluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 左上角玩家名片铭牌 */
+.player-plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px 5px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(28, 39, 66, 0.88), rgba(17, 25, 44, 0.88));
+  border: 1px solid rgba(230, 199, 139, 0.42);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  color: #f6f1e7;
+  transition: transform 0.16s var(--ease), border-color 0.18s ease;
+}
+
+.player-plaque:hover {
+  border-color: rgba(245, 216, 156, 0.82);
+  transform: translateY(-1px);
+}
+
+.player-avatar-ring {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #33497a, #17223b);
+  border: 1.5px solid #e6c78b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.18rem;
+  flex-shrink: 0;
+}
+
+.player-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.22;
+}
+
+.player-name-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.player-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #fdfaf2;
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-lv-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #e7c687, #c49a52);
+  color: #1a1408;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.player-role-sub {
+  font-size: 0.68rem;
+  color: rgba(232, 221, 198, 0.72);
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-back-lobby {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(230, 199, 139, 0.16);
+  border: 1px solid rgba(230, 199, 139, 0.48);
+  color: #f5dfb2;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: background 0.16s ease, transform 0.15s ease;
+}
+
+.hud-back-lobby:hover {
+  background: rgba(230, 199, 139, 0.28);
+  transform: translateX(-2px);
+}
+
+/* 顶部快捷导航标签适配深色流光 HUD */
+.hud-quick-tabs .module-link {
+  color: rgba(226, 232, 245, 0.66);
+  font-size: 0.86rem;
+}
+
+.hud-quick-tabs .module-link:hover {
+  color: #ffffff;
+}
+
+.hud-quick-tabs .module-link.active {
+  color: #f6ddb0;
+}
+
+.hud-quick-tabs .module-link.active::after {
+  background: linear-gradient(90deg, transparent, #e6c78b, transparent);
+  height: 2.5px;
+}
+
+.hud-right-cluster {
+  gap: 10px;
+}
+
+.hud-stat-pill,
+.hud-scene-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(25, 36, 62, 0.78);
+  border: 1px solid rgba(188, 210, 242, 0.25);
+  color: #e8effa;
+  font-size: 0.76rem;
+  font-weight: 500;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.hud-stat-pill:hover,
+.hud-scene-pill:hover {
+  background: rgba(38, 54, 90, 0.9);
+  border-color: rgba(230, 199, 139, 0.55);
+}
+
+/* 主舞台外层容器 */
+.lobby-main-wrap {
+  position: relative;
+  z-index: 10;
+  max-width: 1280px;
+  padding: 20px 24px 36px;
+}
+
+/* =====================================================
+   王者荣耀三栏全景大厅布局
+   左：好友搭子栏 ｜ 中：核心英雄舞台 + 双主战大按钮 ｜ 右：功能探索栏
+   ===================================================== */
+.hok-lobby-grid {
+  display: grid;
+  grid-template-columns: 276px minmax(0, 1fr) 292px;
+  gap: 26px;
+  min-height: calc(100vh - 118px);
+  align-items: stretch;
+}
+
+/* 左右两侧半透明流光边栏公共风格 */
+.hok-friends-rail,
+.hok-explore-rail {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(13, 22, 41, 0.76), rgba(9, 15, 30, 0.62));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(230, 199, 139, 0.24);
+  box-shadow: 0 20px 50px rgba(2, 6, 18, 0.42);
+  color: #eef2fa;
+}
+
+.rail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(230, 199, 139, 0.18);
+}
+
+.rail-title-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.rail-ornament {
+  color: #e6c78b;
+  font-size: 0.85rem;
+}
+
+.rail-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f8ecd4;
+}
+
+.online-count-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.16);
+  border: 1px solid rgba(74, 222, 128, 0.36);
+  color: #86efac;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.rail-mini-btn {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 199, 139, 0.38);
+  background: rgba(230, 199, 139, 0.1);
+  color: #f2d9a6;
+  font-size: 0.72rem;
+  font-weight: 600;
+  transition: background 0.16s ease;
+}
+
+.rail-mini-btn:hover {
+  background: rgba(230, 199, 139, 0.24);
+}
+
+.rail-hint {
+  font-size: 0.72rem;
+  color: rgba(230, 199, 139, 0.7);
+}
+
+/* 添加好友迷你内联栏 */
+.add-friend-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: rgba(22, 34, 60, 0.72);
+  border: 1px solid rgba(230, 199, 139, 0.25);
+}
+
+.hok-mini-input {
+  font-family: inherit;
+  font-size: 0.76rem;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(190, 210, 240, 0.25);
+  background: rgba(10, 16, 30, 0.75);
+  color: #f5f7fc;
+  outline: none;
+}
+
+.hok-mini-input:focus {
+  border-color: #e6c78b;
+}
+
+.hok-gold-sm-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #e5c483, #c4984e);
+  color: #1c1406;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* 左侧好友列表卡片 */
+.friends-scroll-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  overflow-y: auto;
+  max-height: 440px;
+  padding-right: 2px;
+}
+
+.friend-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(24, 36, 64, 0.52);
+  border: 1px solid rgba(180, 204, 240, 0.12);
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.friend-card:hover {
+  background: rgba(34, 50, 86, 0.78);
+  border-color: rgba(230, 199, 139, 0.42);
+  transform: translateX(2px);
+}
+
+.friend-card.is-deskmate {
+  background: linear-gradient(135deg, rgba(48, 68, 112, 0.84), rgba(32, 46, 80, 0.82));
+  border-color: rgba(230, 199, 139, 0.72);
+}
+
+.friend-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.friend-avatar-box {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(230, 199, 139, 0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.friend-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #0d1629;
+}
+
+.friend-dot.online { background: #4ade80; }
+.friend-dot.eating { background: #fbbf24; }
+.friend-dot.gaming { background: #38bdf8; }
+.friend-dot.idle { background: #94a3b8; }
+
+.friend-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.friend-name-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.friend-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #f7f3eb;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-tier {
+  font-size: 0.64rem;
+  color: #e6c78b;
+  opacity: 0.9;
+}
+
+.friend-activity {
+  font-size: 0.7rem;
+  color: rgba(206, 218, 238, 0.76);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.friend-act-btn {
+  padding: 3px 7px;
+  border-radius: 7px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e4ecfa;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.friend-act-btn:hover {
+  background: rgba(230, 199, 139, 0.24);
+  border-color: rgba(230, 199, 139, 0.56);
+  color: #fff5df;
+}
+
+.friend-companion-footer {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(230, 199, 139, 0.16);
+  font-size: 0.72rem;
+  color: rgba(222, 212, 190, 0.78);
+  text-align: center;
+}
+
+/* =====================================================
+   正中央：主视觉星盘舞台 + 两大核心主战按钮（「学一会」「吃点东西」）
+   ===================================================== */
+.hok-center-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  padding: 28px 16px 22px;
+}
+
+.center-hero-aura {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 540px;
+  margin-top: 18px;
+}
+
+.season-banner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(230, 199, 139, 0.08), rgba(230, 199, 139, 0.22), rgba(230, 199, 139, 0.08));
+  border: 1px solid rgba(230, 199, 139, 0.44);
+  color: #f5deb2;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  margin-bottom: 16px;
+}
+
+.season-star {
+  color: #e6c78b;
+}
+
+.lobby-center-title {
+  margin: 0 0 12px;
+  font-size: 2.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: #fdfaf3;
+  text-shadow: 0 4px 24px rgba(4, 10, 26, 0.75);
+}
+
+.lobby-center-subtitle {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: rgba(224, 233, 248, 0.82);
+  text-shadow: 0 2px 12px rgba(4, 10, 26, 0.7);
+}
+
+.desk-mate-pill {
+  margin-top: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(24, 44, 78, 0.82);
+  border: 1px solid rgba(125, 211, 252, 0.48);
+  color: #e0f2fe;
+  font-size: 0.78rem;
+  font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.desk-mate-clear {
+  color: rgba(224, 242, 254, 0.75);
+  font-size: 0.92rem;
+  padding: 0 2px;
+}
+
+/* 王者荣耀风双核心主战大按钮 */
+.hok-dual-core-cta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(215px, 254px));
+  gap: 22px;
+  width: 100%;
+  justify-content: center;
+  margin-top: auto;
+  padding-top: 32px;
+}
+
+.core-battle-btn {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 18px 24px;
+  border-radius: 18px;
+  text-align: left;
+  transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease), border-color 0.22s ease;
+}
+
+.core-study-btn {
+  background: linear-gradient(135deg, rgba(22, 68, 120, 0.92) 0%, rgba(14, 38, 78, 0.95) 100%);
+  border: 1.5px solid rgba(125, 211, 252, 0.62);
+  box-shadow:
+    0 16px 38px rgba(6, 22, 48, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.core-eat-btn {
+  background: linear-gradient(135deg, rgba(162, 74, 38, 0.93) 0%, rgba(96, 38, 19, 0.95) 100%);
+  border: 1.5px solid rgba(243, 198, 125, 0.68);
+  box-shadow:
+    0 16px 38px rgba(38, 14, 6, 0.55),
+    inset 0 1px 0 rgba(255, 243, 216, 0.25);
+}
+
+.core-battle-btn:hover {
+  transform: translateY(-4px) scale(1.015);
+}
+
+.core-study-btn:hover {
+  border-color: #bae6fd;
+  box-shadow:
+    0 20px 46px rgba(14, 116, 184, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.core-eat-btn:hover {
+  border-color: #fde68a;
+  box-shadow:
+    0 20px 46px rgba(194, 88, 42, 0.46),
+    inset 0 1px 0 rgba(255, 248, 226, 0.38);
+}
+
+.core-battle-btn:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
+/* 流光扫光动画条 */
+.core-btn-glow {
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 75%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  transform: skewX(-24deg);
+  animation: sheenSweep 5.2s infinite ease-in-out;
+  pointer-events: none;
+}
+
+.core-eat-btn .core-btn-glow {
+  animation-delay: 2.4s;
+}
+
+@keyframes sheenSweep {
+  0%, 68% { left: -120%; }
+  100% { left: 165%; }
+}
+
+.core-btn-badge {
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(242, 228, 198, 0.76);
+  margin-bottom: 5px;
+}
+
+.core-btn-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.core-btn-icon {
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.core-btn-title {
+  font-size: 1.42rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+
+.core-btn-sub {
+  font-size: 0.76rem;
+  color: rgba(235, 241, 252, 0.8);
+}
+
+/* =====================================================
+   右侧：万象功能探索栏卡片
+   ===================================================== */
+.explore-cards-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.explore-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(25, 38, 68, 0.56);
+  border: 1px solid rgba(190, 212, 246, 0.16);
+  text-align: left;
+  color: #f3f6fc;
+  transition: transform 0.16s var(--ease), background 0.16s ease, border-color 0.16s ease;
+}
+
+.explore-card:hover {
+  background: rgba(36, 54, 92, 0.82);
+  border-color: rgba(230, 199, 139, 0.58);
+  transform: translateX(-3px);
+}
+
+.explore-card-featured {
+  background: linear-gradient(145deg, rgba(31, 49, 86, 0.82), rgba(20, 31, 58, 0.78));
+  border-color: rgba(230, 199, 139, 0.38);
+}
+
+.explore-card-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+}
+
+.explore-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(12, 19, 36, 0.76);
+  border: 1px solid rgba(230, 199, 139, 0.32);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.08rem;
+  flex-shrink: 0;
+}
+
+.explore-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.explore-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fbf5e8;
+}
+
+.explore-desc {
+  font-size: 0.71rem;
+  color: rgba(206, 218, 240, 0.75);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.explore-arrow {
+  font-size: 1.15rem;
+  color: #e6c78b;
+  font-weight: 600;
+}
+
+.lobby-spark-canvas {
+  width: 100%;
+  height: 42px;
+  display: block;
+  border-radius: 8px;
+  background: rgba(10, 16, 30, 0.52);
+}
+
+/* =====================================================
+   子面板温润白瓷毛玻璃舞台（保证 237 张白底手绘菜品图与统计图表清晰融合）
+   ===================================================== */
+.glass-subpanel {
+  max-width: 1040px;
+  margin: 6px auto 0;
+  padding: 28px 32px 38px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(230, 199, 139, 0.45);
+  box-shadow: 0 28px 72px rgba(3, 8, 22, 0.52);
+  color: var(--ink);
+}
+
+@media (max-width: 1040px) {
+  .hok-lobby-grid {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+
+  .hok-center-stage {
+    order: -1;
+    padding: 18px 8px 24px;
+  }
+
+  .hok-dual-core-cta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 520px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hud-topbar-inner {
+    padding: 0 12px;
+  }
+
+  .player-meta,
+  .hud-stat-pill {
+    display: none;
+  }
+
+  .lobby-center-title {
+    font-size: 1.52rem;
+  }
+
+  .hok-dual-core-cta {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .glass-subpanel {
+    padding: 18px 16px 28px;
+    border-radius: 18px;
+  }
+}
