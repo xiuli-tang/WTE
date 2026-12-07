@@ -2398,6 +2398,8 @@ body[data-weather="sun"] {
   color: #f5dfb2;
   font-size: 0.78rem;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background 0.16s ease, transform 0.15s ease;
 }
 
