@@ -4350,3 +4350,645 @@ body[data-weather="sun"] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+
+/* =====================================================
+   v16 宋韵莫兰迪柔和浅色主题（彻底告别黑底，采用奶杏燕麦 + 汝窑豆青 + 烟粉陶土红）
+   ===================================================== */
+:root {
+  --morandi-bg: #F4F1EA;
+  --morandi-card: rgba(255, 253, 249, 0.8);
+  --morandi-card-solid: #FCFaf5;
+  --morandi-sub: rgba(244, 239, 231, 0.82);
+  --morandi-border: rgba(196, 186, 172, 0.48);
+  --morandi-border-strong: #D6CEC1;
+  --morandi-ink: #383430;
+  --morandi-body: #635D56;
+  --morandi-muted: #918A80;
+  --morandi-coral: #C47969;
+  --morandi-coral-dark: #B26858;
+  --morandi-sage: #6F948D;
+  --morandi-sage-dark: #5B7F78;
+}
+
+html,
+body {
+  background-color: var(--morandi-bg);
+  color: var(--morandi-ink);
+}
+
+/* 轻提示胶囊：柔和深褐炭墨 */
+.minimal-toast {
+  background: #46413C;
+  color: #FFFDF9;
+  box-shadow: 0 10px 26px rgba(90, 80, 68, 0.18);
+}
+
+/* 1. 顶部悬浮铭牌与状态胶囊：羊脂白半透磨砂 */
+.player-plaque {
+  background: rgba(255, 253, 249, 0.86);
+  border: 1px solid var(--morandi-border);
+  box-shadow: 0 8px 22px rgba(126, 116, 102, 0.08);
+  color: var(--morandi-ink);
+}
+
+.player-plaque:hover {
+  border-color: var(--morandi-coral);
+  background: #FFFFFF;
+}
+
+.player-avatar-ring {
+  background: radial-gradient(circle at 30% 30%, #F7EFE5, #E8DFD2);
+  border: 1.5px solid var(--morandi-coral);
+}
+
+.player-name {
+  color: var(--morandi-ink);
+}
+
+.player-lv-badge {
+  background: var(--morandi-coral);
+  border: none;
+  color: #FFFDFB;
+}
+
+.player-role-sub {
+  color: var(--morandi-muted);
+}
+
+.hud-back-lobby {
+  background: rgba(235, 243, 240, 0.9);
+  border: 1px solid #B5C9C4;
+  color: #496B64;
+  box-shadow: 0 4px 14px rgba(95, 131, 124, 0.08);
+}
+
+.hud-back-lobby:hover {
+  background: #DFECE8;
+}
+
+.hud-db-badge {
+  background: rgba(237, 244, 240, 0.88);
+  border: 1px solid #BDD2C6;
+  color: #4F7361;
+}
+
+.db-dot {
+  background: #679E83;
+}
+
+.hud-db-badge.offline {
+  background: rgba(248, 242, 232, 0.9);
+  border-color: #DECBB2;
+  color: #8C6D46;
+}
+
+.hud-stat-pill,
+.hud-scene-pill {
+  background: rgba(255, 253, 249, 0.86);
+  border: 1px solid var(--morandi-border);
+  color: var(--morandi-body);
+  box-shadow: 0 6px 18px rgba(126, 116, 102, 0.06);
+}
+
+.hud-stat-pill:hover,
+.hud-scene-pill:hover {
+  background: #FFFFFF;
+  border-color: var(--morandi-coral);
+  color: var(--morandi-ink);
+}
+
+/* 2. 主大厅左右边栏与所有子页面面板：统一羊脂奶杏半透磨砂，清爽通透零黑块 */
+.hok-friends-rail,
+.hok-explore-rail,
+.jade-panel,
+.immersive-scene-pane .profile-id-card,
+.immersive-scene-pane .chart-box {
+  background: var(--morandi-card);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--morandi-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 14px 36px rgba(124, 114, 100, 0.08);
+  color: var(--morandi-ink);
+}
+
+.rail-header {
+  border-bottom: 1px solid rgba(196, 186, 172, 0.34);
+}
+
+.rail-ornament {
+  color: var(--morandi-coral);
+}
+
+.rail-title {
+  color: var(--morandi-ink);
+}
+
+.rail-hint {
+  color: var(--morandi-muted);
+}
+
+.online-count-badge {
+  background: #E6F0EC;
+  border: 1px solid #BFD4CB;
+  color: #4E7667;
+}
+
+.rail-mini-btn {
+  background: #F6F1E9;
+  border: 1px solid #DDD3C5;
+  color: #6B5D50;
+}
+
+.rail-mini-btn:hover {
+  background: #FFFFFF;
+  border-color: var(--morandi-coral);
+  color: var(--morandi-coral-dark);
+}
+
+.add-friend-inline {
+  background: #F6F2EA;
+  border: 1px solid #DFD6C8;
+}
+
+.hok-mini-input,
+.immersive-scene-pane .clean-num-input,
+.immersive-scene-pane .clean-text-input,
+.immersive-scene-pane .clean-select {
+  background: #FFFFFF;
+  border: 1px solid var(--morandi-border-strong);
+  color: var(--morandi-ink);
+}
+
+.hok-mini-input:focus,
+.immersive-scene-pane .clean-num-input:focus,
+.immersive-scene-pane .clean-text-input:focus,
+.immersive-scene-pane .clean-select:focus {
+  border-color: var(--morandi-coral);
+}
+
+.hok-gold-sm-btn {
+  background: var(--morandi-coral);
+  color: #FFFFFF;
+}
+
+/* 好友与右侧工具箱卡片 */
+.friend-card,
+.explore-card {
+  background: var(--morandi-sub);
+  border: 1px solid rgba(204, 194, 180, 0.46);
+  color: var(--morandi-ink);
+}
+
+.friend-card:hover,
+.explore-card:hover {
+  background: #FFFFFF;
+  border-color: #CFA295;
+  box-shadow: 0 8px 20px rgba(136, 120, 104, 0.08);
+}
+
+.friend-card.is-deskmate,
+.explore-card-featured {
+  background: linear-gradient(135deg, rgba(238, 245, 243, 0.92), rgba(250, 244, 238, 0.92));
+  border-color: #9EBAB3;
+}
+
+.friend-avatar-box,
+.explore-icon {
+  background: #FFFFFF;
+  border: 1px solid #E3DBD0;
+}
+
+.friend-dot {
+  border-color: #FFFFFF;
+}
+
+.friend-dot.online { background: #6BA38B; }
+.friend-dot.eating { background: #D48C70; }
+.friend-dot.gaming { background: #7B9EB0; }
+.friend-dot.idle { background: #B8B2A8; }
+
+.friend-name,
+.explore-name {
+  color: var(--morandi-ink);
+}
+
+.friend-tier {
+  color: var(--morandi-coral-dark);
+}
+
+.friend-activity,
+.explore-desc {
+  color: var(--morandi-muted);
+}
+
+.explore-arrow {
+  color: var(--morandi-coral);
+}
+
+.friend-act-btn {
+  background: #FFFFFF;
+  border: 1px solid #DDD4C7;
+  color: var(--morandi-body);
+}
+
+.friend-act-btn:hover {
+  background: var(--morandi-coral);
+  border-color: var(--morandi-coral);
+  color: #FFFFFF;
+}
+
+.friend-companion-footer {
+  border-top: 1px solid rgba(196, 186, 172, 0.34);
+  color: var(--morandi-muted);
+}
+
+/* 3. 正中央舞台与两大莫兰迪主功能按钮（烟粉陶土红 + 汝窑豆青绿） */
+.season-banner-pill {
+  background: rgba(255, 252, 247, 0.86);
+  border: 1px solid #DEC8BD;
+  color: #9F6254;
+}
+
+.season-star {
+  color: var(--morandi-coral);
+}
+
+.lobby-center-title {
+  color: #332F2B;
+  text-shadow: 0 2px 14px rgba(255, 255, 255, 0.78);
+}
+
+.lobby-center-subtitle {
+  color: #6A635B;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.65);
+}
+
+.desk-mate-pill {
+  background: #E9F2EF;
+  border: 1px solid #A8C4BD;
+  color: #44665E;
+  box-shadow: 0 6px 18px rgba(95, 131, 124, 0.1);
+}
+
+.desk-mate-clear {
+  color: #6B8B83;
+}
+
+/* 核心主按钮 1：刷美食（莫兰迪烟粉柿红） */
+.core-eat-btn {
+  background: linear-gradient(135deg, #CB8272 0%, #B76D5D 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 16px 34px rgba(183, 109, 93, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+.core-eat-btn:hover {
+  border-color: #FFFFFF;
+  box-shadow:
+    0 20px 42px rgba(183, 109, 93, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* 核心主按钮 2：帮我抽一顿（莫兰迪汝窑豆青） */
+.core-study-btn {
+  background: linear-gradient(135deg, #749891 0%, #5E827B 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 16px 34px rgba(94, 130, 123, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+.core-study-btn:hover {
+  border-color: #FFFFFF;
+  box-shadow:
+    0 20px 42px rgba(94, 130, 123, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.core-btn-badge {
+  color: rgba(255, 250, 245, 0.9);
+}
+
+.core-btn-title {
+  color: #FFFFFF;
+}
+
+.core-btn-sub {
+  color: rgba(255, 252, 248, 0.9);
+}
+
+/* 4. 子页面通用莫兰迪文本、标签与按钮 */
+.immersive-scene-pane {
+  color: var(--morandi-ink);
+}
+
+.scene-top-banner,
+.eat-immersive-toolbar {
+  border-bottom-color: rgba(196, 186, 172, 0.42);
+}
+
+.immersive-scene-pane .study-greeting,
+.immersive-scene-pane .section-heading,
+.immersive-scene-pane .hero-heading,
+.immersive-scene-pane .cat-heading,
+.immersive-scene-pane .dish-heading,
+.immersive-scene-pane .profile-display-name,
+.immersive-scene-pane .block-title,
+.immersive-scene-pane .side-block-title,
+.immersive-scene-pane .catalog-cat-name,
+.immersive-scene-pane .context-inline-btn {
+  color: var(--morandi-ink);
+}
+
+.immersive-scene-pane .study-subline,
+.immersive-scene-pane .section-sub,
+.immersive-scene-pane .side-block-sub,
+.immersive-scene-pane .quiet-note,
+.immersive-scene-pane .hero-subtext,
+.immersive-scene-pane .dish-desc,
+.immersive-scene-pane .p-stat-label,
+.immersive-scene-pane .profile-bio-text {
+  color: var(--morandi-body);
+}
+
+.immersive-scene-pane .field-label {
+  color: #544E47;
+}
+
+.immersive-scene-pane .p-stat-num {
+  color: var(--morandi-coral-dark);
+}
+
+.eat-sub-tabs .nav-link {
+  color: var(--morandi-muted);
+}
+
+.eat-sub-tabs .nav-link:hover {
+  color: var(--morandi-ink);
+}
+
+.eat-sub-tabs .nav-link.active {
+  color: var(--morandi-coral-dark);
+}
+
+.eat-sub-tabs .nav-link.active::after {
+  background: var(--morandi-coral);
+}
+
+.algo-stage-selector {
+  background: rgba(255, 253, 249, 0.88);
+  border: 1px solid var(--morandi-border);
+}
+
+.algo-dot {
+  background: var(--morandi-sage);
+  box-shadow: none;
+}
+
+.hok-stage-select {
+  color: var(--morandi-ink);
+}
+
+.hok-stage-select option {
+  background: #FCFaf5;
+  color: var(--morandi-ink);
+}
+
+.immersive-scene-pane .mode-switch {
+  background: #ECE7DF;
+  border: 1px solid #DCD4C7;
+}
+
+.immersive-scene-pane .mode-btn {
+  color: var(--morandi-muted);
+}
+
+.immersive-scene-pane .mode-btn.active {
+  background: #FFFFFF;
+  color: var(--morandi-ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+.hok-primary-btn {
+  background: linear-gradient(135deg, #C77D6D, #B46A5A);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: #FFFFFF;
+  box-shadow: 0 8px 20px rgba(180, 106, 90, 0.22);
+}
+
+.hok-ghost-btn {
+  background: #F6F2EA;
+  border: 1px solid #D9D0C3;
+  color: var(--morandi-body);
+}
+
+.hok-ghost-btn:hover {
+  background: #FFFFFF;
+  border-color: var(--morandi-coral);
+  color: var(--morandi-coral-dark);
+}
+
+.hok-text-btn {
+  color: var(--morandi-muted);
+}
+
+.hok-text-btn:hover {
+  color: var(--morandi-ink);
+}
+
+.hok-link-gold {
+  color: var(--morandi-coral-dark);
+}
+
+.immersive-scene-pane .vibe-pill,
+.immersive-scene-pane .choice-item,
+.immersive-scene-pane .scene-pill,
+.immersive-scene-pane .recent-item,
+.fav-dish-chip {
+  background: #F5F1E9;
+  border: 1px solid #DED5C8;
+  color: var(--morandi-body);
+}
+
+.immersive-scene-pane .vibe-pill:hover,
+.fav-dish-chip:hover {
+  background: #FFFFFF;
+  border-color: var(--morandi-coral);
+  color: var(--morandi-ink);
+}
+
+.immersive-scene-pane .vibe-pill.selected,
+.immersive-scene-pane .choice-item.active,
+.immersive-scene-pane .scene-pill.active {
+  background: var(--morandi-sage);
+  border-color: var(--morandi-sage);
+  color: #FFFFFF;
+}
+
+.immersive-scene-pane .vibe-pill.exclusion-pill.selected {
+  background: var(--morandi-coral);
+  border-color: var(--morandi-coral);
+  color: #FFFFFF;
+}
+
+.immersive-scene-pane .choice-item.active .choice-item-sub {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* 5. 抖音式美食大图卡与评论区：莫兰迪暖瓷奶油色调，清爽有食欲 */
+.algo-telemetry-box {
+  background: #EDF3F1;
+  border: 1px solid #C6D9D4;
+}
+
+.telemetry-label {
+  color: #667873;
+}
+
+.telemetry-val {
+  color: #436860;
+}
+
+.telemetry-suppressed {
+  border-top-color: rgba(111, 148, 141, 0.25);
+  color: #9D6254;
+}
+
+.douyin-card-shell {
+  background: linear-gradient(180deg, rgba(255, 254, 251, 0.96), rgba(247, 242, 234, 0.98));
+  border: 1.5px solid #DED5C7;
+  box-shadow:
+    inset 0 1px 0 #FFFFFF,
+    0 20px 48px rgba(126, 114, 98, 0.12);
+}
+
+.douyin-match-pill {
+  background: var(--morandi-coral);
+  border: none;
+  color: #FFFFFF;
+}
+
+.douyin-stage-tag {
+  background: #EAF1EF;
+  border: 1px solid #C2D6D0;
+  color: #4B6E66;
+}
+
+.douyin-art-medallion {
+  background: #FFFFFF;
+  border: 1.5px solid #EAE2D6;
+  box-shadow: 0 14px 32px rgba(138, 124, 108, 0.1);
+}
+
+.feed-nav-arrow {
+  background: #FFFFFF;
+  border: 1px solid #DDD4C7;
+  color: var(--morandi-body);
+  box-shadow: 0 4px 12px rgba(120, 110, 96, 0.08);
+}
+
+.feed-nav-arrow:hover {
+  background: var(--morandi-coral);
+  border-color: var(--morandi-coral);
+  color: #FFFFFF;
+}
+
+.douyin-cat-handle {
+  color: var(--morandi-coral-dark);
+}
+
+.douyin-meta-pill {
+  color: var(--morandi-muted);
+}
+
+.douyin-dish-title {
+  color: #332F2B;
+}
+
+.douyin-dish-desc {
+  color: var(--morandi-body);
+}
+
+.douyin-algo-reason {
+  background: #EDF3F1;
+  border-left: 3px solid var(--morandi-sage);
+  color: #486760;
+}
+
+/* 右侧竖排互动圆钮 */
+.dy-act-circle {
+  background: rgba(255, 254, 251, 0.94);
+  border: 1px solid #DDD4C7;
+  box-shadow: 0 6px 16px rgba(124, 114, 100, 0.1);
+}
+
+.dy-act-btn.liked .dy-act-circle {
+  background: #FBE9E5;
+  border-color: #DDA194;
+}
+
+.dy-act-btn.disliked .dy-act-circle {
+  background: #EAE7E1;
+  border-color: #C4BEB5;
+}
+
+.dy-act-num {
+  color: var(--morandi-body);
+}
+
+/* 食客评论列表 */
+.dy-comment-item {
+  background: #F7F4ED;
+  border: 1px solid #E6DFD3;
+}
+
+.dy-comment-user {
+  color: #46403A;
+}
+
+.dy-comment-time {
+  color: var(--morandi-muted);
+}
+
+.dy-comment-body {
+  color: var(--morandi-body);
+}
+
+.dy-comment-form {
+  border-top-color: #E5DDD0;
+}
+
+/* 个人信息与全部菜单浅色适配 */
+.immersive-scene-pane .profile-big-avatar,
+.immersive-scene-pane .avatar-choice-btn,
+.immersive-scene-pane .record-pill {
+  background: #F5F1E9;
+  border: 1px solid #DED5C8;
+  color: var(--morandi-ink);
+}
+
+.immersive-scene-pane .avatar-choice-btn.selected {
+  border: 2px solid var(--morandi-coral);
+  background: #FFFFFF;
+}
+
+.persona-tag {
+  background: var(--morandi-coral);
+  color: #FFFFFF;
+}
+
+.immersive-scene-pane .catalog-dish-btn {
+  color: var(--morandi-body);
+}
+
+.immersive-scene-pane .catalog-dish-btn:hover {
+  color: var(--morandi-coral-dark);
+}
+
+.immersive-scene-pane .note-body {
+  color: var(--morandi-body);
+}
