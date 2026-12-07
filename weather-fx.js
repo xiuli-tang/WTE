@@ -8,13 +8,13 @@
   const bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
   if (!fxCtx) return;
 
-  // 五种东方古风意境天象
+  // 五种自然口语化古风天象
   const MODES = [
-    { id: 'snow', icon: '❄️', label: '瑞雪烹茶' },
-    { id: 'blizzard', icon: '🌨️', label: '琼花漫天' },
-    { id: 'rain', icon: '🌦️', label: '烟雨江南' },
-    { id: 'sun', icon: '🌅', label: '金乌破晓' },
-    { id: 'off', icon: '🌙', label: '月朗星稀' }
+    { id: 'snow', icon: '❄️', label: '瑞雪' },
+    { id: 'blizzard', icon: '🌨️', label: '大雪' },
+    { id: 'rain', icon: '🌦️', label: '细雨' },
+    { id: 'sun', icon: '🌅', label: '晴晓' },
+    { id: 'off', icon: '🌙', label: '夜空' }
   ];
 
   // 千里江山·青绿水墨天穹色谱
