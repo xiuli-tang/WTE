@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // 当前浏览器会话唯一 Session ID（用于毫秒级 Re-roll 隐式负反馈特征压制）
+  // 当前浏览器会话唯一 Session ID（用于云端毫秒级 Re-roll 隐式负反馈特征压制）
   const SESSION_ID = `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
   const QUICK_CLUE_SHORTCUTS = [
@@ -33,7 +33,7 @@
     suppressedCategories: [],
     stageName: '冷启动 · LinUCB+SVD++',
     lastWheelMs: 0,
-    localCommentsFallback: {}
+    activeComments: []
   };
 
   const els = {
@@ -103,8 +103,8 @@
     return `${Math.floor(diffSec / 86400)} 天前`;
   }
 
-  // 静态托管离线回退生成器（仅当未运行 Python 后端时兜底使用）
-  function buildOfflineFallbackBatch(batchSize = 10) {
+  // 断网离线兜底（严格保持 0 赞、0 踩、0 评论，绝不编造任何假点赞数或假评论）
+  function buildHonestOfflineBatch(batchSize = 10) {
     const data = window.WHAT_TO_EAT_DATA;
     if (!data || !Array.isArray(data.categories)) return [];
     const pool = [];
@@ -114,7 +114,6 @@
         pool.push({ cat, dish: d });
       });
     });
-    // 简单打乱 + 异类优先模拟 DPP
     for (let i = pool.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
       const tmp = pool[i];
@@ -139,15 +138,15 @@
         categoryName: item.cat.name,
         archetypeCode: (item.cat.archetype && item.cat.archetype.code) || '食神派',
         image: `assets/dishes/${item.dish.id}.jpg`,
-        likesCount: 68 + (i * 17) % 120,
-        dislikesCount: 2,
-        commentsCount: 2,
+        likesCount: 0,
+        dislikesCount: 0,
+        commentsCount: 0,
         viewerLiked: false,
         viewerDisliked: false,
         algo: {
-          stageBadge: 'DPP 多样性推荐',
-          matchPct: 92,
-          reason: '跨品类去重探索 · 贴合当前用餐时段'
+          stageBadge: '离线候选池',
+          matchPct: 90,
+          reason: '当前网络离线，恢复联网后即刻同步云端真实数据'
         }
       });
     }
@@ -155,7 +154,7 @@
   }
 
   // =====================================================
-  // 向 Python 三阶段推荐引擎请求下一批推荐美食卡片流
+  // 向 Supabase 云端三阶段推荐引擎请求下一批推荐美食卡片流
   // =====================================================
   async function fetchRecommendationBatch({ replaceStream = false } = {}) {
     if (feedState.loading) return;
@@ -163,25 +162,19 @@
     const ctx = getContext();
 
     try {
-      const resp = await fetch('/api/recommend/feed', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionId: SESSION_ID,
-          stageMode: feedState.stageMode,
-          diners: ctx.diners,
-          scenarioId: ctx.scenarioId,
-          vibes: ctx.vibes,
-          excludeIds: replaceStream ? [] : feedState.seenIds.slice(-30),
-          batchSize: 10
-        })
+      if (!window.SupabaseLive) throw new Error('SupabaseLive unavailable');
+      const payload = await window.SupabaseLive.fetchFeed({
+        sessionId: SESSION_ID,
+        stageMode: feedState.stageMode,
+        diners: ctx.diners,
+        scenarioId: ctx.scenarioId,
+        vibes: ctx.vibes,
+        excludeIds: replaceStream ? [] : feedState.seenIds.slice(-30),
+        batchSize: 10
       });
 
-      if (!resp.ok) throw new Error('offline');
-      const payload = await resp.json();
       const newCards = Array.isArray(payload.cards) ? payload.cards : [];
-
-      feedState.stageName = (payload.stage && payload.stage.badge) || '智能推荐引擎';
+      feedState.stageName = (payload.stage && payload.stage.badge) || '云端推荐引擎';
       feedState.totalInteractions = payload.totalInteractions || 0;
       feedState.sessionRerolls = payload.sessionRerolls || 0;
       feedState.suppressedCategories = payload.suppressedCategories || [];
@@ -199,7 +192,7 @@
         }
       }
     } catch {
-      const fallbackCards = buildOfflineFallbackBatch(10);
+      const fallbackCards = buildHonestOfflineBatch(10);
       if (replaceStream || feedState.cards.length === 0) {
         feedState.cards = fallbackCards;
         feedState.currentIndex = 0;
@@ -223,13 +216,13 @@
       els.telemetryStageName.textContent = feedState.stageName;
     }
     if (els.telemetryCounts) {
-      els.telemetryCounts.textContent = `${feedState.totalInteractions} 条样本 / ${feedState.sessionRerolls} 次负反馈`;
+      els.telemetryCounts.textContent = `${feedState.totalInteractions} 条真实样本 / ${feedState.sessionRerolls} 次负反馈`;
     }
     if (els.telemetrySuppressedText) {
       if (feedState.suppressedCategories.length > 0) {
         els.telemetrySuppressedText.textContent = `实时负反馈已压制：${feedState.suppressedCategories.join('、')}（DPP 自动为你跨品类重排）`;
       } else {
-        els.telemetrySuppressedText.textContent = '每点一次「换一张」或「不喜欢」，实时喂入负样本并毫秒级调整后续卡片';
+        els.telemetrySuppressedText.textContent = '每点一次「换一张」或「不喜欢」，云端实时喂入负样本并毫秒级重排';
       }
     }
 
@@ -295,7 +288,7 @@
     els.feedAlgoReasonLine.textContent = `💡 推荐算法：${card.algo.reason}`;
     els.feedCopyDeliveryBtn.textContent = `📋 复制「${searchWord}」搜外卖`;
 
-    // 右侧点赞/不喜欢/评论状态同步
+    // 右侧真实云端点赞/不喜欢/评论状态同步
     els.feedLikeBtn.classList.toggle('liked', Boolean(card.viewerLiked));
     els.feedLikeIcon.textContent = card.viewerLiked ? '❤️' : '🤍';
     els.feedLikeCount.textContent = String(card.likesCount || 0);
@@ -303,6 +296,15 @@
     els.feedDislikeBtn.classList.toggle('disliked', Boolean(card.viewerDisliked));
     els.feedDislikeLabel.textContent = card.viewerDisliked ? '已踩' : '不喜欢';
     els.feedCommentCount.textContent = String(card.commentsCount || 0);
+
+    // 同步当前真人在线浏览状态到 Supabase Realtime Presence
+    if (window.SupabaseLive && window.FoodieHub && window.FoodieHub.getActiveModule() === 'eat') {
+      window.SupabaseLive.updatePresenceActivity({
+        statusText: `正在看「${searchWord}」`,
+        dishId: card.id,
+        dishName: searchWord
+      });
+    }
 
     loadCommentsForDish(card.id);
 
@@ -328,7 +330,7 @@
   }
 
   // =====================================================
-  // 点赞 (Like) / 不感兴趣 (Dislike) / 换一张 (Re-roll 实时负样本重排)
+  // 真实云端点赞 (Like) / 不喜欢 (Dislike) / 换一张 (Re-roll 实时负样本重排)
   // =====================================================
   async function sendInteraction(action, forceLikeOnly = false) {
     const card = getCurrentCard();
@@ -345,26 +347,21 @@
     }
 
     try {
-      const res = await fetch('/api/dishes/interact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          dishId: card.id,
-          action,
-          sessionId: SESSION_ID,
-          vibes: ctx.vibes
-        })
+      if (!window.SupabaseLive) throw new Error('offline');
+      const data = await window.SupabaseLive.sendInteraction({
+        dishId: card.id,
+        action,
+        sessionId: SESSION_ID,
+        vibes: ctx.vibes
       });
-      if (!res.ok) throw new Error('offline');
-      const data = await res.json();
 
       card.likesCount = data.likesCount;
       card.dislikesCount = data.dislikesCount;
       card.commentsCount = data.commentsCount;
       card.viewerLiked = data.viewerLiked;
       card.viewerDisliked = data.viewerDisliked;
-      feedState.sessionRerolls = data.sessionRerolls || feedState.sessionRerolls;
-      feedState.totalInteractions = data.totalInteractions || feedState.totalInteractions;
+      feedState.sessionRerolls = data.sessionRerolls ?? feedState.sessionRerolls;
+      feedState.totalInteractions = data.totalInteractions ?? feedState.totalInteractions;
 
       if (window.FoodieHub && window.FoodieHub.onInteractionUpdated) {
         window.FoodieHub.onInteractionUpdated({
@@ -373,32 +370,33 @@
         });
       }
     } catch {
-      // 静态离线优雅回退
-      if (action === 'like') {
-        card.viewerLiked = !card.viewerLiked;
-        card.likesCount += card.viewerLiked ? 1 : -1;
-      } else if (action === 'dislike') {
-        card.viewerDisliked = !card.viewerDisliked;
-      } else if (action === 'reroll') {
-        feedState.sessionRerolls += 1;
-      }
+      toast('云端连接暂时不可用，请检查网络后重试');
+      return;
     }
 
+    const shortLabel = card.shortName || card.name;
     if (action === 'like') {
       els.feedLikeBtn.classList.toggle('liked', Boolean(card.viewerLiked));
       els.feedLikeIcon.textContent = card.viewerLiked ? '❤️' : '🤍';
       els.feedLikeCount.textContent = String(card.likesCount);
       renderQuickCluesAndTelemetry();
-      if (card.viewerLiked) toast(`已喜欢「${card.shortName}」，后续将多推同好风味`);
+      if (card.viewerLiked) {
+        toast(`已喜欢「${shortLabel}」，真实点赞已写入云端并同步在线大厅`);
+        if (window.SupabaseLive) {
+          window.SupabaseLive.updatePresenceActivity({
+            statusText: `刚点了想吃「${shortLabel}」`,
+            dishId: card.id,
+            dishName: shortLabel
+          });
+        }
+      }
     } else if (action === 'dislike') {
-      toast(`已标记不喜欢「${card.categoryName}」风味，推荐流已实时重排`);
-      // 强负反馈触发后续未看卡片即时重算重排！
+      toast(`已标记不喜欢「${card.categoryName}」风味，云端推荐流已实时重排`);
       const upcomingStart = feedState.currentIndex + 1;
       feedState.cards = feedState.cards.slice(0, upcomingStart);
       await fetchRecommendationBatch({ replaceStream: false });
       stepCard(1);
     } else if (action === 'reroll') {
-      // 「换一张」核心隐式负样本：立刻重排后续候选池并切下一张！
       const upcomingStart = feedState.currentIndex + 1;
       feedState.cards = feedState.cards.slice(0, upcomingStart);
       await fetchRecommendationBatch({ replaceStream: false });
@@ -417,21 +415,18 @@
   }
 
   // =====================================================
-  // 真实 SQLite 食客评论加载与发表
+  // 100% 真实云端食客评论加载、发表与 Realtime 秒级推送（零假评论）
   // =====================================================
   async function loadCommentsForDish(dishId) {
     if (!els.feedCommentsList) return;
     try {
-      const resp = await fetch(`/api/dishes/comments?dishId=${encodeURIComponent(dishId)}`);
-      if (!resp.ok) throw new Error('offline');
-      const data = await resp.json();
-      renderCommentsList(dishId, data.comments || []);
+      if (!window.SupabaseLive) throw new Error('offline');
+      const comments = await window.SupabaseLive.fetchDishComments(dishId);
+      feedState.activeComments = comments;
+      renderCommentsList(dishId, comments);
     } catch {
-      const localList = feedState.localCommentsFallback[dishId] || [
-        { authorName: '阿树', authorAvatar: '🦊', content: '学完两小时点一份热乎的，第一口真的太治愈了！', createdAt: Date.now() - 3600000 },
-        { authorName: '林小满', authorAvatar: '🐱', content: '分量扎实还不踩雷，强烈推荐按小贴士加配菜～', createdAt: Date.now() - 7200000 }
-      ];
-      renderCommentsList(dishId, localList);
+      feedState.activeComments = [];
+      renderCommentsList(dishId, []);
     }
   }
 
@@ -441,13 +436,13 @@
 
     card.commentsCount = comments.length;
     els.feedCommentCount.textContent = String(comments.length);
-    els.commentsDrawerTitle.textContent = `食客评论 (${comments.length})`;
+    els.commentsDrawerTitle.textContent = `真实食评 (${comments.length})`;
 
     els.feedCommentsList.innerHTML = '';
     if (comments.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'quiet-note';
-      empty.textContent = '还没有人评论这道菜，快来抢沙发吧～';
+      empty.textContent = '这道菜目前 0 条评论（无任何预置假评），快来发表第一条真实评价吧～';
       els.feedCommentsList.appendChild(empty);
       return;
     }
@@ -486,42 +481,39 @@
     if (!card) return;
     const text = els.feedCommentInput.value.trim().slice(0, 180);
     if (!text) {
-      toast('先写两句评论再发送吧');
+      toast('先写两句真实评价再发送吧');
       return;
     }
 
     els.feedCommentInput.value = '';
     try {
-      const resp = await fetch('/api/dishes/comments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          dishId: card.id,
-          content: text,
-          sessionId: SESSION_ID
-        })
+      if (!window.SupabaseLive) throw new Error('offline');
+      const res = await window.SupabaseLive.postComment({
+        dishId: card.id,
+        content: text,
+        sessionId: SESSION_ID
       });
-      if (!resp.ok) throw new Error('offline');
-      await loadCommentsForDish(card.id);
+      if (res && res.comment) {
+        const exists = feedState.activeComments.some((c) => c.id === res.comment.id);
+        if (!exists) {
+          feedState.activeComments.unshift(res.comment);
+        }
+        renderCommentsList(card.id, feedState.activeComments);
+      } else {
+        await loadCommentsForDish(card.id);
+      }
       if (window.FoodieHub && window.FoodieHub.incrementCommentStat) {
         window.FoodieHub.incrementCommentStat();
       }
-      toast('评论已发布并存入数据库！');
-    } catch {
-      const prof = window.FoodieHub && window.FoodieHub.getProfileSnapshot
-        ? window.FoodieHub.getProfileSnapshot()
-        : { nickname: '小橘', avatar: '🐱' };
-      if (!feedState.localCommentsFallback[card.id]) {
-        feedState.localCommentsFallback[card.id] = [];
-      }
-      feedState.localCommentsFallback[card.id].unshift({
-        authorName: prof.nickname,
-        authorAvatar: prof.avatar,
-        content: text,
-        createdAt: Date.now()
+      const shortLabel = card.shortName || card.name;
+      window.SupabaseLive.updatePresenceActivity({
+        statusText: `刚评价了「${shortLabel}」`,
+        dishId: card.id,
+        dishName: shortLabel
       });
-      renderCommentsList(card.id, feedState.localCommentsFallback[card.id]);
-      toast('评论已发布！');
+      toast('真实评价已发布并实时同步给所有在线食客！');
+    } catch {
+      toast('评论发送失败，请检查网络连接');
     }
   }
 
@@ -536,6 +528,36 @@
     }
     toast(`已复制「${keyword}」，快去外卖搜搜看！`);
     sendInteraction('copy');
+  }
+
+  function bindRealtimeFeedUpdates() {
+    if (!window.SupabaseLive) return;
+
+    window.SupabaseLive.onStatsChange(({ dishId, likesCount, dislikesCount, commentsCount }) => {
+      feedState.cards.forEach((c) => {
+        if (c.id === dishId) {
+          c.likesCount = likesCount;
+          c.dislikesCount = dislikesCount;
+          c.commentsCount = commentsCount;
+        }
+      });
+      const current = getCurrentCard();
+      if (current && current.id === dishId) {
+        els.feedLikeCount.textContent = String(likesCount);
+        els.feedCommentCount.textContent = String(commentsCount);
+        els.commentsDrawerTitle.textContent = `真实食评 (${commentsCount})`;
+      }
+    });
+
+    window.SupabaseLive.onCommentInsert((newComment) => {
+      const current = getCurrentCard();
+      if (!current || current.id !== newComment.dishId) return;
+      const exists = feedState.activeComments.some((c) => c.id === newComment.id);
+      if (!exists) {
+        feedState.activeComments.unshift(newComment);
+        renderCommentsList(current.id, feedState.activeComments);
+      }
+    });
   }
 
   // =====================================================
@@ -567,12 +589,10 @@
 
     els.feedCommentForm.addEventListener('submit', submitDishComment);
 
-    // 双击美食图片触发抖音式爱心点赞
     els.douyinMediaArea.addEventListener('dblclick', () => {
       sendInteraction('like', true);
     });
 
-    // 鼠标滚轮上下刷美食卡片
     els.douyinCardShell.addEventListener(
       'wheel',
       (e) => {
@@ -586,7 +606,6 @@
       { passive: false }
     );
 
-    // 触屏上下滑动手势
     let touchStartY = 0;
     els.douyinCardShell.addEventListener(
       'touchstart',
@@ -606,7 +625,6 @@
       { passive: true }
     );
 
-    // 键盘 ↑ / ↓ 刷美食卡片
     document.addEventListener('keydown', (e) => {
       if (!window.FoodieHub || window.FoodieHub.getActiveModule() !== 'eat') return;
       const feedPane = document.getElementById('page-feed');
@@ -630,6 +648,15 @@
       fetchRecommendationBatch({ replaceStream: true });
     } else {
       renderQuickCluesAndTelemetry();
+      const card = getCurrentCard();
+      if (card && window.SupabaseLive) {
+        const searchWord = card.shortName || card.name;
+        window.SupabaseLive.updatePresenceActivity({
+          statusText: `正在看「${searchWord}」`,
+          dishId: card.id,
+          dishName: searchWord
+        });
+      }
     }
   }
 
@@ -638,25 +665,32 @@
       feedState.initialized = true;
       await fetchRecommendationBatch({ replaceStream: true });
     }
+    try {
+      if (window.SupabaseLive) {
+        const payload = await window.SupabaseLive.fetchDishCard(dishId);
+        if (payload && payload.card) {
+          const existingIdx = feedState.cards.findIndex((c) => c.id === dishId);
+          if (existingIdx >= 0) {
+            feedState.cards[existingIdx] = payload.card;
+            feedState.currentIndex = existingIdx;
+          } else {
+            feedState.cards.splice(feedState.currentIndex, 0, payload.card);
+          }
+          renderActiveFeedCard('next');
+          return;
+        }
+      }
+    } catch {
+      // fallback lookup from static catalog with honest 0 stats
+    }
+
     const existingIdx = feedState.cards.findIndex((c) => c.id === dishId);
     if (existingIdx >= 0) {
       feedState.currentIndex = existingIdx;
       renderActiveFeedCard('next');
       return;
     }
-    try {
-      const resp = await fetch(`/api/dishes/card?dishId=${encodeURIComponent(dishId)}`);
-      if (resp.ok) {
-        const payload = await resp.json();
-        if (payload.card) {
-          feedState.cards.splice(feedState.currentIndex, 0, payload.card);
-          renderActiveFeedCard('next');
-          return;
-        }
-      }
-    } catch {
-      // fallback lookup from static catalog
-    }
+
     const data = window.WHAT_TO_EAT_DATA;
     if (data && Array.isArray(data.categories)) {
       for (const cat of data.categories) {
@@ -675,12 +709,12 @@
             categoryName: cat.name,
             archetypeCode: (cat.archetype && cat.archetype.code) || '食神派',
             image: `assets/dishes/${found.id}.jpg`,
-            likesCount: 96,
-            dislikesCount: 1,
-            commentsCount: 2,
+            likesCount: 0,
+            dislikesCount: 0,
+            commentsCount: 0,
             viewerLiked: false,
             viewerDisliked: false,
-            algo: { stageBadge: '精选直达', matchPct: 98, reason: '来自饭搭子安利或菜单精选直达' }
+            algo: { stageBadge: '菜单直达', matchPct: 98, reason: '来自在线食客同款或全部菜单直达' }
           });
           renderActiveFeedCard('next');
           break;
@@ -690,6 +724,7 @@
   }
 
   bindFeedEvents();
+  bindRealtimeFeedUpdates();
 
   window.EatFeed = Object.freeze({
     ensureLoaded,

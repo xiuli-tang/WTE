@@ -1,84 +1,29 @@
 (() => {
   'use strict';
 
-  const KEY_PROFILE = 'wteFoodieV1.profile';
-  const KEY_BUDDIES = 'wteFoodieV1.buddies';
-  const KEY_FAVS = 'wteFoodieV1.favorites';
+  // 彻底清理旧版任何本地演示缓存，确保 100% 来自 Supabase 云端真数据
+  try {
+    localStorage.removeItem('wteFoodieV1.buddies');
+    localStorage.removeItem('wteFoodieV1.favorites');
+    localStorage.removeItem('wteFoodieV1.profile');
+  } catch {
+    // ignore
+  }
+
+  const KEY_CLOUD_PROFILE = 'wteCloud.v1.profile';
+  const KEY_CLOUD_FAVS = 'wteCloud.v1.favorites';
   const MAX_BYTES = 32768;
 
   const AVATAR_OPTIONS = ['🐱', '🦊', '🐶', '🐰', '🐼', '🦉', '🐻', '🐨', '🦦', '🐿️', '🍜', '🥟'];
 
-  const DEFAULT_PROFILE = {
+  const INITIAL_PROFILE = {
     avatar: '🐱',
-    nickname: '小橘',
-    role: '资深干饭人',
-    bio: '唯美食与热汤不可辜负，绝不随便对付每一顿。',
-    favFood: '热汤米线、锅气小炒',
+    nickname: '在线食客',
+    role: '在线觅食中',
+    bio: '',
+    favFood: '',
     allergens: []
   };
-
-  const DEFAULT_BUDDIES = [
-    {
-      id: 'fb-1',
-      avatar: '🦊',
-      name: '阿树',
-      tag: '无辣不欢',
-      stateType: 'eating',
-      activity: '刚点赞「柳州炸蛋螺蛳粉」',
-      recDishId: 'rn-3',
-      pokeReply: '阿树：「炸蛋吸满红汤一口爆汁，强烈建议你刷这张试试！」'
-    },
-    {
-      id: 'fb-2',
-      avatar: '🐱',
-      name: '林小满',
-      tag: '热汤控',
-      stateType: 'online',
-      activity: '正在喝「茶树菇排骨炖盅」',
-      recDishId: 'cs-3',
-      pokeReply: '林小满：「下雪天喝盅清甜原汤太熨帖了，配荷叶饭绝了～」'
-    },
-    {
-      id: 'fb-3',
-      avatar: '🦉',
-      name: '陆星河',
-      tag: '夜宵猎人',
-      stateType: 'eating',
-      activity: '刚安利「江西猛火炒米粉」',
-      recDishId: 'rn-11',
-      pokeReply: '陆星河：「锅气十足！配一盅瓦罐汤直接封神。」'
-    },
-    {
-      id: 'fb-4',
-      avatar: '🐰',
-      name: '陈知夏',
-      tag: '拌饭达人',
-      stateType: 'online',
-      activity: '刚收藏「浓汤番茄肥牛米线」',
-      recDishId: 'rn-1',
-      pokeReply: '陈知夏：「酸甜浓郁开胃，加一份响铃卷泡 3 秒捞起最绝！」'
-    },
-    {
-      id: 'fb-5',
-      avatar: '🐼',
-      name: '周末末',
-      tag: '碳水脑袋',
-      stateType: 'eating',
-      activity: '刚评价「云南菌香过桥米线」',
-      recDishId: 'rn-4',
-      pokeReply: '周末末：「趁鸡汤滚烫把嫩肉片滑进去，鲜掉眉毛！」'
-    },
-    {
-      id: 'fb-6',
-      avatar: '🦦',
-      name: '江晚舟',
-      tag: '清淡养生',
-      stateType: 'idle',
-      activity: '刚吃完「潮汕手打牛丸粿条」',
-      recDishId: 'rn-17',
-      pokeReply: '江晚舟：「手打牛丸超弹牙，蘸点沙茶酱百吃不腻。」'
-    }
-  ];
 
   function safeLoadJSON(key, fallback) {
     try {
@@ -108,15 +53,29 @@
       .replace(/"/g, '&quot;');
   }
 
+  function formatRelativeTime(isoOrMs) {
+    const ms = typeof isoOrMs === 'number' ? isoOrMs : new Date(isoOrMs).getTime();
+    if (!ms || Number.isNaN(ms)) return '刚刚';
+    const diffSec = Math.max(1, Math.floor((Date.now() - ms) / 1000));
+    if (diffSec < 60) return '刚刚';
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)} 分钟前`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} 小时前`;
+    return `${Math.floor(diffSec / 86400)} 天前`;
+  }
+
   const hubState = {
     activeModule: 'lobby', // 'lobby' | 'eat' | 'profile'
-    backendOnline: false,
-    profile: safeLoadJSON(KEY_PROFILE, null) || { ...DEFAULT_PROFILE },
-    buddies: safeLoadJSON(KEY_BUDDIES, null) || DEFAULT_BUDDIES.map((b) => ({ ...b })),
-    favorites: safeLoadJSON(KEY_FAVS, null) || [],
+    cloudOnline: false,
+    realtimeConnected: false,
+    myClientId: '',
+    profile: safeLoadJSON(KEY_CLOUD_PROFILE, null) || { ...INITIAL_PROFILE },
+    onlineUsers: [],
+    liveEvents: [],
+    favorites: safeLoadJSON(KEY_CLOUD_FAVS, null) || [],
     totalInteractions: 0,
     myCommentsCount: 0,
-    mealBuddyId: ''
+    mealBuddyClientId: '',
+    mealBuddySnapshot: null
   };
 
   const els = {
@@ -140,12 +99,9 @@
       profile: document.getElementById('module-profile')
     },
 
-    // 大厅
+    // 大厅左侧：真人实时在线 + 真实社区动态
     friendsOnlineBadge: document.getElementById('friendsOnlineBadge'),
     toggleAddFriendBtn: document.getElementById('toggleAddFriendBtn'),
-    addFriendForm: document.getElementById('addFriendForm'),
-    newFriendNameInput: document.getElementById('newFriendNameInput'),
-    newFriendStatusInput: document.getElementById('newFriendStatusInput'),
     lobbyFriendsList: document.getElementById('lobbyFriendsList'),
     companionStatusFooter: document.getElementById('companionStatusFooter'),
     lobbySeasonTag: document.getElementById('lobbySeasonTag'),
@@ -190,39 +146,71 @@
     }
   }
 
-  async function apiFetch(url, options = {}) {
-    const resp = await fetch(url, {
-      headers: { 'Content-Type': 'application/json' },
-      ...options
-    });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    return resp.json();
+  function updateConnectionBadge() {
+    if (!els.backendStatusPill || !els.backendStatusText) return;
+    const onlineCnt = Math.max(hubState.cloudOnline ? 1 : 0, hubState.onlineUsers.length);
+    if (hubState.realtimeConnected) {
+      els.backendStatusPill.classList.remove('offline');
+      els.backendStatusText.textContent = `云端实时在线 · ${onlineCnt} 人`;
+    } else if (hubState.cloudOnline) {
+      els.backendStatusPill.classList.remove('offline');
+      els.backendStatusText.textContent = 'Supabase 云端已连';
+    } else {
+      els.backendStatusPill.classList.add('offline');
+      els.backendStatusText.textContent = '正在连接云端…';
+    }
   }
 
-  async function bootstrapFromBackend() {
+  async function bootstrapFromSupabase() {
+    if (!window.SupabaseLive) return;
+
+    window.SupabaseLive.onConnectionChange((snap) => {
+      hubState.cloudOnline = snap.cloudOnline;
+      hubState.realtimeConnected = snap.realtimeConnected;
+      hubState.myClientId = snap.clientId || hubState.myClientId;
+      updateConnectionBadge();
+      renderOnlineFoodiesAndEvents();
+    });
+
+    window.SupabaseLive.onPresenceChange((users, myId) => {
+      hubState.onlineUsers = users;
+      hubState.myClientId = myId || hubState.myClientId;
+      if (hubState.mealBuddyClientId) {
+        const liveMate = users.find((u) => u.clientId === hubState.mealBuddyClientId);
+        if (liveMate) hubState.mealBuddySnapshot = liveMate;
+      }
+      updateConnectionBadge();
+      renderOnlineFoodiesAndEvents();
+    });
+
+    window.SupabaseLive.onLiveEvent((ev) => {
+      const exists = hubState.liveEvents.some((item) => item.id === ev.id);
+      if (!exists) {
+        hubState.liveEvents.unshift(ev);
+        hubState.liveEvents = hubState.liveEvents.slice(0, 20);
+        renderOnlineFoodiesAndEvents();
+      }
+    });
+
     try {
-      const data = await apiFetch('/api/bootstrap', { method: 'GET' });
-      if (data && data.backend) {
-        hubState.backendOnline = true;
+      const data = await window.SupabaseLive.bootstrap();
+      if (data && data.online) {
+        hubState.cloudOnline = true;
+        hubState.myClientId = data.clientId;
         hubState.profile = data.profile || hubState.profile;
-        hubState.buddies = Array.isArray(data.buddies) && data.buddies.length > 0 ? data.buddies : hubState.buddies;
-        hubState.favorites = Array.isArray(data.favorites) ? data.favorites : hubState.favorites;
+        hubState.favorites = Array.isArray(data.favorites) ? data.favorites : [];
+        hubState.liveEvents = Array.isArray(data.recentEvents) ? data.recentEvents : [];
         hubState.totalInteractions = data.totalInteractions || 0;
         hubState.myCommentsCount = data.myCommentsCount || 0;
 
-        safeSaveJSON(KEY_PROFILE, hubState.profile);
-        safeSaveJSON(KEY_BUDDIES, hubState.buddies);
-        safeSaveJSON(KEY_FAVS, hubState.favorites);
+        safeSaveJSON(KEY_CLOUD_PROFILE, hubState.profile);
+        safeSaveJSON(KEY_CLOUD_FAVS, hubState.favorites);
       }
     } catch {
-      hubState.backendOnline = false;
+      hubState.cloudOnline = false;
     }
 
-    if (els.backendStatusPill && els.backendStatusText) {
-      els.backendStatusPill.classList.toggle('offline', !hubState.backendOnline);
-      els.backendStatusText.textContent = hubState.backendOnline ? 'SQLite 实时数据' : '本地静态模式';
-    }
-
+    updateConnectionBadge();
     syncTopHudAndProfile();
     renderLobbyState();
     renderProfileAndFavorites();
@@ -252,12 +240,22 @@
 
     if (modId === 'lobby') {
       renderLobbyState();
+      if (window.SupabaseLive) {
+        window.SupabaseLive.updatePresenceActivity({
+          statusText: '正在主页看今天吃啥'
+        });
+      }
     } else if (modId === 'eat') {
       if (window.EatFeed && window.EatFeed.ensureLoaded) {
         window.EatFeed.ensureLoaded();
       }
     } else if (modId === 'profile') {
       renderProfileAndFavorites();
+      if (window.SupabaseLive) {
+        window.SupabaseLive.updatePresenceActivity({
+          statusText: '正在整理想吃清单与忌口'
+        });
+      }
     }
 
     if (window.WeatherFX && window.WeatherFX.notifyLayoutShift) {
@@ -275,18 +273,18 @@
     const p = hubState.profile;
     const lv = 1 + Math.floor((hubState.totalInteractions + hubState.favorites.length * 2) / 5);
 
-    if (els.navUserAvatar) els.navUserAvatar.textContent = p.avatar;
-    if (els.navUserName) els.navUserName.textContent = p.nickname;
+    if (els.navUserAvatar) els.navUserAvatar.textContent = p.avatar || '🐱';
+    if (els.navUserName) els.navUserName.textContent = p.nickname || '食客';
     if (els.navUserLevel) els.navUserLevel.textContent = `Lv.${lv}`;
-    if (els.navUserRoleSub) els.navUserRoleSub.textContent = p.role;
+    if (els.navUserRoleSub) els.navUserRoleSub.textContent = p.role || '在线觅食中';
 
     const favCnt = hubState.favorites.length;
     if (els.hudFavCountText) els.hudFavCountText.textContent = `想吃 ${favCnt}`;
     if (els.lobbyFavSummaryText) {
       els.lobbyFavSummaryText.textContent =
         favCnt > 0
-          ? `已收藏 ${favCnt} 道心动美食（点此查看或直跳搜外卖）`
-          : '刷美食时点 ❤️ 喜欢会自动收藏到这里';
+          ? `已云端收藏 ${favCnt} 道心动美食（点此查看或直跳搜外卖）`
+          : '刷美食时点 ❤️ 喜欢会实时同步到云端收藏夹';
     }
 
     syncContextPill();
@@ -296,19 +294,50 @@
     }
   }
 
+  function jumpToDishInFeed(dishId, dishName) {
+    if (!dishId) return;
+    if (dishName) toast(`正在打开「${dishName}」的云端实况卡…`);
+    if (window.EatModule && window.EatModule.openSubPage) {
+      window.EatModule.openSubPage('feed');
+    }
+    switchModule('eat');
+    if (window.EatFeed && window.EatFeed.openSpecificDish) {
+      window.EatFeed.openSpecificDish(dishId);
+    }
+  }
+
   // =====================================================
-  // 主页大厅：饭搭子食单动态 + 饭点问候
+  // 主页左栏：100% 真人 WebSocket 实时在线 + 云端真实食客动态（零假人）
   // =====================================================
-  function renderFoodBuddies() {
+  function renderOnlineFoodiesAndEvents() {
     if (!els.lobbyFriendsList) return;
-    const activeCnt = hubState.buddies.filter((b) => b.stateType !== 'idle').length;
+
+    const onlineList = hubState.onlineUsers.length > 0
+      ? hubState.onlineUsers
+      : (hubState.cloudOnline
+          ? [{
+              clientId: hubState.myClientId || 'self',
+              isSelf: true,
+              nickname: hubState.profile.nickname || '在线食客',
+              avatar: hubState.profile.avatar || '🐱',
+              role: hubState.profile.role || '在线觅食中',
+              statusText: '正在主页看今天吃啥',
+              activeDishId: '',
+              activeDishName: ''
+            }]
+          : []);
+
     if (els.friendsOnlineBadge) {
-      els.friendsOnlineBadge.textContent = `${activeCnt} 在吃`;
+      els.friendsOnlineBadge.textContent = hubState.cloudOnline
+        ? `${onlineList.length} 人在线`
+        : '连接中';
     }
 
     els.lobbyFriendsList.innerHTML = '';
-    hubState.buddies.forEach((b) => {
-      const isMate = hubState.mealBuddyId === b.id;
+
+    // 1. 当前真正在线连接的真人食客列表 (Supabase Realtime Presence)
+    onlineList.forEach((u) => {
+      const isMate = Boolean(hubState.mealBuddyClientId && hubState.mealBuddyClientId === u.clientId);
       const card = document.createElement('div');
       card.className = `friend-card${isMate ? ' is-deskmate' : ''}`;
 
@@ -317,9 +346,9 @@
 
       const avBox = document.createElement('div');
       avBox.className = 'friend-avatar-box';
-      avBox.textContent = b.avatar;
+      avBox.textContent = u.avatar || '🐱';
       const dot = document.createElement('span');
-      dot.className = `friend-dot ${b.stateType}`;
+      dot.className = `friend-dot ${u.activeDishId ? 'eating' : 'online'}`;
       avBox.appendChild(dot);
 
       const txt = document.createElement('div');
@@ -329,111 +358,184 @@
       nameRow.className = 'friend-name-row';
       const nameSpan = document.createElement('span');
       nameSpan.className = 'friend-name';
-      nameSpan.textContent = b.name;
+      nameSpan.textContent = u.isSelf ? `${u.nickname} (我)` : u.nickname;
       const tagSpan = document.createElement('span');
       tagSpan.className = 'friend-tier';
-      tagSpan.textContent = b.tag;
+      tagSpan.textContent = u.isSelf ? '当前在线' : (u.role || '实时在线');
       nameRow.appendChild(nameSpan);
       nameRow.appendChild(tagSpan);
 
       const actSpan = document.createElement('span');
       actSpan.className = 'friend-activity';
-      actSpan.textContent = b.activity;
+      actSpan.textContent = u.statusText || '正在在线选餐';
 
       txt.appendChild(nameRow);
       txt.appendChild(actSpan);
       left.appendChild(avBox);
       left.appendChild(txt);
+      card.appendChild(left);
 
       const actions = document.createElement('div');
       actions.className = 'friend-actions';
 
-      const sameDishBtn = document.createElement('button');
-      sameDishBtn.type = 'button';
-      sameDishBtn.className = 'friend-act-btn';
-      sameDishBtn.textContent = '同款';
-      sameDishBtn.title = `直接去刷 ${b.name} 安利的这道菜`;
-      sameDishBtn.addEventListener('click', () => {
-        toast(b.pokeReply);
-        if (window.EatModule && window.EatModule.openSubPage) {
-          window.EatModule.openSubPage('feed');
-        }
-        switchModule('eat');
-        if (window.EatFeed && window.EatFeed.openSpecificDish && b.recDishId) {
-          window.EatFeed.openSpecificDish(b.recDishId);
-        }
-      });
+      if (u.activeDishId) {
+        const sameBtn = document.createElement('button');
+        sameBtn.type = 'button';
+        sameBtn.className = 'friend-act-btn';
+        sameBtn.textContent = '同款';
+        sameBtn.title = `查看「${u.activeDishName || '这道菜'}」`;
+        sameBtn.addEventListener('click', () => {
+          jumpToDishInFeed(u.activeDishId, u.activeDishName);
+        });
+        actions.appendChild(sameBtn);
+      }
 
-      const joinMealBtn = document.createElement('button');
-      joinMealBtn.type = 'button';
-      joinMealBtn.className = 'friend-act-btn';
-      joinMealBtn.textContent = isMate ? '搭伙中' : '约饭';
-      joinMealBtn.title = isMate ? '取消双人搭伙' : `约 ${b.name} 一起选双人餐`;
-      joinMealBtn.addEventListener('click', () => {
-        if (hubState.mealBuddyId === b.id) {
-          hubState.mealBuddyId = '';
-          if (window.EatModule && window.EatModule.setDinersCount) {
-            window.EatModule.setDinersCount(1);
+      if (u.isSelf) {
+        const editMeBtn = document.createElement('button');
+        editMeBtn.type = 'button';
+        editMeBtn.className = 'friend-act-btn';
+        editMeBtn.textContent = '改名';
+        editMeBtn.title = '修改我的在线昵称、头像与常驻忌口';
+        editMeBtn.addEventListener('click', () => switchModule('profile'));
+        actions.appendChild(editMeBtn);
+      } else {
+        const joinBtn = document.createElement('button');
+        joinBtn.type = 'button';
+        joinBtn.className = 'friend-act-btn';
+        joinBtn.textContent = isMate ? '搭伙中' : '搭伙';
+        joinBtn.title = isMate ? '取消双人选餐' : `和在线食客 ${u.nickname} 一起挑双人餐`;
+        joinBtn.addEventListener('click', () => {
+          if (hubState.mealBuddyClientId === u.clientId) {
+            hubState.mealBuddyClientId = '';
+            hubState.mealBuddySnapshot = null;
+            if (window.EatModule && window.EatModule.setDinersCount) {
+              window.EatModule.setDinersCount(1);
+            }
+            toast('已切回 1 人独享选餐模式');
+          } else {
+            hubState.mealBuddyClientId = u.clientId;
+            hubState.mealBuddySnapshot = u;
+            if (window.EatModule && window.EatModule.setDinersCount) {
+              window.EatModule.setDinersCount(2);
+            }
+            toast(`已与在线食客「${u.nickname}」搭伙，自动切为 2 人用餐推荐！`);
           }
-          toast('已切回 1 人独享选餐模式');
-        } else {
-          hubState.mealBuddyId = b.id;
-          if (window.EatModule && window.EatModule.setDinersCount) {
-            window.EatModule.setDinersCount(2);
-          }
-          if (els.companionStatusFooter) {
-            els.companionStatusFooter.textContent = b.pokeReply;
-          }
-          toast(`已约「${b.name}」搭伙，自动切为 2 人用餐推荐！`);
-        }
-        renderLobbyState();
-        syncContextPill();
-      });
+          renderLobbyState();
+          syncContextPill();
+        });
+        actions.appendChild(joinBtn);
+      }
 
-      actions.appendChild(sameDishBtn);
-      actions.appendChild(joinMealBtn);
-      card.appendChild(left);
       card.appendChild(actions);
       els.lobbyFriendsList.appendChild(card);
     });
+
+    // 2. 云端数据库真实历史互动流 (public.live_events)
+    if (hubState.liveEvents.length > 0) {
+      const divider = document.createElement('div');
+      divider.className = 'quiet-note';
+      divider.textContent = '—— 最新真实食客互动 ——';
+      els.lobbyFriendsList.appendChild(divider);
+
+      hubState.liveEvents.slice(0, 10).forEach((ev) => {
+        const card = document.createElement('div');
+        card.className = 'friend-card';
+
+        const left = document.createElement('div');
+        left.className = 'friend-left';
+
+        const avBox = document.createElement('div');
+        avBox.className = 'friend-avatar-box';
+        avBox.textContent = ev.actor_avatar || '🐱';
+
+        const txt = document.createElement('div');
+        txt.className = 'friend-text';
+
+        const nameRow = document.createElement('div');
+        nameRow.className = 'friend-name-row';
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'friend-name';
+        nameSpan.textContent = ev.actor_name || '食客';
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'friend-tier';
+        timeSpan.textContent = formatRelativeTime(ev.created_at);
+        nameRow.appendChild(nameSpan);
+        nameRow.appendChild(timeSpan);
+
+        const actSpan = document.createElement('span');
+        actSpan.className = 'friend-activity';
+        actSpan.textContent = ev.summary || `互动了「${ev.dish_name || ''}」`;
+
+        txt.appendChild(nameRow);
+        txt.appendChild(actSpan);
+        left.appendChild(avBox);
+        left.appendChild(txt);
+        card.appendChild(left);
+
+        if (ev.dish_id) {
+          const actions = document.createElement('div');
+          actions.className = 'friend-actions';
+          const viewBtn = document.createElement('button');
+          viewBtn.type = 'button';
+          viewBtn.className = 'friend-act-btn';
+          viewBtn.textContent = '同款';
+          viewBtn.addEventListener('click', () => {
+            jumpToDishInFeed(ev.dish_id, ev.dish_name);
+          });
+          actions.appendChild(viewBtn);
+          card.appendChild(actions);
+        }
+
+        els.lobbyFriendsList.appendChild(card);
+      });
+    } else {
+      const honestNote = document.createElement('p');
+      honestNote.className = 'quiet-note';
+      honestNote.textContent =
+        onlineList.length <= 1
+          ? '当前仅你 1 人在线 · 点右上「邀搭子」把链接发给朋友打开，即可在此实时看到彼此在线选菜！你的真实点赞与食评也会实时广播到这里。'
+          : '暂无历史食评动态 · 大家点出的第一个「❤️ 喜欢」或评论会实时广播到这里。';
+      els.lobbyFriendsList.appendChild(honestNote);
+    }
   }
 
   function renderLobbyState() {
-    renderFoodBuddies();
+    renderOnlineFoodiesAndEvents();
     const p = hubState.profile;
+    const nick = p.nickname || '朋友';
     const hour = new Date().getHours();
 
     let mealBanner = '饭点救星 · 30秒决定吃什么';
-    let title = `${p.nickname}，这顿想吃点啥？`;
+    let title = `${nick}，这顿想吃点啥？`;
     if (hour >= 5 && hour < 10) {
       mealBanner = '元气早餐时刻 · 唤醒胃口';
-      title = `早安 ${p.nickname}，早饭吃点热乎的吧`;
+      title = `早安 ${nick}，早饭吃点热乎的吧`;
     } else if (hour >= 10 && hour < 14) {
       mealBanner = '午饭黄金档 · 吃饱下午不犯困';
-      title = `午饭时间到！${p.nickname} 今天吃点啥？`;
+      title = `午饭时间到！${nick} 今天吃点啥？`;
     } else if (hour >= 14 && hour < 17) {
       mealBanner = '下午茶加餐 · 解馋小确幸';
-      title = `嘴馋了 ${p.nickname}？刷两张小吃糖水垫垫吧`;
+      title = `嘴馋了 ${nick}？刷两张小吃糖水垫垫吧`;
     } else if (hour >= 17 && hour < 21) {
       mealBanner = '晚餐回血时刻 · 犒劳忙碌一天';
-      title = `晚饭吃顿好的！${p.nickname} 想刷美食还是盲抽？`;
+      title = `晚饭吃顿好的！${nick} 想刷美食还是盲抽？`;
     } else {
       mealBanner = '深夜食堂营业 · 热汤锅气抚慰肠胃';
-      title = `夜深饿了 ${p.nickname}？刷一碗热乎夜宵吧`;
+      title = `夜深饿了 ${nick}？刷一碗热乎夜宵吧`;
     }
 
     if (els.lobbySeasonTag) els.lobbySeasonTag.textContent = mealBanner;
     if (els.lobbyHeroTitle) els.lobbyHeroTitle.textContent = title;
     if (els.lobbyHeroSubtitle) {
       const favTip = p.favFood ? `已记住你偏爱「${p.favFood}」 · ` : '';
-      els.lobbyHeroSubtitle.textContent = `${favTip}16 大菜系 237 道手绘美食，点「换一张」毫秒级感知你的厌倦并跨品类重排`;
+      els.lobbyHeroSubtitle.textContent = `${favTip}Supabase 云端真数据实时驱动 · 237 道菜品真实零注水，点「换一张」毫秒级感知厌倦并重排`;
     }
 
-    const mate = hubState.buddies.find((b) => b.id === hubState.mealBuddyId);
+    const mate = hubState.mealBuddySnapshot;
     if (els.activeDeskMatePill) {
-      if (mate) {
+      if (mate && hubState.mealBuddyClientId) {
         els.activeDeskMatePill.classList.remove('hidden');
-        els.activeDeskMateText.textContent = `${mate.avatar} 正和 ${mate.name} 搭伙选菜中（2 人用餐模式）`;
+        els.activeDeskMateText.textContent = `${mate.avatar} 正和在线食客 ${mate.nickname} 搭伙选菜中（2 人用餐模式）`;
       } else {
         els.activeDeskMatePill.classList.add('hidden');
       }
@@ -445,10 +547,11 @@
   // =====================================================
   function renderProfileAndFavorites() {
     const p = hubState.profile;
-    els.profileCardAvatar.textContent = p.avatar;
-    els.profileCardName.textContent = p.nickname;
-    els.profileCardRole.textContent = p.role;
-    els.profileCardBio.textContent = p.favFood ? `${p.bio}（偏爱：${p.favFood}）` : p.bio;
+    els.profileCardAvatar.textContent = p.avatar || '🐱';
+    els.profileCardName.textContent = p.nickname || '在线食客';
+    els.profileCardRole.textContent = p.role || '在线觅食中';
+    const baseBio = p.bio || '每一条点赞与食评都真实记录在云端。';
+    els.profileCardBio.textContent = p.favFood ? `${baseBio}（偏爱：${p.favFood}）` : baseBio;
 
     els.profLikedCountText.textContent = `${hubState.favorites.length} 道`;
     els.profInteractionsText.textContent = `${hubState.totalInteractions} 次`;
@@ -459,10 +562,10 @@
     if (hubState.favorites.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'quiet-note';
-      empty.textContent = '还没有收藏菜品哦，去「🔥 刷美食」点红心 ❤️ 就会自动收进这里！';
+      empty.textContent = '还没有收藏菜品哦，去「🔥 刷美食」点红心 ❤️ 就会实时同步到云端清单！';
       els.profileFavoritesList.appendChild(empty);
     } else {
-      hubState.favorites.slice(0, 16).forEach((dish) => {
+      hubState.favorites.slice(0, 24).forEach((dish) => {
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = 'fav-dish-chip';
@@ -477,28 +580,22 @@
         chip.appendChild(img);
         chip.appendChild(span);
         chip.addEventListener('click', () => {
-          if (window.EatModule && window.EatModule.openSubPage) {
-            window.EatModule.openSubPage('feed');
-          }
-          switchModule('eat');
-          if (window.EatFeed && window.EatFeed.openSpecificDish) {
-            window.EatFeed.openSpecificDish(dish.id);
-          }
+          jumpToDishInFeed(dish.id, dish.shortName || dish.name);
         });
         els.profileFavoritesList.appendChild(chip);
       });
     }
 
-    els.profInputNickname.value = p.nickname;
-    els.profInputRole.value = p.role;
-    els.profInputBio.value = p.bio;
+    els.profInputNickname.value = p.nickname || '';
+    els.profInputRole.value = p.role || '';
+    els.profInputBio.value = p.bio || '';
     els.profInputFavFood.value = p.favFood || '';
 
-    renderAvatarPicker(p.avatar);
+    renderAvatarPicker(p.avatar || '🐱');
     renderProfileAllergenPills(p.allergens || []);
   }
 
-  let draftSelectedAvatar = hubState.profile.avatar;
+  let draftSelectedAvatar = hubState.profile.avatar || '🐱';
   let draftSelectedAllergens = new Set(hubState.profile.allergens || []);
 
   function renderAvatarPicker(activeAvatar) {
@@ -548,8 +645,8 @@
   function exportUserDataJSON() {
     const payload = {
       exportedAt: new Date().toISOString(),
+      clientId: hubState.myClientId,
       profile: hubState.profile,
-      buddies: hubState.buddies,
       favorites: hubState.favorites
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -561,7 +658,7 @@
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toast('口味档案已导出');
+    toast('云端口味档案已导出');
   }
 
   function importUserDataJSON(file) {
@@ -574,23 +671,36 @@
       try {
         const parsed = JSON.parse(String(reader.result || '{}'));
         if (parsed.profile) {
-          hubState.profile = parsed.profile;
-          safeSaveJSON(KEY_PROFILE, hubState.profile);
-          try {
-            await apiFetch('/api/profile', { method: 'PUT', body: JSON.stringify(hubState.profile) });
-          } catch {
-            // ignore
+          if (window.SupabaseLive) {
+            const saved = await window.SupabaseLive.updateProfile(parsed.profile);
+            hubState.profile = saved;
+          } else {
+            hubState.profile = parsed.profile;
           }
+          safeSaveJSON(KEY_CLOUD_PROFILE, hubState.profile);
         }
         syncTopHudAndProfile();
         renderLobbyState();
         renderProfileAndFavorites();
-        toast('口味档案已恢复！');
+        toast('口味档案已同步至云端！');
       } catch {
-        toast('无法解析该 JSON 文件');
+        toast('无法解析或同步该 JSON 文件');
       }
     };
     reader.readAsText(file);
+  }
+
+  async function copyOnlineInviteLink() {
+    const urlToShare =
+      window.location.protocol.startsWith('http') && !window.location.hostname.includes('localhost')
+        ? window.location.href
+        : (window.SupabaseLive && window.SupabaseLive.PUBLIC_SHARE_URL) || 'https://xiuli-tang.github.io/WTE/';
+    try {
+      await navigator.clipboard.writeText(urlToShare);
+      toast('已复制在线链接！发给朋友打开即可在左侧实时看到彼此在线');
+    } catch {
+      toast(`在线地址：${urlToShare}`);
+    }
   }
 
   function bindEvents() {
@@ -663,52 +773,15 @@
       });
     }
 
-    // 左侧添加饭搭子
+    // 左侧邀请真实在线饭搭子（复制线上地址）
     if (els.toggleAddFriendBtn) {
-      els.toggleAddFriendBtn.addEventListener('click', () => {
-        els.addFriendForm.classList.toggle('hidden');
-      });
-    }
-    if (els.addFriendForm) {
-      els.addFriendForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const name = els.newFriendNameInput.value.trim().slice(0, 12);
-        if (!name) {
-          toast('请填写饭搭子昵称');
-          return;
-        }
-        const activity = els.newFriendStatusInput.value.trim().slice(0, 18) || '热汤粉面爱好者';
-        const avatar = AVATAR_OPTIONS[hubState.buddies.length % AVATAR_OPTIONS.length];
-        try {
-          const created = await apiFetch('/api/buddies', {
-            method: 'POST',
-            body: JSON.stringify({ name, activity, avatar })
-          });
-          hubState.buddies.unshift(created);
-        } catch {
-          hubState.buddies.unshift({
-            id: `fb-${Date.now()}`,
-            avatar,
-            name,
-            tag: '干饭搭子',
-            stateType: 'eating',
-            activity,
-            recDishId: 'rn-1',
-            pokeReply: `${name}：「今天听你的，刷到啥咱们吃啥！」`
-          });
-        }
-        safeSaveJSON(KEY_BUDDIES, hubState.buddies);
-        els.newFriendNameInput.value = '';
-        els.newFriendStatusInput.value = '';
-        els.addFriendForm.classList.add('hidden');
-        renderFoodBuddies();
-        toast(`已添加饭搭子「${name}」`);
-      });
+      els.toggleAddFriendBtn.addEventListener('click', copyOnlineInviteLink);
     }
 
     if (els.clearDeskMateBtn) {
       els.clearDeskMateBtn.addEventListener('click', () => {
-        hubState.mealBuddyId = '';
+        hubState.mealBuddyClientId = '';
+        hubState.mealBuddySnapshot = null;
         if (window.EatModule && window.EatModule.setDinersCount) {
           window.EatModule.setDinersCount(1);
         }
@@ -721,28 +794,31 @@
       e.preventDefault();
       const nextProfile = {
         avatar: draftSelectedAvatar,
-        nickname: els.profInputNickname.value.trim().slice(0, 18) || '小橘',
-        role: els.profInputRole.value.trim().slice(0, 16) || '资深干饭人',
-        bio: els.profInputBio.value.trim().slice(0, 60) || DEFAULT_PROFILE.bio,
+        nickname: els.profInputNickname.value.trim().slice(0, 18) || '食客',
+        role: els.profInputRole.value.trim().slice(0, 16) || '在线觅食中',
+        bio: els.profInputBio.value.trim().slice(0, 60),
         favFood: els.profInputFavFood.value.trim().slice(0, 28),
         allergens: Array.from(draftSelectedAllergens)
       };
 
       try {
-        const saved = await apiFetch('/api/profile', {
-          method: 'PUT',
-          body: JSON.stringify(nextProfile)
-        });
-        hubState.profile = saved;
+        if (window.SupabaseLive) {
+          const saved = await window.SupabaseLive.updateProfile(nextProfile);
+          hubState.profile = saved;
+        } else {
+          hubState.profile = nextProfile;
+        }
+        safeSaveJSON(KEY_CLOUD_PROFILE, hubState.profile);
+        syncTopHudAndProfile();
+        renderLobbyState();
+        renderProfileAndFavorites();
+        if (window.EatFeed && window.EatFeed.onContextChanged) {
+          window.EatFeed.onContextChanged();
+        }
+        toast(`已同步「${hubState.profile.nickname}」的云端档案与实时在线名片`);
       } catch {
-        hubState.profile = nextProfile;
+        toast('云端保存失败，请检查网络连接');
       }
-
-      safeSaveJSON(KEY_PROFILE, hubState.profile);
-      syncTopHudAndProfile();
-      renderLobbyState();
-      renderProfileAndFavorites();
-      toast(`已保存「${hubState.profile.nickname}」的口味与忌口档案`);
     });
 
     els.exportProfileJsonBtn.addEventListener('click', exportUserDataJSON);
@@ -758,7 +834,7 @@
     syncTopHudAndProfile();
     renderLobbyState();
     renderProfileAndFavorites();
-    bootstrapFromBackend();
+    bootstrapFromSupabase();
   }
 
   window.FoodieHub = Object.freeze({
@@ -767,7 +843,7 @@
     onInteractionUpdated: ({ favorites, totalInteractions }) => {
       if (Array.isArray(favorites)) {
         hubState.favorites = favorites;
-        safeSaveJSON(KEY_FAVS, favorites);
+        safeSaveJSON(KEY_CLOUD_FAVS, favorites);
       }
       if (typeof totalInteractions === 'number') {
         hubState.totalInteractions = totalInteractions;

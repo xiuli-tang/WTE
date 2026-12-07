@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://nbazcywpcsumvalztagp.supabase.co wss://nbazcywpcsumvalztagp.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
   <meta name="referrer" content="no-referrer" />
   <title>今天吃什么 · 30秒刷到想吃的</title>
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=17" />
 </head>
 <body data-scene="guofeng-shanshui">
   <!-- 底层：全屏沉浸式古风青绿山水动态画布 -->
@@ -34,10 +34,10 @@
           <span class="player-avatar-ring" id="navUserAvatar">🐱</span>
           <span class="player-meta">
             <span class="player-name-line">
-              <span class="player-name" id="navUserName">小橘</span>
+              <span class="player-name" id="navUserName">在线食客</span>
               <span class="player-lv-badge" id="navUserLevel">Lv.1</span>
             </span>
-            <span class="player-role-sub" id="navUserRoleSub">资深干饭人</span>
+            <span class="player-role-sub" id="navUserRoleSub">在线觅食中</span>
           </span>
         </button>
 
@@ -48,9 +48,9 @@
 
       <!-- 右上角：实时数据库状态 / 我的想吃清单 / 当前用餐人数 / 天气切换 -->
       <div class="top-nav-right hud-right-cluster">
-        <span class="hud-db-badge" id="backendStatusPill" title="食客偏好、点赞与评论实时存储于后端 SQLite 数据库">
+        <span class="hud-db-badge" id="backendStatusPill" title="连接 Supabase Cloud Postgres 云数据库与 Realtime 真人在线广播">
           <span class="db-dot"></span>
-          <span id="backendStatusText">SQLite 实时数据</span>
+          <span id="backendStatusText">正在连接云端…</span>
         </span>
 
         <button type="button" class="hud-stat-pill" id="hudFavoritesBtn" title="查看我点过喜欢的美食清单">
@@ -79,43 +79,23 @@
          ===================================================== -->
     <section class="module-pane lobby-pane active" id="module-lobby">
       <div class="hok-lobby-grid">
-        <!-- 左侧：饭搭子食单动态栏（纯餐饮垂直社交） -->
-        <aside class="hok-friends-rail" aria-label="饭搭子动态栏">
+        <!-- 左侧：在线食客与实时社区动态栏（100% 真人 WebSocket 在线，零假人） -->
+        <aside class="hok-friends-rail" aria-label="在线食客与实时动态">
           <div class="rail-header">
             <div class="rail-title-group">
               <span class="rail-ornament">❖</span>
-              <h2 class="rail-title">饭搭子动态</h2>
-              <span class="online-count-badge" id="friendsOnlineBadge">5 在吃</span>
+              <h2 class="rail-title">在线食客 · 动态</h2>
+              <span class="online-count-badge" id="friendsOnlineBadge">连接中</span>
             </div>
-            <button type="button" class="rail-mini-btn" id="toggleAddFriendBtn" title="添加你的真实饭搭子">
-              + 加搭子
+            <button type="button" class="rail-mini-btn" id="toggleAddFriendBtn" title="复制在线链接，邀请朋友一起实时在线选菜">
+              🔗 邀搭子
             </button>
           </div>
-
-          <form class="add-friend-inline hidden" id="addFriendForm">
-            <input
-              type="text"
-              id="newFriendNameInput"
-              class="hok-mini-input"
-              maxlength="12"
-              placeholder="饭搭子昵称"
-              aria-label="饭搭子昵称"
-            />
-            <input
-              type="text"
-              id="newFriendStatusInput"
-              class="hok-mini-input"
-              maxlength="18"
-              placeholder="常吃偏好（如：重辣火锅党）"
-              aria-label="饭搭子口味"
-            />
-            <button type="submit" class="hok-gold-sm-btn">添加</button>
-          </form>
 
           <div class="friends-scroll-list" id="lobbyFriendsList"></div>
 
           <div class="friend-companion-footer" id="companionStatusFooter">
-            点「同款」直接刷TA安利的美食，或约TA搭伙选菜
+            实时显示当前在线真人与最新真实点赞/食评，点「邀搭子」喊朋友一起来挑菜
           </div>
         </aside>
 
@@ -135,7 +115,7 @@
 
             <!-- 约饭搭伙气泡 -->
             <div class="desk-mate-pill hidden" id="activeDeskMatePill">
-              <span id="activeDeskMateText">🦊 正和 阿树 一起挑这顿吃啥（已切为 2 人模式）</span>
+              <span id="activeDeskMateText">正与在线食客搭伙选菜（已切为 2 人模式）</span>
               <button type="button" class="desk-mate-clear" id="clearDeskMateBtn" title="切回自己一个人吃">×</button>
             </div>
           </div>
@@ -348,7 +328,7 @@
             <div class="douyin-action-rail" aria-label="美食互动按钮">
               <button type="button" class="dy-act-btn" id="feedLikeBtn" title="喜欢（收入我的想吃清单并强化推荐）">
                 <span class="dy-act-circle" id="feedLikeIcon">🤍</span>
-                <span class="dy-act-num" id="feedLikeCount">88</span>
+                <span class="dy-act-num" id="feedLikeCount">0</span>
               </button>
 
               <button type="button" class="dy-act-btn" id="feedDislikeBtn" title="不喜欢（强负样本压制并切下一道）">
@@ -358,7 +338,7 @@
 
               <button type="button" class="dy-act-btn" id="feedCommentToggleBtn" title="查看与发表真实食客评论">
                 <span class="dy-act-circle">💬</span>
-                <span class="dy-act-num" id="feedCommentCount">2</span>
+                <span class="dy-act-num" id="feedCommentCount">0</span>
               </button>
 
               <button type="button" class="dy-act-btn" id="feedRerollSideBtn" title="换一张（隐式负反馈实时重排）">
@@ -368,14 +348,14 @@
             </div>
           </div>
 
-          <!-- 右栏：SQLite 真实食客评论区 -->
+          <!-- 右栏：Supabase 云端真实食客评论区 -->
           <aside class="jade-panel douyin-comments-panel" id="feedCommentsDrawer" aria-label="食客评论区">
             <div class="rail-header">
               <div class="rail-title-group">
                 <span class="rail-ornament">💬</span>
-                <h2 class="rail-title" id="commentsDrawerTitle">食客评论 (2)</h2>
+                <h2 class="rail-title" id="commentsDrawerTitle">真实食评 (0)</h2>
               </div>
-              <span class="rail-hint">吃法与安利</span>
+              <span class="rail-hint">云端实时同步</span>
             </div>
 
             <div class="dy-comments-list" id="feedCommentsList"></div>
@@ -632,10 +612,10 @@
               <div class="profile-big-avatar" id="profileCardAvatar">🐱</div>
               <div>
                 <div class="profile-name-row">
-                  <h2 class="profile-display-name" id="profileCardName">小橘</h2>
-                  <span class="persona-tag" id="profileCardRole">资深干饭人</span>
+                  <h2 class="profile-display-name" id="profileCardName">在线食客</h2>
+                  <span class="persona-tag" id="profileCardRole">在线觅食中</span>
                 </div>
-                <p class="profile-bio-text" id="profileCardBio">唯美食与热汤不可辜负。</p>
+                <p class="profile-bio-text" id="profileCardBio">每一条点赞与食评都真实记录在云端。</p>
               </div>
             </div>
 
@@ -692,7 +672,7 @@
                   id="profInputNickname"
                   class="clean-text-input"
                   maxlength="18"
-                  placeholder="例如：小橘 / 阿树"
+                  placeholder="例如：你的真实昵称"
                   required
                 />
               </label>
@@ -745,10 +725,12 @@
     </section>
   </main>
 
-  <script src="data.js?v=16"></script>
-  <script src="weather-fx.js?v=16"></script>
-  <script src="app.js?v=16"></script>
-  <script src="eat-feed.js?v=16"></script>
-  <script src="foodie-hub.js?v=16"></script>
+  <script src="data.js?v=17"></script>
+  <script src="weather-fx.js?v=17"></script>
+  <script src="vendor/supabase.min.js?v=17"></script>
+  <script src="supabase-live.js?v=17"></script>
+  <script src="app.js?v=17"></script>
+  <script src="eat-feed.js?v=17"></script>
+  <script src="foodie-hub.js?v=17"></script>
 </body>
 </html>

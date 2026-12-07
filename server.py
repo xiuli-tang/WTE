@@ -61,16 +61,6 @@ def get_db_conn() -> sqlite3.Connection:
     return conn
 
 
-SEED_COMMENT_TEMPLATES = [
-    ("阿树", "🦊", "连点两次外卖都没踩雷，端上来热气腾腾第一口真的太治愈了！"),
-    ("林小满", "🐱", "按小贴士备注加了配菜，汤汁超浓郁，已经列入本周无限回购清单。"),
-    ("陆星河", "🦉", "纠结了半天刷到这张直接拍板去搜外卖，分量实在又解馋。"),
-    ("陈知夏", "🐰", "吃完胃里暖暖的又不会觉得厚油腻口，强烈安利给各位饭搭子～"),
-    ("周末末", "🐼", "下雪天和这一口简直是绝配，连汤带料能炫得干干净净！"),
-    ("江晚舟", "🦦", "色香味都很在线，不知道吃啥的时候点它稳稳的幸福。"),
-]
-
-
 def init_database() -> None:
     with DB_LOCK:
         conn = get_db_conn()
@@ -142,7 +132,7 @@ def init_database() -> None:
 
         now_ts = int(time.time())
 
-        # 1. 初始化默认食客档案
+        # 1. 初始化默认真实空食客档案（零假人、零预置假赞、零假评论）
         cur.execute("SELECT user_id FROM users WHERE user_id = ?", (DEFAULT_USER_ID,))
         if not cur.fetchone():
             cur.execute(
@@ -153,10 +143,10 @@ def init_database() -> None:
                 (
                     DEFAULT_USER_ID,
                     "🐱",
-                    "小橘",
-                    "资深干饭人",
-                    "唯美食与热汤不可辜负，绝不随便对付每一顿。",
-                    "热汤米线、锅气小炒",
+                    "在线食客",
+                    "在线觅食中",
+                    "",
+                    "",
                     "[]",
                     json.dumps([1.5] * FEAT_DIM),
                     json.dumps([0.0] * FEAT_DIM),
@@ -164,47 +154,13 @@ def init_database() -> None:
                 ),
             )
 
-        # 2. 初始化纯粹餐饮垂直的「饭搭子食单动态」
-        cur.execute("SELECT COUNT(*) AS cnt FROM food_buddies")
-        if cur.fetchone()["cnt"] == 0:
-            seed_buddies = [
-                ("fb-1", "🦊", "阿树", "无辣不欢", "eating", "刚点赞「柳州炸蛋螺蛳粉」", "rn-3", "阿树：「炸蛋吸满红汤一口爆汁，强烈建议你刷这张试试！」"),
-                ("fb-2", "🐱", "林小满", "热汤控", "online", "正在喝「茶树菇排骨炖盅」", "cs-3", "林小满：「下雪天喝盅清甜原汤太熨帖了，配荷叶饭绝了～」"),
-                ("fb-3", "🦉", "陆星河", "夜宵猎人", "eating", "刚安利「江西猛火炒米粉」", "rn-11", "陆星河：「锅气十足！配一盅瓦罐汤直接封神。」"),
-                ("fb-4", "🐰", "陈知夏", "拌饭达人", "online", "刚收藏「浓汤番茄肥牛米线」", "rn-1", "陈知夏：「酸甜浓郁开胃，加一份响铃卷泡 3 秒捞起最绝！」"),
-                ("fb-5", "🐼", "周末末", "碳水脑袋", "eating", "刚评价「云南菌香过桥米线」", "rn-4", "周末末：「趁鸡汤滚烫把嫩肉片滑进去，鲜掉眉毛！」"),
-                ("fb-6", "🦦", "江晚舟", "清淡养生", "idle", "刚吃完「潮汕手打牛丸粿条」", "rn-17", "江晚舟：「手打牛丸超弹牙，蘸点沙茶酱百吃不腻。」"),
-            ]
-            for idx, (fid, av, name, tag, st, act, did, reply) in enumerate(seed_buddies):
-                valid_did = did if did in RECOMMENDER.dishes_by_id else next(iter(RECOMMENDER.dishes_by_id.keys()))
-                cur.execute(
-                    """
-                    INSERT INTO food_buddies (id, avatar, name, tag, state_type, activity, rec_dish_id, poke_reply, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (fid, av, name, tag, st, act, valid_did, reply, now_ts - idx),
-                )
-
-        # 3. 初始化 237 道菜品的社区点赞与真实种子评论
+        # 2. 初始化 237 道菜品真实零计数（0 赞 / 0 踩 / 0 评论，绝不注入任何虚假机器人数据）
         cur.execute("SELECT COUNT(*) AS cnt FROM dish_stats")
         if cur.fetchone()["cnt"] == 0:
-            for did, dish in RECOMMENDER.dishes_by_id.items():
-                rng = random.Random(did)
-                init_likes = rng.randint(42, 286)
-                init_dislikes = rng.randint(1, 8)
-                sample_comments = rng.sample(SEED_COMMENT_TEMPLATES, k=2)
-                for c_idx, (c_author, c_avatar, c_body) in enumerate(sample_comments):
-                    tail = f"（大爱这道{dish.get('shortName', dish['name'])}！）" if c_idx == 0 else ""
-                    cur.execute(
-                        """
-                        INSERT INTO dish_comments (dish_id, user_id, author_name, author_avatar, content, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?)
-                        """,
-                        (did, f"seed_{c_idx}", c_author, c_avatar, c_body + tail, now_ts - rng.randint(600, 86400)),
-                    )
+            for did in RECOMMENDER.dishes_by_id.keys():
                 cur.execute(
-                    "INSERT INTO dish_stats (dish_id, likes_count, dislikes_count, comments_count) VALUES (?, ?, ?, ?)",
-                    (did, init_likes, init_dislikes, len(sample_comments)),
+                    "INSERT INTO dish_stats (dish_id, likes_count, dislikes_count, comments_count) VALUES (?, 0, 0, 0)",
+                    (did,),
                 )
 
         conn.commit()
@@ -228,9 +184,9 @@ def format_dish_card_basic(did: str, stats_row: Optional[sqlite3.Row] = None, li
         "categoryName": dish["categoryName"],
         "archetypeCode": dish.get("archetype", {}).get("code", "食神派"),
         "image": f"assets/dishes/{did}.jpg",
-        "likesCount": stats_row["likes_count"] if stats_row else 88,
-        "dislikesCount": stats_row["dislikes_count"] if stats_row else 2,
-        "commentsCount": stats_row["comments_count"] if stats_row else 2,
+        "likesCount": stats_row["likes_count"] if stats_row else 0,
+        "dislikesCount": stats_row["dislikes_count"] if stats_row else 0,
+        "commentsCount": stats_row["comments_count"] if stats_row else 0,
         "viewerLiked": liked,
         "viewerDisliked": False,
         "algo": {
@@ -238,7 +194,7 @@ def format_dish_card_basic(did: str, stats_row: Optional[sqlite3.Row] = None, li
             "stageBadge": "精选直达",
             "matchPct": 98,
             "dppDiversity": 1.0,
-            "reason": "来自饭搭子安利或你的想吃收藏清单",
+            "reason": "来自在线食客同款或你的想吃收藏清单",
             "sessionRerolls": 0,
         },
     }
@@ -323,7 +279,7 @@ class AppRequestHandler(SimpleHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';",
+            "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://nbazcywpcsumvalztagp.supabase.co wss://nbazcywpcsumvalztagp.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none';",
         )
         super().end_headers()
 
