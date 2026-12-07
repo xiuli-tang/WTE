@@ -28,16 +28,17 @@ window.WHAT_TO_EAT_DATA = {
       label: '天气体感',
       multi: true,
       options: [
-        { id: 'sunny', icon: '🌤️', shortLabel: '大晴天', boostTags: ['fresh', 'crispy', 'savory'], weatherScene: '外面阳光敞亮', dishBridge: '明快诱人的色泽和利落香气正好配今天的好天气' },
+        { id: 'snowy', icon: '🌨️', shortLabel: '下雪天', boostTags: ['claypot', 'broth', 'warm', 'feast'], weatherScene: '外面飘着雪花、寒意清冽', dishBridge: '下雪天捧着这一口滚烫冒白烟的热乎劲儿，从指尖一直暖到胃里' },
+        { id: 'sunny', icon: '🌤️', shortLabel: '冬日晴天', boostTags: ['fresh', 'crispy', 'savory'], weatherScene: '外面冬阳敞亮', dishBridge: '明快诱人的色泽和利落香气正好配今天难得的晴朗好天气' },
         { id: 'cloudy', icon: '☁️', shortLabel: '阴天多云', boostTags: ['rice', 'savory', 'noodle'], weatherScene: '天色柔和安静', dishBridge: '阴天最适合用一碗扎实醇厚的碳水稳住精气神' },
         { id: 'drizzle', icon: '🌦️', shortLabel: '绵绵小雨', boostTags: ['broth', 'warm', 'noodle'], weatherScene: '窗外飘着细雨、空气微潮', dishBridge: '端上来冒着白烟的热乎劲儿刚好把潮气挡在外面' },
-        { id: 'downpour', icon: '🌧️', shortLabel: '哗哗大雨', boostTags: ['claypot', 'broth', 'feast'], weatherScene: '外面雨下得正急', dishBridge: '听着雨声吃一口滚烫浓香的，安全感直接拉满' },
-        { id: 'breezy', icon: '🍃', shortLabel: '晚风微凉', boostTags: ['wok', 'noodle', 'street'], weatherScene: '起风的微凉时刻', dishBridge: '带点烟火锅气的香味最容易在风里勾起好胃口' },
+        { id: 'downpour', icon: '🌧️', shortLabel: '哗哗冷雨', boostTags: ['claypot', 'broth', 'feast'], weatherScene: '外面雨下得正急', dishBridge: '听着雨声吃一口滚烫浓香的，安全感直接拉满' },
+        { id: 'breezy', icon: '🍃', shortLabel: '寒风微起', boostTags: ['wok', 'noodle', 'street'], weatherScene: '起风的微凉时刻', dishBridge: '带点烟火锅气的香味最容易在风里勾起好胃口' },
         { id: 'chilly', icon: '🧣', shortLabel: '降温有点冷', boostTags: ['warm', 'claypot', 'broth'], weatherScene: '气温降下来有点冻人', dishBridge: '热汤热饭顺着喉咙暖进胃里，寒气一下就散了' },
         { id: 'freezing', icon: '❄️', shortLabel: '冻手冻脚', boostTags: ['claypot', 'warm', 'zesty'], weatherScene: '冷得想缩脖子', dishBridge: '吃到见底还烫嘴的温度，是冷天最实在的救星' },
-        { id: 'muggy', icon: '🧊', shortLabel: '闷热潮湿', boostTags: ['fresh', 'zesty', 'light'], weatherScene: '空气有点闷热发黏', dishBridge: '清爽开胃又不糊嘴的口感，吃起来完全没有负担' },
-        { id: 'crisp', icon: '🍂', shortLabel: '干爽好天', boostTags: ['savory', 'crispy', 'wok'], weatherScene: '干爽舒服的好天气', dishBridge: '胃口正好打开，焦香入味的做法吃着格外过瘾' },
-        { id: 'cozy_room', icon: '🏠', shortLabel: '窝在室内', boostTags: ['rice', 'soft', 'street'], weatherScene: '舒舒服服待在屋里', dishBridge: '最适合边追剧放空、边慢悠悠独享这一份踏实美味' }
+        { id: 'muggy', icon: '🧊', shortLabel: '室内燥热', boostTags: ['fresh', 'zesty', 'light'], weatherScene: '暖气空调房里有点闷燥', dishBridge: '清爽开胃又不糊嘴的口感，吃起来润口又舒服' },
+        { id: 'crisp', icon: '🍂', shortLabel: '干爽清冷', boostTags: ['savory', 'crispy', 'wok'], weatherScene: '干爽清冽的天气', dishBridge: '胃口正好打开，焦香入味的做法吃着格外过瘾' },
+        { id: 'cozy_room', icon: '🏠', shortLabel: '窝在被窝/屋里', boostTags: ['rice', 'soft', 'street'], weatherScene: '舒舒服服窝在暖和屋里', dishBridge: '最适合边追剧放空、边慢悠悠独享这一份踏实美味' }
       ]
     },
     mood: {

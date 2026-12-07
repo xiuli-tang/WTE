@@ -9,9 +9,12 @@
   />
   <meta name="referrer" content="no-referrer" />
   <title>今天吃什么</title>
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
+  <!-- 冬日天气与互动飘雪物理画布（不遮挡点击，兼容严格 CSP） -->
+  <canvas class="weather-canvas" id="weatherCanvas" aria-hidden="true"></canvas>
+
   <!-- 轻提示 -->
   <div class="minimal-toast" id="copyToast" role="status" aria-live="polite">
     <span id="copyToastText">已复制</span>
@@ -54,10 +57,18 @@
          ===================================================== -->
     <section class="page-section active" id="page-oracle" role="tabpanel" aria-labelledby="tabOracle">
       <div class="sub-bar">
-        <button type="button" class="context-inline-btn" id="quickContextJumpBtn" title="点击修改人数与场景">
-          <span id="activeContextSummary">1 个人 · 放学/下班后</span>
-          <span class="inline-change">修改</span>
-        </button>
+        <div class="sub-bar-left">
+          <button type="button" class="context-inline-btn" id="quickContextJumpBtn" title="点击修改人数与场景">
+            <span id="activeContextSummary">1 个人 · 放学/下班后</span>
+            <span class="inline-change">修改</span>
+          </button>
+
+          <!-- 轻量天气氛围小开关：可一键切换飘雪 / 细雨 / 冬阳 / 静谧 -->
+          <button type="button" class="weather-scene-pill" id="cycleWeatherFxBtn" title="点击切换界面天气特效（也会随右侧天气选项自动联动）">
+            <span id="weatherFxIcon">❄️</span>
+            <span id="weatherFxLabel">微雪</span>
+          </button>
+        </div>
 
         <!-- 右侧收起后的轻量入口 -->
         <button
@@ -277,7 +288,8 @@
     </section>
   </main>
 
-  <script src="data.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="data.js?v=10"></script>
+  <script src="weather-fx.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

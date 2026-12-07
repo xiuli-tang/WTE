@@ -305,10 +305,11 @@
       }
       if (dimKey === 'weather') {
         if (optId === 'sunny') {
+          removeIfPresent(list, 'snowy');
           removeIfPresent(list, 'drizzle');
           removeIfPresent(list, 'downpour');
         }
-        if (optId === 'drizzle' || optId === 'downpour') {
+        if (optId === 'snowy' || optId === 'drizzle' || optId === 'downpour') {
           removeIfPresent(list, 'sunny');
         }
       }
@@ -613,6 +614,9 @@
   }
 
   function onVibeSelectionChanged() {
+    if (window.WeatherFX) {
+      window.WeatherFX.syncFromVibes(state.vibes.weather);
+    }
     renderVibeDrawerAndDock();
     // 如果当前已抽出的菜撞上了新勾选的过敏原，贴心自动帮用户重抽一道安全菜！
     if (
@@ -671,6 +675,9 @@
     els.stageCategoryView.classList.toggle('hidden', state.oracleStage !== 'category');
     els.stageDishView.classList.toggle('hidden', state.oracleStage !== 'dish');
     renderVibeDrawerAndDock();
+    if (window.WeatherFX) {
+      window.WeatherFX.notifyLayoutShift();
+    }
   }
 
   function handleFirstDrawCategory() {
@@ -963,6 +970,9 @@
 
     if (pageId === 'scene') renderScenePage();
     if (pageId === 'atlas') renderAtlasPage();
+    if (window.WeatherFX) {
+      window.WeatherFX.notifyLayoutShift();
+    }
   }
 
   function toggleConciseMode(nextVal) {
