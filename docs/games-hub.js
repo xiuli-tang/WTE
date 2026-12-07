@@ -506,11 +506,11 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const cell = size / GRID_N;
-    ctx.fillStyle = '#fafaf8';
+    ctx.fillStyle = '#0b1820';
     ctx.fillRect(0, 0, size, size);
 
-    // 淡点阵网格
-    ctx.fillStyle = '#e6e6e2';
+    // 淡泥金点阵网格
+    ctx.fillStyle = 'rgba(212, 176, 114, 0.22)';
     for (let x = 1; x < GRID_N; x += 1) {
       for (let y = 1; y < GRID_N; y += 1) {
         ctx.fillRect(x * cell - 0.7, y * cell - 0.7, 1.4, 1.4);
@@ -527,13 +527,13 @@
       snake.food.y * cell + cell / 2 + 1
     );
 
-    // 蛇身
+    // 蛇身（泥金蛇首 + 青玉蛇身）
     snake.segments.forEach((seg, idx) => {
       const pad = idx === 0 ? 1.5 : 2.3;
       const sx = seg.x * cell + pad;
       const sy = seg.y * cell + pad;
       const sw = cell - pad * 2;
-      ctx.fillStyle = idx === 0 ? '#1d1d1f' : '#58695e';
+      ctx.fillStyle = idx === 0 ? '#e6c78b' : '#4fa8a0';
       ctx.beginPath();
       ctx.roundRect(sx, sy, sw, sw, idx === 0 ? 6 : 4);
       ctx.fill();

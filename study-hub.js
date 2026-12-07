@@ -1,22 +1,21 @@
 (() => {
   'use strict';
 
-  const KEY_PROFILE = 'wteStudyHub.v1.profile';
-  const KEY_GOALS = 'wteStudyHub.v1.goals';
-  const KEY_SESSIONS = 'wteStudyHub.v1.sessions';
-  const KEY_GAME_RECORDS = 'wteStudyHub.v1.gameRecords';
-  const KEY_FRIENDS = 'wteStudyHub.v1.friends';
-  const KEY_DEMO_FLAG = 'wteStudyHub.v1.showDemo';
+  const KEY_PROFILE = 'wteStudyHub.v2.profile';
+  const KEY_GOALS = 'wteStudyHub.v2.goals';
+  const KEY_SESSIONS = 'wteStudyHub.v2.sessions';
+  const KEY_GAME_RECORDS = 'wteStudyHub.v2.gameRecords';
+  const KEY_FRIENDS = 'wteStudyHub.v2.friends';
   const MAX_BYTES = 32768;
 
-  const AVATAR_OPTIONS = ['🦊', '🐱', '🐶', '🐰', '🐼', '🦉', '🐻', '🐨', '🦦', '🐿️', '🎓', '☕'];
-  const GOAL_PALETTE = ['#1d1d1f', '#c95b3c', '#5b7c68', '#527396', '#b8863b', '#7d6386'];
+  const AVATAR_OPTIONS = ['🐱', '🦊', '🐶', '🐰', '🐼', '🦉', '🐻', '🐨', '🦦', '🐿️', '🎓', '☕'];
+  const GOAL_PALETTE = ['#e6c78b', '#64d2c8', '#e07a5f', '#72a8e8', '#c59be8', '#8ad68a'];
   const DAY_LABELS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
   const SLOT_LABELS = ['上午', '下午', '傍晚', '深夜'];
 
   const DEFAULT_PROFILE = {
-    avatar: '🦊',
-    nickname: '自习同学',
+    avatar: '🐱',
+    nickname: '小橘同学',
     role: '专注充电中',
     bio: '好好学习，认真吃饭，每天进步一点点。',
     dailyGoalMins: 120,
@@ -25,9 +24,9 @@
   };
 
   const DEFAULT_GOALS = [
-    { id: 'g-1', title: '专业课核心章节精读', targetMins: 120, completed: false, color: '#1d1d1f' },
-    { id: 'g-2', title: '英语阅读与词汇积累', targetMins: 60, completed: false, color: '#c95b3c' },
-    { id: 'g-3', title: '错题整理与笔记复盘', targetMins: 90, completed: false, color: '#527396' }
+    { id: 'g-1', title: '算法与数据结构刷题', targetMins: 90, completed: false, color: '#e6c78b' },
+    { id: 'g-2', title: '专业课核心章节精读', targetMins: 120, completed: false, color: '#64d2c8' },
+    { id: 'g-3', title: '英语阅读与词汇复盘', targetMins: 60, completed: false, color: '#e07a5f' }
   ];
 
   const DEFAULT_FRIENDS = [
@@ -35,55 +34,55 @@
       id: 'f-1',
       avatar: '🦊',
       name: '阿树',
-      level: '卷十四',
+      level: 'Lv.14',
       stateType: 'online',
-      activity: '挑灯温习高数 · 四十二刻',
-      pokeReply: '阿树传音于你：「待此卷读罢，同去膳房翻牌夜宵如何！」'
+      activity: '正在刷高数 · 42分钟',
+      pokeReply: '阿树拍了拍你：「这节看完咱们一起去刷美食点夜宵！」'
     },
     {
       id: 'f-2',
       avatar: '🐱',
       name: '林小满',
-      level: '卷九',
+      level: 'Lv.9',
       stateType: 'eating',
-      activity: '膳房翻牌中 · 螺蛳粉',
-      pokeReply: '林小满传音：「方才翻出炸蛋螺蛳粉，汤鲜味美，你也快试一签！」'
+      activity: '正在刷美食 · 刚赞了螺蛳粉',
+      pokeReply: '林小满：「刚刷到炸蛋螺蛳粉，口水兜不住了，快去看看！」'
     },
     {
       id: 'f-3',
       avatar: '🦉',
       name: '陆星河',
-      level: '卷十九',
+      level: 'Lv.19',
       stateType: 'online',
-      activity: '推演算法题集 · 六十五分',
-      pokeReply: '陆星河拱手一笑：「心定则神凝，今日功课指日可成！」'
+      activity: '算法题冲刺中 · 65分钟',
+      pokeReply: '陆星河比了个耶：「稳住节奏，今天的目标马上拿下了！」'
     },
     {
       id: 'f-4',
       avatar: '🐰',
       name: '陈知夏',
-      level: '卷十一',
+      level: 'Lv.11',
       stateType: 'gaming',
-      activity: '闲庭博戏 2048 · 千分',
-      pokeReply: '陈知夏：「温书倦了来博戏一局，神清气爽～」'
+      activity: '玩会儿 2048 · 1024分',
+      pokeReply: '陈知夏：「学累了合一把 2048，脑子瞬间清醒～」'
     },
     {
       id: 'f-5',
       avatar: '🐼',
       name: '周末末',
-      level: '卷七',
+      level: 'Lv.7',
       stateType: 'online',
-      activity: '诵记番邦词汇 · 二十八分',
-      pokeReply: '周末末：「再记完这三十言，便去寻一碗热汤面！」'
+      activity: '背核心词汇 · 28分钟',
+      pokeReply: '周末末：「背完最后 30 个单词就去整碗热汤！」'
     },
     {
       id: 'f-6',
       avatar: '🦦',
       name: '江晚舟',
-      level: '卷十二',
+      level: 'Lv.12',
       stateType: 'idle',
-      activity: '刚饮罢茶树菇排骨炖盅',
-      pokeReply: '江晚舟：「窗外瑞雪纷飞，饮一盅热汤最是熨帖，莫要太劳累。」'
+      activity: '刚喝完茶树菇排骨炖汤',
+      pokeReply: '江晚舟：「下雪天喝碗热汤太舒服啦，记得劳逸结合。」'
     }
   ];
 
@@ -105,7 +104,7 @@
         localStorage.setItem(key, str);
       }
     } catch {
-      // ignore quota errors
+      // ignore
     }
   }
 
@@ -121,102 +120,6 @@
     const n = parseInt(val, 10);
     if (Number.isNaN(n)) return fallback;
     return Math.max(min, Math.min(max, n));
-  }
-
-  function loadSanitizedProfile() {
-    const raw = safeLoadJSON(KEY_PROFILE, null);
-    if (!raw) return { ...DEFAULT_PROFILE };
-    const avatar = AVATAR_OPTIONS.includes(raw.avatar) ? raw.avatar : DEFAULT_PROFILE.avatar;
-    const allergens = Array.isArray(raw.allergens)
-      ? raw.allergens.map((x) => String(x).slice(0, 24)).slice(0, 12)
-      : [];
-    return {
-      avatar,
-      nickname: String(raw.nickname || DEFAULT_PROFILE.nickname).trim().slice(0, 18) || DEFAULT_PROFILE.nickname,
-      role: String(raw.role || DEFAULT_PROFILE.role).trim().slice(0, 16) || DEFAULT_PROFILE.role,
-      bio: String(raw.bio || DEFAULT_PROFILE.bio).trim().slice(0, 60) || DEFAULT_PROFILE.bio,
-      dailyGoalMins: clampInt(raw.dailyGoalMins, 15, 720, 120),
-      favFood: String(raw.favFood || '').trim().slice(0, 24),
-      allergens
-    };
-  }
-
-  function loadSanitizedGoals() {
-    const raw = safeLoadJSON(KEY_GOALS, null);
-    if (!Array.isArray(raw) || raw.length === 0) {
-      return DEFAULT_GOALS.map((g) => ({ ...g }));
-    }
-    const clean = [];
-    for (let i = 0; i < raw.length && clean.length < 20; i += 1) {
-      const item = raw[i];
-      if (!item || typeof item !== 'object') continue;
-      const title = String(item.title || '').trim().slice(0, 28);
-      if (!title) continue;
-      clean.push({
-        id: String(item.id || `g-${Date.now()}-${i}`).slice(0, 24),
-        title,
-        targetMins: clampInt(item.targetMins, 10, 1200, 60),
-        completed: Boolean(item.completed),
-        color: GOAL_PALETTE.includes(item.color) ? item.color : GOAL_PALETTE[clean.length % GOAL_PALETTE.length]
-      });
-    }
-    return clean.length > 0 ? clean : DEFAULT_GOALS.map((g) => ({ ...g }));
-  }
-
-  function loadSanitizedFriends() {
-    const raw = safeLoadJSON(KEY_FRIENDS, null);
-    if (!Array.isArray(raw) || raw.length === 0) {
-      return DEFAULT_FRIENDS.map((f) => ({ ...f }));
-    }
-    const validStates = ['online', 'eating', 'gaming', 'idle'];
-    const clean = [];
-    for (let i = 0; i < raw.length && clean.length < 18; i += 1) {
-      const f = raw[i];
-      if (!f || typeof f !== 'object') continue;
-      const name = String(f.name || '').trim().slice(0, 12);
-      if (!name) continue;
-      clean.push({
-        id: String(f.id || `f-${i}`).slice(0, 24),
-        avatar: AVATAR_OPTIONS.includes(f.avatar) ? f.avatar : AVATAR_OPTIONS[i % AVATAR_OPTIONS.length],
-        name,
-        level: String(f.level || 'Lv.5').slice(0, 8),
-        stateType: validStates.includes(f.stateType) ? f.stateType : 'online',
-        activity: String(f.activity || '专注自习中').slice(0, 22),
-        pokeReply: String(f.pokeReply || `${name}向你挥了挥手：「一起加油，学完吃顿好的！」`).slice(0, 64)
-      });
-    }
-    return clean.length > 0 ? clean : DEFAULT_FRIENDS.map((f) => ({ ...f }));
-  }
-
-  function loadSanitizedSessions() {
-    const raw = safeLoadJSON(KEY_SESSIONS, null);
-    if (!Array.isArray(raw)) return [];
-    const clean = [];
-    for (let i = 0; i < raw.length && clean.length < 400; i += 1) {
-      const s = raw[i];
-      if (!s || typeof s !== 'object') continue;
-      const mins = clampInt(s.mins, 1, 600, 0);
-      if (mins <= 0) continue;
-      clean.push({
-        ts: Number.isFinite(s.ts) ? s.ts : Date.now(),
-        dateKey: String(s.dateKey || formatDateKey(new Date())).slice(0, 12),
-        dayIdx: clampInt(s.dayIdx, 0, 6, getMondayDayIndex(new Date())),
-        slotIdx: clampInt(s.slotIdx, 0, 3, 1),
-        mins,
-        goalId: String(s.goalId || 'g-1').slice(0, 24),
-        goalTitle: String(s.goalTitle || '自主学习').slice(0, 28)
-      });
-    }
-    return clean;
-  }
-
-  function loadGameRecords() {
-    const raw = safeLoadJSON(KEY_GAME_RECORDS, {});
-    return {
-      memoryBestMoves: Number.isInteger(raw.memoryBestMoves) && raw.memoryBestMoves > 0 ? raw.memoryBestMoves : null,
-      best2048: clampInt(raw.best2048, 0, 999999, 0),
-      bestSnake: clampInt(raw.bestSnake, 0, 99999, 0)
-    };
   }
 
   function getMondayDayIndex(dateObj) {
@@ -251,47 +154,17 @@
     return keys;
   }
 
-  function buildDemoWeekSessions(goals) {
-    const weekKeys = getCurrentWeekDateKeys();
-    const g0 = goals[0] || DEFAULT_GOALS[0];
-    const g1 = goals[1] || g0;
-    const g2 = goals[2] || g0;
-    const blueprint = [
-      { day: 0, slot: 0, mins: 50, g: g0 },
-      { day: 0, slot: 2, mins: 65, g: g1 },
-      { day: 1, slot: 1, mins: 75, g: g0 },
-      { day: 1, slot: 2, mins: 45, g: g2 },
-      { day: 2, slot: 0, mins: 60, g: g1 },
-      { day: 2, slot: 1, mins: 85, g: g0 },
-      { day: 3, slot: 2, mins: 90, g: g2 },
-      { day: 4, slot: 0, mins: 45, g: g1 },
-      { day: 4, slot: 1, mins: 80, g: g0 },
-      { day: 4, slot: 3, mins: 30, g: g2 },
-      { day: 5, slot: 1, mins: 105, g: g0 },
-      { day: 6, slot: 0, mins: 55, g: g1 }
-    ];
-    return blueprint.map((b, idx) => ({
-      ts: Date.now() - (12 - idx) * 3600000,
-      dateKey: weekKeys[b.day],
-      dayIdx: b.day,
-      slotIdx: b.slot,
-      mins: b.mins,
-      goalId: b.g.id,
-      goalTitle: b.g.title,
-      isDemo: true
-    }));
-  }
-
   const hubState = {
-    activeModule: 'lobby', // 默认进入王者荣耀风主大厅 'lobby' | 'study' | 'eat' | 'games' | 'profile'
-    profile: loadSanitizedProfile(),
-    goals: loadSanitizedGoals(),
-    friends: loadSanitizedFriends(),
+    activeModule: 'lobby', // 'lobby' | 'study' | 'eat' | 'games' | 'profile'
+    backendOnline: false,
+    likedDishesCount: 0,
+    profile: safeLoadJSON(KEY_PROFILE, null) || { ...DEFAULT_PROFILE },
+    goals: safeLoadJSON(KEY_GOALS, null) || DEFAULT_GOALS.map((g) => ({ ...g })),
+    friends: safeLoadJSON(KEY_FRIENDS, null) || DEFAULT_FRIENDS.map((f) => ({ ...f })),
+    sessions: safeLoadJSON(KEY_SESSIONS, null) || [],
+    gameRecords: safeLoadJSON(KEY_GAME_RECORDS, null) || { memoryBestMoves: null, best2048: 0, bestSnake: 0 },
     deskMateId: '',
     activeGoalId: '',
-    sessions: loadSanitizedSessions(),
-    gameRecords: loadGameRecords(),
-    showDemoPreview: false,
 
     timerMode: 'countdown',
     countdownTotalSec: 25 * 60,
@@ -303,18 +176,13 @@
     tickIntervalId: null
   };
 
-  const savedDemoPref = localStorage.getItem(KEY_DEMO_FLAG);
-  if (hubState.sessions.length === 0) {
-    hubState.showDemoPreview = savedDemoPref === null ? true : savedDemoPref === 'true';
-  } else {
-    hubState.showDemoPreview = savedDemoPref === 'true';
-  }
   hubState.activeGoalId = hubState.goals[0] ? hubState.goals[0].id : '';
 
   const els = {
     brandHomeBtn: document.getElementById('brandHomeBtn'),
     backToLobbyBtn: document.getElementById('backToLobbyBtn'),
-    moduleTabs: Array.from(document.querySelectorAll('.module-link')),
+    backendStatusPill: document.getElementById('backendStatusPill'),
+    backendStatusText: document.getElementById('backendStatusText'),
     modulePanes: {
       lobby: document.getElementById('module-lobby'),
       study: document.getElementById('module-study'),
@@ -332,7 +200,7 @@
     navUserLevel: document.getElementById('navUserLevel'),
     navUserRoleSub: document.getElementById('navUserRoleSub'),
 
-    // 王者荣耀风主大厅元素
+    // 主页大厅元素
     friendsOnlineBadge: document.getElementById('friendsOnlineBadge'),
     toggleAddFriendBtn: document.getElementById('toggleAddFriendBtn'),
     addFriendForm: document.getElementById('addFriendForm'),
@@ -357,7 +225,7 @@
     exploreSceneBtn: document.getElementById('exploreSceneBtn'),
     exploreProfileBtn: document.getElementById('exploreProfileBtn'),
 
-    // 专注计时区
+    // 学一会与统计元素
     studyGreetingTitle: document.getElementById('studyGreetingTitle'),
     studyGreetingSub: document.getElementById('studyGreetingSub'),
     studyToEatBtn: document.getElementById('studyToEatBtn'),
@@ -377,7 +245,6 @@
     timerFinishSaveBtn: document.getElementById('timerFinishSaveBtn'),
     timerResetBtn: document.getElementById('timerResetBtn'),
 
-    // 缩略图与目标栏
     weeklyThumbCanvas: document.getElementById('weeklyThumbCanvas'),
     thumbSummaryLine: document.getElementById('thumbSummaryLine'),
     thumbTodayGoalRate: document.getElementById('thumbTodayGoalRate'),
@@ -388,11 +255,9 @@
     newGoalTargetInput: document.getElementById('newGoalTargetInput'),
     studyGoalsList: document.getElementById('studyGoalsList'),
 
-    // 统计与可视化图表区
     studyAnalyticsSection: document.getElementById('studyAnalyticsSection'),
     analyticsDataBadge: document.getElementById('analyticsDataBadge'),
     toggleManualLogBtn: document.getElementById('toggleManualLogBtn'),
-    toggleDemoDataBtn: document.getElementById('toggleDemoDataBtn'),
     manualLogForm: document.getElementById('manualLogForm'),
     manualLogGoalSelect: document.getElementById('manualLogGoalSelect'),
     manualLogDaySelect: document.getElementById('manualLogDaySelect'),
@@ -409,7 +274,7 @@
     timeHeatmapCanvas: document.getElementById('timeHeatmapCanvas'),
     heatmapInsightText: document.getElementById('heatmapInsightText'),
 
-    // 个人主页区
+    // 个人信息页
     profileCardAvatar: document.getElementById('profileCardAvatar'),
     profileCardName: document.getElementById('profileCardName'),
     profileCardRole: document.getElementById('profileCardRole'),
@@ -440,17 +305,63 @@
   }
 
   // =====================================================
-  // 主大厅与四大子舞台路由切换
+  // 连接真实 Python + SQLite 后端接口
+  // =====================================================
+  async function apiFetch(url, options = {}) {
+    const resp = await fetch(url, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options
+    });
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
+    return resp.json();
+  }
+
+  async function bootstrapFromBackend() {
+    try {
+      const data = await apiFetch('/api/bootstrap', { method: 'GET' });
+      if (data && data.backend) {
+        hubState.backendOnline = true;
+        hubState.profile = data.profile || hubState.profile;
+        hubState.goals = Array.isArray(data.goals) && data.goals.length > 0 ? data.goals : hubState.goals;
+        hubState.sessions = Array.isArray(data.sessions) ? data.sessions : hubState.sessions;
+        hubState.friends = Array.isArray(data.friends) && data.friends.length > 0 ? data.friends : hubState.friends;
+        hubState.gameRecords = data.gameRecords || hubState.gameRecords;
+        hubState.likedDishesCount = data.likedDishesCount || 0;
+        hubState.activeGoalId = hubState.goals[0] ? hubState.goals[0].id : '';
+
+        // 同步缓存一份到本地作镜像备份
+        safeSaveJSON(KEY_PROFILE, hubState.profile);
+        safeSaveJSON(KEY_GOALS, hubState.goals);
+        safeSaveJSON(KEY_SESSIONS, hubState.sessions);
+        safeSaveJSON(KEY_FRIENDS, hubState.friends);
+        safeSaveJSON(KEY_GAME_RECORDS, hubState.gameRecords);
+      }
+    } catch {
+      hubState.backendOnline = false;
+    }
+
+    if (els.backendStatusPill && els.backendStatusText) {
+      els.backendStatusPill.classList.toggle('offline', !hubState.backendOnline);
+      els.backendStatusText.textContent = hubState.backendOnline ? 'SQLite 实时数据' : '本地静态模式';
+    }
+
+    syncProfileToTopNavAndGreeting();
+    renderGoalsList();
+    renderTimerControlsAndDigits();
+    renderTimerRing();
+    renderAllStudyCharts();
+    renderLobbyState();
+    renderProfileCardAndForm();
+  }
+
+  // =====================================================
+  // 主页大厅与子视图切换
   // =====================================================
   function switchModule(modId, options = {}) {
     if (!els.modulePanes[modId]) return;
     hubState.activeModule = modId;
-
-    els.moduleTabs.forEach((btn) => {
-      const active = btn.dataset.module === modId;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-selected', String(active));
-    });
 
     Object.entries(els.modulePanes).forEach(([id, pane]) => {
       if (id === modId) {
@@ -484,6 +395,10 @@
           els.studyAnalyticsSection.scrollIntoView({ behavior: 'smooth' });
         }, 60);
       }
+    } else if (modId === 'eat') {
+      if (window.EatFeed && window.EatFeed.ensureLoaded) {
+        window.EatFeed.ensureLoaded();
+      }
     } else if (modId === 'profile') {
       renderProfileCardAndForm();
     }
@@ -499,7 +414,7 @@
   }
 
   // =====================================================
-  // 王者荣耀风主大厅：左侧好友栏、中央舞台与右侧探索缩略图
+  // 主页：左侧自习好友栏、中央问候与右侧微缩统计预览
   // =====================================================
   function getActiveDeskMate() {
     if (!hubState.deskMateId) return null;
@@ -510,7 +425,7 @@
     if (!els.lobbyFriendsList) return;
     const onlineCount = hubState.friends.filter((f) => f.stateType !== 'idle').length;
     if (els.friendsOnlineBadge) {
-      els.friendsOnlineBadge.textContent = `${onlineCount} 在席`;
+      els.friendsOnlineBadge.textContent = `${onlineCount} 在线`;
     }
 
     els.lobbyFriendsList.innerHTML = '';
@@ -545,7 +460,7 @@
 
       const actSpan = document.createElement('span');
       actSpan.className = 'friend-activity';
-      actSpan.textContent = isMate ? '正于案旁与你伴读中' : friend.activity;
+      actSpan.textContent = isMate ? '正在陪你一起学习' : friend.activity;
 
       txt.appendChild(nameRow);
       txt.appendChild(actSpan);
@@ -558,8 +473,7 @@
       const pokeBtn = document.createElement('button');
       pokeBtn.type = 'button';
       pokeBtn.className = 'friend-act-btn';
-      pokeBtn.textContent = '传音';
-      pokeBtn.title = `向 ${friend.name} 飞鸽传音`;
+      pokeBtn.textContent = '戳一戳';
       pokeBtn.addEventListener('click', () => {
         if (els.companionStatusFooter) {
           els.companionStatusFooter.textContent = friend.pokeReply;
@@ -570,15 +484,14 @@
       const mateBtn = document.createElement('button');
       mateBtn.type = 'button';
       mateBtn.className = 'friend-act-btn';
-      mateBtn.textContent = isMate ? '伴读中' : '伴读';
-      mateBtn.title = isMate ? '点击辞别伴读' : `邀约 ${friend.name} 红袖添香同案温书`;
+      mateBtn.textContent = isMate ? '陪学中' : '一起学';
       mateBtn.addEventListener('click', () => {
         if (hubState.deskMateId === friend.id) {
           hubState.deskMateId = '';
-          toast(`已辞别与 ${friend.name} 的同案伴读`);
+          toast(`已结束和 ${friend.name} 的陪学`);
         } else {
           hubState.deskMateId = friend.id;
-          toast(`已邀「${friend.name}」同案伴读！点中央「学一会」开卷吧`);
+          toast(`已邀请「${friend.name}」一起学！点中间「学一会」开始吧`);
         }
         renderLobbyState();
         syncProfileToTopNavAndGreeting();
@@ -586,21 +499,10 @@
 
       actions.appendChild(pokeBtn);
       actions.appendChild(mateBtn);
-
       card.appendChild(left);
       card.appendChild(actions);
       els.lobbyFriendsList.appendChild(card);
     });
-  }
-
-  function getShichenName(hour) {
-    const names = [
-      '子时夜阑', '丑时星微', '寅时平旦', '卯时日出',
-      '辰时食时', '巳时隅中', '午时日正', '未时日昳',
-      '申时哺时', '酉时日入', '戌时黄昏', '亥时人定'
-    ];
-    const idx = Math.floor(((hour + 1) % 24) / 2);
-    return names[idx] || '清嘉时分';
   }
 
   function renderLobbyCenterAndSparkline() {
@@ -610,38 +512,42 @@
     const m = computeWeeklyMetrics();
 
     const hour = new Date().getHours();
-    const shichen = getShichenName(hour);
-    if (els.lobbySeasonTag) {
-      els.lobbySeasonTag.textContent = `岁暮冬安 · ${shichen}`;
+    let periodTag = '夜色静好 · 状态在线';
+    let headline = `${p.nickname}，先学一会还是吃点东西？`;
+    if (hour >= 5 && hour < 11) {
+      periodTag = '清晨元气 · 专注好时光';
+      headline = `早安 ${p.nickname}，今天先学一会吧`;
+    } else if (hour >= 11 && hour < 14) {
+      periodTag = '午间饭点 · 补充能量';
+      headline = `饭点到啦 ${p.nickname}，去刷刷今天吃什么？`;
+    } else if (hour >= 14 && hour < 18) {
+      periodTag = '午后沉浸 · 稳步推进';
+      headline = `下午好 ${p.nickname}，学一会还是歇口气？`;
     }
 
-    let headline = `${p.nickname}，先温书一卷，抑或用膳解馋？`;
-    if (hour >= 5 && hour < 11) headline = `晨光清朗 · ${p.nickname}，宜开卷温书`;
-    else if (hour >= 11 && hour < 14) headline = `午时烟火起 · ${p.nickname}，先用膳还是再读片刻？`;
-    else if (hour >= 18 || hour < 5) headline = `夜色清嘉 · ${p.nickname}，宜围炉温书或小酌热汤`;
-
+    if (els.lobbySeasonTag) els.lobbySeasonTag.textContent = periodTag;
     if (els.lobbyHeroTitle) els.lobbyHeroTitle.textContent = headline;
     if (els.lobbyHeroSubtitle) {
-      els.lobbyHeroSubtitle.textContent = `案头功课：「${activeGoal.title}」 · 本周已修习 ${formatDurationHuman(m.weekTotalMins)}`;
+      els.lobbyHeroSubtitle.textContent = `当前目标：「${activeGoal.title}」 · 本周已累计学习 ${formatDurationHuman(m.weekTotalMins)}`;
     }
 
     if (els.heroStudyBtnSub) {
       els.heroStudyBtnSub.textContent = hubState.isRunning
-        ? `修习计时中 · ${els.navLiveTimerText.textContent}`
-        : `功课：${activeGoal.title}`;
+        ? `正在专注中 · ${els.navLiveTimerText.textContent}`
+        : `目标：${activeGoal.title}`;
     }
 
     if (els.activeDeskMatePill) {
       if (mate) {
         els.activeDeskMatePill.classList.remove('hidden');
-        els.activeDeskMateText.textContent = `${mate.avatar} ${mate.name} 正于案旁与你伴读`;
+        els.activeDeskMateText.textContent = `${mate.avatar} ${mate.name} 正在陪你一起学习`;
       } else {
         els.activeDeskMatePill.classList.add('hidden');
       }
     }
 
     if (els.lobbyChartMiniStat) {
-      els.lobbyChartMiniStat.textContent = `本周 ${formatDurationHuman(m.weekTotalMins)} · 今日功课 ${m.todayPct}%`;
+      els.lobbyChartMiniStat.textContent = `本周 ${formatDurationHuman(m.weekTotalMins)} · 今日完成 ${m.todayPct}%`;
     }
 
     drawLobbyMiniSparkline(m);
@@ -672,8 +578,8 @@
         val === 0
           ? 'rgba(255, 255, 255, 0.14)'
           : i === m.todayIdx
-            ? '#f5c77e'
-            : '#68b5f8';
+            ? '#e6c78b'
+            : '#64d2c8';
       drawRoundedRect(ctx, cx - barW / 2, by, barW, bh, 3);
       ctx.fill();
     }
@@ -685,7 +591,7 @@
   }
 
   // =====================================================
-  // 轻柔提示音（纯 Web Audio 合成）
+  // 计时器与实时入库
   // =====================================================
   function playGentleChime() {
     try {
@@ -712,14 +618,11 @@
     }
   }
 
-  // =====================================================
-  // 计时器核心（倒计时 & 正向计时）
-  // =====================================================
   function getActiveGoal() {
     return (
       hubState.goals.find((g) => g.id === hubState.activeGoalId) ||
       hubState.goals[0] ||
-      { id: 'g-free', title: '自由专注', targetMins: 60, color: '#1d1d1f' }
+      { id: 'g-free', title: '自由专注', targetMins: 60, color: '#e6c78b' }
     );
   }
 
@@ -730,9 +633,7 @@
     const secs = s % 60;
     const mm = String(mins).padStart(2, '0');
     const ss = String(secs).padStart(2, '0');
-    if (hrs > 0) {
-      return `${String(hrs).padStart(2, '0')}:${mm}:${ss}`;
-    }
+    if (hrs > 0) return `${String(hrs).padStart(2, '0')}:${mm}:${ss}`;
     return `${mm}:${ss}`;
   }
 
@@ -749,11 +650,8 @@
     pauseTimer();
     hubState.timerMode = nextMode;
     hubState.sessionAccumulatedSec = 0;
-    if (nextMode === 'countdown') {
-      hubState.remainingSec = hubState.countdownTotalSec;
-    } else {
-      hubState.stopwatchSec = 0;
-    }
+    if (nextMode === 'countdown') hubState.remainingSec = hubState.countdownTotalSec;
+    else hubState.stopwatchSec = 0;
     renderTimerControlsAndDigits();
     renderTimerRing();
   }
@@ -802,11 +700,8 @@
   function resetTimer() {
     pauseTimer();
     hubState.sessionAccumulatedSec = 0;
-    if (hubState.timerMode === 'countdown') {
-      hubState.remainingSec = hubState.countdownTotalSec;
-    } else {
-      hubState.stopwatchSec = 0;
-    }
+    if (hubState.timerMode === 'countdown') hubState.remainingSec = hubState.countdownTotalSec;
+    else hubState.stopwatchSec = 0;
     renderTimerControlsAndDigits();
     renderTimerRing();
   }
@@ -829,7 +724,7 @@
         hubState.remainingSec = hubState.countdownTotalSec;
         recordStudySession(earnedMins);
         playGentleChime();
-        toast(`专注完成！已记入 ${earnedMins} 分钟，回大厅或去吃点东西吧`);
+        toast(`专注完成！已写入数据库 ${earnedMins} 分钟`);
       }
     } else {
       hubState.stopwatchSec += deltaSec;
@@ -839,7 +734,7 @@
     if (hubState.activeModule === 'study') {
       renderTimerRing();
     } else if (hubState.activeModule === 'lobby' && els.heroStudyBtnSub) {
-      els.heroStudyBtnSub.textContent = `专注进行中 · ${els.navLiveTimerText.textContent}`;
+      els.heroStudyBtnSub.textContent = `正在专注中 · ${els.navLiveTimerText.textContent}`;
     }
   }
 
@@ -850,24 +745,21 @@
         ? hubState.sessionAccumulatedSec
         : hubState.stopwatchSec;
     if (rawSec < 10) {
-      toast('专注满 10 秒即可结算计入学习记录');
+      toast('专注满 10 秒即可结算保存到数据库');
       return;
     }
     const earnedMins = Math.max(1, Math.round(rawSec / 60));
     recordStudySession(earnedMins);
     hubState.sessionAccumulatedSec = 0;
-    if (hubState.timerMode === 'countdown') {
-      hubState.remainingSec = hubState.countdownTotalSec;
-    } else {
-      hubState.stopwatchSec = 0;
-    }
+    if (hubState.timerMode === 'countdown') hubState.remainingSec = hubState.countdownTotalSec;
+    else hubState.stopwatchSec = 0;
     playGentleChime();
     renderTimerControlsAndDigits();
     renderTimerRing();
-    toast(`已结算记入 ${earnedMins} 分钟专注时长！`);
+    toast(`已保存 ${earnedMins} 分钟专注记录！`);
   }
 
-  function recordStudySession(mins, customOpts = null) {
+  async function recordStudySession(mins, customOpts = null) {
     const now = new Date();
     const activeGoal = getActiveGoal();
     const weekKeys = getCurrentWeekDateKeys();
@@ -877,19 +769,23 @@
     const goalObj =
       (customOpts && hubState.goals.find((g) => g.id === customOpts.goalId)) || activeGoal;
 
-    hubState.sessions.push({
-      ts: Date.now(),
+    const payload = {
       dateKey,
       dayIdx,
       slotIdx,
       mins: clampInt(mins, 1, 600, 25),
       goalId: goalObj.id,
       goalTitle: goalObj.title
-    });
+    };
 
-    if (hubState.showDemoPreview) {
-      hubState.showDemoPreview = false;
-      localStorage.setItem(KEY_DEMO_FLAG, 'false');
+    try {
+      const saved = await apiFetch('/api/sessions', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      hubState.sessions.push(saved);
+    } catch {
+      hubState.sessions.push({ ts: Date.now(), ...payload });
     }
 
     safeSaveJSON(KEY_SESSIONS, hubState.sessions);
@@ -929,7 +825,7 @@
     els.timerFinishSaveBtn.classList.toggle('hidden', activeSec < 10);
     els.timerTargetHint.textContent = isCountdown
       ? `本轮设定 ${Math.round(hubState.countdownTotalSec / 60)} 分钟`
-      : '自由正向计时，结束后点击结算记入统计';
+      : '自由正向计时，结束后点击保存记入统计';
   }
 
   function setupHiDPICanvas(canvas, cssWidth, cssHeight) {
@@ -941,20 +837,21 @@
     return ctx;
   }
 
+  // 深色青墨面板上的流光泥金计时圆环
   function renderTimerRing() {
     const canvas = els.timerRingCanvas;
     if (!canvas) return;
-    const size = 248;
+    const size = 256;
     const ctx = setupHiDPICanvas(canvas, size, size);
     const cx = size / 2;
     const cy = size / 2;
-    const r = 108;
+    const r = 112;
 
     ctx.clearRect(0, 0, size, size);
 
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = '#ebebea';
+    ctx.strokeStyle = 'rgba(212, 176, 114, 0.16)';
     ctx.lineWidth = 7;
     ctx.stroke();
 
@@ -971,11 +868,11 @@
 
     if (progress > 0.002 || hubState.isRunning) {
       const startAngle = -Math.PI / 2;
-      const endAngle = startAngle + Math.max(0.02, progress) * Math.PI * 2;
+      const endAngle = startAngle + Math.max(0.025, progress) * Math.PI * 2;
       const activeGoal = getActiveGoal();
       ctx.beginPath();
       ctx.arc(cx, cy, r, startAngle, endAngle);
-      ctx.strokeStyle = activeGoal.color || '#1d1d1f';
+      ctx.strokeStyle = activeGoal.color || '#e6c78b';
       ctx.lineWidth = 7;
       ctx.lineCap = 'round';
       ctx.stroke();
@@ -983,20 +880,12 @@
   }
 
   // =====================================================
-  // 自定义学习目标渲染与交互
+  // 学习目标列表渲染与后端持久化
   // =====================================================
-  function getActiveDataset() {
-    if (hubState.showDemoPreview) {
-      return buildDemoWeekSessions(hubState.goals);
-    }
-    return hubState.sessions;
-  }
-
   function renderGoalsList() {
-    const dataset = getActiveDataset();
     const weekKeys = new Set(getCurrentWeekDateKeys());
     const minsByGoal = {};
-    dataset.forEach((s) => {
+    hubState.sessions.forEach((s) => {
       if (weekKeys.has(s.dateKey)) {
         minsByGoal[s.goalId] = (minsByGoal[s.goalId] || 0) + s.mins;
       }
@@ -1005,7 +894,10 @@
     els.studyGoalsList.innerHTML = '';
     els.manualLogGoalSelect.innerHTML = '';
 
-    hubState.goals.forEach((goal) => {
+    hubState.goals.forEach((goal, idx) => {
+      const gColor = goal.color && goal.color !== '#1d1d1f' ? goal.color : GOAL_PALETTE[idx % GOAL_PALETTE.length];
+      goal.color = gColor;
+
       const opt = document.createElement('option');
       opt.value = goal.id;
       opt.textContent = goal.title;
@@ -1021,12 +913,19 @@
       const checkBtn = document.createElement('button');
       checkBtn.type = 'button';
       checkBtn.className = 'goal-check-btn';
-      checkBtn.title = goal.completed ? '标记为未完成' : '标记目标已完成';
       checkBtn.textContent = goal.completed ? '✓' : '';
-      checkBtn.addEventListener('click', () => {
+      checkBtn.addEventListener('click', async () => {
         goal.completed = !goal.completed;
         safeSaveJSON(KEY_GOALS, hubState.goals);
         renderGoalsList();
+        try {
+          await apiFetch('/api/goals', {
+            method: 'PATCH',
+            body: JSON.stringify({ id: goal.id, completed: goal.completed })
+          });
+        } catch {
+          // offline fallback ok
+        }
       });
 
       const dotSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1037,14 +936,13 @@
       circle.setAttribute('cx', '4');
       circle.setAttribute('cy', '4');
       circle.setAttribute('r', '4');
-      circle.setAttribute('fill', goal.color || '#1d1d1f');
+      circle.setAttribute('fill', gColor);
       dotSvg.appendChild(circle);
 
       const titleBtn = document.createElement('button');
       titleBtn.type = 'button';
       titleBtn.className = 'goal-title-btn';
       titleBtn.textContent = goal.title;
-      titleBtn.title = '点击设为当前计时目标';
       titleBtn.addEventListener('click', () => {
         hubState.activeGoalId = goal.id;
         renderGoalsList();
@@ -1065,11 +963,10 @@
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'goal-del-btn';
-      delBtn.title = '删除此目标';
       delBtn.textContent = '×';
-      delBtn.addEventListener('click', () => {
+      delBtn.addEventListener('click', async () => {
         if (hubState.goals.length <= 1) {
-          toast('至少保留一个学习目标哦');
+          toast('至少保留一个学习目标');
           return;
         }
         hubState.goals = hubState.goals.filter((g) => g.id !== goal.id);
@@ -1080,7 +977,11 @@
         renderGoalsList();
         renderTimerControlsAndDigits();
         renderAllStudyCharts();
-        renderLobbyCenterAndSparkline();
+        try {
+          await apiFetch(`/api/goals?id=${encodeURIComponent(goal.id)}`, { method: 'DELETE' });
+        } catch {
+          // ignore
+        }
       });
 
       row.appendChild(left);
@@ -1091,10 +992,10 @@
   }
 
   // =====================================================
-  // 本周学习时长分布缩略图 + 统计图 + 多维可视化图表绘制
+  // 深色青墨流光主题下的四重可视化统计图表
   // =====================================================
   function computeWeeklyMetrics() {
-    const dataset = getActiveDataset();
+    const dataset = hubState.sessions;
     const weekKeys = getCurrentWeekDateKeys();
     const weekKeyIndex = new Map(weekKeys.map((k, idx) => [k, idx]));
     const todayIdx = getMondayDayIndex(new Date());
@@ -1109,9 +1010,8 @@
     let weekSessionsCount = 0;
 
     dataset.forEach((s) => {
-      let dIdx = weekKeyIndex.has(s.dateKey) ? weekKeyIndex.get(s.dateKey) : -1;
-      if (dIdx < 0 && s.isDemo) dIdx = s.dayIdx;
-      if (dIdx < 0) return;
+      const dIdx = weekKeyIndex.has(s.dateKey) ? weekKeyIndex.get(s.dateKey) : s.dayIdx;
+      if (dIdx === undefined || dIdx < 0 || dIdx > 6) return;
 
       weekSessionsCount += 1;
       dailyMins[dIdx] += s.mins;
@@ -1124,10 +1024,8 @@
     });
 
     const weekTotalMins = dailyMins.reduce((a, b) => a + b, 0);
-    const activeDaysCount = Math.max(1, todayIdx + 1);
-    const dailyAvgMins = Math.round(
-      weekTotalMins / (hubState.showDemoPreview ? 7 : activeDaysCount)
-    );
+    const activeDays = Math.max(1, dailyMins.filter((v) => v > 0).length || (todayIdx + 1));
+    const dailyAvgMins = Math.round(weekTotalMins / activeDays);
     const todayMins = dailyMins[todayIdx];
     const dailyTarget = hubState.profile.dailyGoalMins || 120;
     const todayPct = Math.round((todayMins / dailyTarget) * 100);
@@ -1138,13 +1036,9 @@
     for (let offset = 0; offset < 365; offset += 1) {
       const checkDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
       const key = formatDateKey(checkDate);
-      if (dateSet.has(key)) {
-        streak += 1;
-      } else if (offset === 0) {
-        continue;
-      } else {
-        break;
-      }
+      if (dateSet.has(key)) streak += 1;
+      else if (offset === 0) continue;
+      else break;
     }
 
     return {
@@ -1169,18 +1063,13 @@
       els.hudTodayMinutesText.textContent = `今日 ${m.todayMins}m`;
     }
 
-    els.analyticsDataBadge.textContent = hubState.showDemoPreview
-      ? '当前展示示例预览图（开始首次专注或手动补录后，自动切换为你的真实数据）'
-      : `实时统计本周真实专注记录（每日目标 ${m.dailyTarget} 分钟）`;
-    els.toggleDemoDataBtn.textContent = hubState.showDemoPreview
-      ? '清空示例从零记起'
-      : '预览示例图表';
+    els.analyticsDataBadge.textContent = hubState.backendOnline
+      ? `数据源：后端 SQLite 数据库实时聚合（每日目标 ${m.dailyTarget} 分钟）`
+      : `实时统计本周专注记录（每日目标 ${m.dailyTarget} 分钟）`;
 
     els.thumbSummaryLine.textContent = `今日 ${m.todayMins} 分钟 · 本周累计 ${formatDurationHuman(m.weekTotalMins)}`;
     els.thumbTodayGoalRate.textContent = `今日目标达成 ${m.todayPct}%`;
-    els.thumbStreakText.textContent = hubState.showDemoPreview
-      ? '示例周分布预览'
-      : `连续专注 ${m.streak} 天`;
+    els.thumbStreakText.textContent = `连续专注 ${m.streak} 天`;
 
     els.kpiWeekTotal.textContent = formatDurationHuman(m.weekTotalMins);
     els.kpiDailyAvg.textContent = `${m.dailyAvgMins} 分钟`;
@@ -1221,7 +1110,7 @@
     const targetY = bottomY - (m.dailyTarget / maxVal) * chartH;
     ctx.save();
     ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = '#c8c8c4';
+    ctx.strokeStyle = 'rgba(224, 122, 95, 0.55)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(padX, targetY);
@@ -1243,17 +1132,17 @@
 
       ctx.fillStyle =
         val === 0
-          ? '#e2e2df'
+          ? 'rgba(255, 255, 255, 0.12)'
           : i === m.todayIdx
-            ? '#c95b3c'
+            ? '#e6c78b'
             : val >= m.dailyTarget
-              ? '#1d1d1f'
-              : '#7d8894';
+              ? '#64d2c8'
+              : 'rgba(130, 186, 200, 0.68)';
 
       drawRoundedRect(ctx, cx - barW / 2, by, barW, bh, 3.5);
       ctx.fill();
 
-      ctx.fillStyle = i === m.todayIdx ? '#1d1d1f' : '#8e8e93';
+      ctx.fillStyle = i === m.todayIdx ? '#f8e4bc' : 'rgba(220, 214, 200, 0.65)';
       ctx.fillText(DAY_LABELS[i].replace('周', ''), cx, h - 7);
     }
   }
@@ -1266,7 +1155,7 @@
     const ctx = setupHiDPICanvas(canvas, w, h);
     ctx.clearRect(0, 0, w, h);
 
-    const padL = 38;
+    const padL = 40;
     const padR = 16;
     const padT = 24;
     const padB = 30;
@@ -1277,27 +1166,26 @@
     ctx.font = '11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    const ticks = 3;
-    for (let t = 0; t <= ticks; t += 1) {
-      const ratio = t / ticks;
+    for (let t = 0; t <= 3; t += 1) {
+      const ratio = t / 3;
       const y = padT + plotH - ratio * plotH;
       const labelVal = Math.round(maxVal * ratio);
-      ctx.strokeStyle = '#f0f0ed';
+      ctx.strokeStyle = 'rgba(212, 176, 114, 0.12)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(padL, y);
       ctx.lineTo(w - padR, y);
       ctx.stroke();
 
-      ctx.fillStyle = '#8e8e93';
+      ctx.fillStyle = 'rgba(222, 214, 198, 0.65)';
       ctx.fillText(`${labelVal}m`, padL - 6, y);
     }
 
     const targetY = padT + plotH - (m.dailyTarget / maxVal) * plotH;
     ctx.save();
     ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = '#c95b3c';
-    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = '#e07a5f';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(padL, targetY);
     ctx.lineTo(w - padR, targetY);
@@ -1318,25 +1206,23 @@
 
       ctx.fillStyle =
         val === 0
-          ? '#ebebea'
+          ? 'rgba(255, 255, 255, 0.1)'
           : i === m.todayIdx
-            ? '#c95b3c'
+            ? '#e6c78b'
             : val >= m.dailyTarget
-              ? '#1d1d1f'
-              : '#8a9bae';
+              ? '#64d2c8'
+              : '#4a8e99';
       drawRoundedRect(ctx, cx - barW / 2, by, barW, bh, 5);
       ctx.fill();
 
       if (val > 0) {
-        ctx.fillStyle = '#48484a';
+        ctx.fillStyle = '#f8ebd0';
         ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
         ctx.fillText(`${val}`, cx, by - 9);
       }
 
-      ctx.fillStyle = i === m.todayIdx ? '#1d1d1f' : '#8e8e93';
-      ctx.font = i === m.todayIdx
-        ? '600 11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
-        : '11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillStyle = i === m.todayIdx ? '#f8e4bc' : 'rgba(222, 214, 198, 0.72)';
+      ctx.font = '11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       ctx.fillText(DAY_LABELS[i], cx, h - 11);
     }
 
@@ -1346,17 +1232,17 @@
         if (idx === 0) ctx.moveTo(pt.x, pt.y);
         else ctx.lineTo(pt.x, pt.y);
       });
-      ctx.strokeStyle = 'rgba(29, 29, 31, 0.38)';
+      ctx.strokeStyle = 'rgba(246, 224, 178, 0.55)';
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
       points.forEach((pt) => {
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, 2.8, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = '#0d1d25';
         ctx.fill();
-        ctx.strokeStyle = '#1d1d1f';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = '#f6dfb2';
+        ctx.lineWidth = 1.5;
         ctx.stroke();
       });
     }
@@ -1379,20 +1265,15 @@
     if (m.goalBreakdown.length === 0 || m.weekTotalMins === 0) {
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.strokeStyle = '#ebebea';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
       ctx.lineWidth = lineW;
       ctx.stroke();
 
-      ctx.fillStyle = '#8e8e93';
+      ctx.fillStyle = 'rgba(222, 214, 198, 0.7)';
       ctx.font = '12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('暂无记录', cx, cy);
-
-      const emptyNote = document.createElement('p');
-      emptyNote.className = 'quiet-note';
-      emptyNote.textContent = '完成一次专注后，这里会展示各科目的时间投入比例。';
-      els.goalDonutLegend.appendChild(emptyNote);
       return;
     }
 
@@ -1403,7 +1284,7 @@
       const slice = (item.mins / m.weekTotalMins) * Math.PI * 2;
 
       ctx.beginPath();
-      ctx.arc(cx, cy, r, angle, angle + slice - 0.025);
+      ctx.arc(cx, cy, r, angle, angle + Math.max(0.03, slice - 0.03));
       ctx.strokeStyle = color;
       ctx.lineWidth = lineW;
       ctx.stroke();
@@ -1437,12 +1318,12 @@
       els.goalDonutLegend.appendChild(row);
     });
 
-    ctx.fillStyle = '#1d1d1f';
+    ctx.fillStyle = '#fbf2de';
     ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(formatDurationHuman(m.weekTotalMins), cx, cy - 6);
-    ctx.fillStyle = '#8e8e93';
+    ctx.fillStyle = 'rgba(222, 214, 198, 0.68)';
     ctx.font = '10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.fillText('本周合计', cx, cy + 12);
   }
@@ -1486,14 +1367,12 @@
 
     if (bestVal > 0) {
       els.heatmapInsightText.textContent = `本周黄金专注峰值出现在：${DAY_LABELS[bestDay]}${SLOT_LABELS[bestSlot]}（单时段投入 ${bestVal} 分钟）`;
-    } else {
-      els.heatmapInsightText.textContent = '完成专注后，这里会自动识别你一周里精力最集中的黄金时段。';
     }
 
     ctx.font = '11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     for (let r = 0; r < rows; r += 1) {
       const y = padT + r * (cellH + gap);
-      ctx.fillStyle = '#8e8e93';
+      ctx.fillStyle = 'rgba(222, 214, 198, 0.72)';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillText(SLOT_LABELS[r], padL - 10, y + cellH / 2);
@@ -1502,20 +1381,20 @@
         const x = padL + c * (cellW + gap);
         const val = m.matrix[r][c];
         if (val <= 0) {
-          ctx.fillStyle = '#f3f3f1';
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
         } else {
           const intensity = Math.min(1, val / maxCell);
-          if (intensity < 0.34) ctx.fillStyle = '#dce5ef';
-          else if (intensity < 0.68) ctx.fillStyle = '#8aa6c4';
-          else ctx.fillStyle = '#2d4a6a';
+          if (intensity < 0.36) ctx.fillStyle = 'rgba(64, 146, 156, 0.45)';
+          else if (intensity < 0.72) ctx.fillStyle = 'rgba(100, 210, 200, 0.78)';
+          else ctx.fillStyle = '#e6c78b';
         }
         drawRoundedRect(ctx, x, y, cellW, cellH, 6);
         ctx.fill();
 
         if (val > 0 && cellW > 46) {
-          ctx.fillStyle = val / maxCell >= 0.68 ? '#ffffff' : '#1d1d1f';
+          ctx.fillStyle = val / maxCell >= 0.72 ? '#1a1205' : '#fbf6eb';
           ctx.textAlign = 'center';
-          ctx.font = '500 10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+          ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
           ctx.fillText(`${val}m`, x + cellW / 2, y + cellH / 2);
         }
       }
@@ -1525,7 +1404,7 @@
     ctx.font = '11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     for (let c = 0; c < cols; c += 1) {
       const cx = padL + c * (cellW + gap) + cellW / 2;
-      ctx.fillStyle = c === m.todayIdx ? '#1d1d1f' : '#8e8e93';
+      ctx.fillStyle = c === m.todayIdx ? '#f8e4bc' : 'rgba(222, 214, 198, 0.7)';
       ctx.fillText(DAY_LABELS[c], cx, h - 9);
     }
   }
@@ -1542,7 +1421,7 @@
   }
 
   // =====================================================
-  // MODULE 4: 个人用户主页渲染、等级铭牌联动与导入导出
+  // 个人信息与数据库同步
   // =====================================================
   function syncProfileToTopNavAndGreeting() {
     const p = hubState.profile;
@@ -1552,7 +1431,7 @@
 
     els.navUserAvatar.textContent = p.avatar;
     els.navUserName.textContent = p.nickname;
-    if (els.navUserLevel) els.navUserLevel.textContent = `卷${level}`;
+    if (els.navUserLevel) els.navUserLevel.textContent = `Lv.${level}`;
     if (els.navUserRoleSub) els.navUserRoleSub.textContent = p.role;
 
     const hour = new Date().getHours();
@@ -1563,7 +1442,7 @@
 
     els.studyGreetingTitle.textContent = `${timeGreet}，${p.nickname}`;
     els.studyGreetingSub.textContent = mate
-      ? `正在与「${mate.avatar} ${mate.name}」同桌陪学 · ${p.bio}`
+      ? `正在与「${mate.avatar} ${mate.name}」一起专注 · ${p.bio}`
       : `${p.role} · ${p.bio}`;
 
     if (window.EatModule && window.EatModule.syncProfileAllergens) {
@@ -1574,29 +1453,21 @@
   function renderProfileCardAndForm() {
     const p = hubState.profile;
     const realTotalMins = hubState.sessions.reduce((sum, s) => sum + s.mins, 0);
-    const dishCount =
-      window.EatModule && window.EatModule.getHistoryCount
-        ? window.EatModule.getHistoryCount()
-        : 0;
 
     els.profileCardAvatar.textContent = p.avatar;
     els.profileCardName.textContent = p.nickname;
     els.profileCardRole.textContent = p.role;
-    els.profileCardBio.textContent = p.favFood
-      ? `${p.bio}（偏爱：${p.favFood}）`
-      : p.bio;
+    els.profileCardBio.textContent = p.favFood ? `${p.bio}（偏爱：${p.favFood}）` : p.bio;
 
     els.profTotalStudyText.textContent = formatDurationHuman(realTotalMins);
     els.profSessionsCountText.textContent = `${hubState.sessions.length} 次`;
     els.profDailyGoalText.textContent = `${p.dailyGoalMins} 分钟`;
-    els.profDishCountText.textContent = `${dishCount} 道`;
+    els.profDishCountText.textContent = `${hubState.likedDishesCount || 0} 道`;
 
     const gr = hubState.gameRecords;
-    els.profBestMemory.textContent = gr.memoryBestMoves
-      ? `翻牌最佳：${gr.memoryBestMoves} 步`
-      : '翻牌最佳：—';
-    els.profBest2048.textContent = `2048 最高：${gr.best2048}`;
-    els.profBestSnake.textContent = `贪吃蛇最高：${gr.bestSnake}`;
+    els.profBestMemory.textContent = gr.memoryBestMoves ? `翻牌最佳：${gr.memoryBestMoves} 步` : '翻牌最佳：—';
+    els.profBest2048.textContent = `2048 最高：${gr.best2048 || 0}`;
+    els.profBestSnake.textContent = `贪吃蛇最高：${gr.bestSnake || 0}`;
 
     els.profInputNickname.value = p.nickname;
     els.profInputRole.value = p.role;
@@ -1668,12 +1539,12 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `study-eat-profile-${formatDateKey(new Date())}.json`;
+    a.download = `study-eat-backup-${formatDateKey(new Date())}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toast('个人资料与学习记录已导出');
+    toast('个人数据备份已导出');
   }
 
   function importUserDataJSON(file) {
@@ -1682,67 +1553,54 @@
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const parsed = JSON.parse(String(reader.result || '{}'));
-        if (parsed.profile) safeSaveJSON(KEY_PROFILE, parsed.profile);
-        if (Array.isArray(parsed.goals)) safeSaveJSON(KEY_GOALS, parsed.goals);
-        if (Array.isArray(parsed.friends)) safeSaveJSON(KEY_FRIENDS, parsed.friends);
-        if (Array.isArray(parsed.sessions)) safeSaveJSON(KEY_SESSIONS, parsed.sessions);
-        if (parsed.gameRecords) safeSaveJSON(KEY_GAME_RECORDS, parsed.gameRecords);
-
-        hubState.profile = loadSanitizedProfile();
-        hubState.goals = loadSanitizedGoals();
-        hubState.friends = loadSanitizedFriends();
-        hubState.sessions = loadSanitizedSessions();
-        hubState.gameRecords = loadGameRecords();
-        if (hubState.sessions.length > 0) {
-          hubState.showDemoPreview = false;
-          localStorage.setItem(KEY_DEMO_FLAG, 'false');
+        if (parsed.profile) {
+          hubState.profile = parsed.profile;
+          safeSaveJSON(KEY_PROFILE, hubState.profile);
+          try {
+            await apiFetch('/api/profile', { method: 'PUT', body: JSON.stringify(hubState.profile) });
+          } catch {
+            // ignore
+          }
         }
-
         syncProfileToTopNavAndGreeting();
-        renderGoalsList();
-        renderAllStudyCharts();
-        renderLobbyState();
         renderProfileCardAndForm();
-        toast('个人资料与学习数据已成功恢复！');
+        toast('个人数据已恢复！');
       } catch {
-        toast('无法解析该备份文件，请确认它是有效的 JSON');
+        toast('无法解析该备份文件');
       }
     };
     reader.readAsText(file);
   }
 
-  function updateGameRecord(key, value) {
+  async function updateGameRecord(key, value) {
     const gr = hubState.gameRecords;
-    let updated = false;
-    if (key === 'memoryBestMoves') {
-      if (!gr.memoryBestMoves || value < gr.memoryBestMoves) {
-        gr.memoryBestMoves = value;
-        updated = true;
-      }
-    } else if (key === 'best2048' && value > gr.best2048) {
+    if (key === 'memoryBestMoves' && (!gr.memoryBestMoves || value < gr.memoryBestMoves)) {
+      gr.memoryBestMoves = value;
+    } else if (key === 'best2048' && value > (gr.best2048 || 0)) {
       gr.best2048 = value;
-      updated = true;
-    } else if (key === 'bestSnake' && value > gr.bestSnake) {
+    } else if (key === 'bestSnake' && value > (gr.bestSnake || 0)) {
       gr.bestSnake = value;
-      updated = true;
     }
-    if (updated) {
-      safeSaveJSON(KEY_GAME_RECORDS, gr);
+    safeSaveJSON(KEY_GAME_RECORDS, gr);
+    try {
+      const updated = await apiFetch('/api/games/record', {
+        method: 'POST',
+        body: JSON.stringify({ key, value })
+      });
+      hubState.gameRecords = updated;
+    } catch {
+      // ignore offline
     }
-    return gr;
+    return hubState.gameRecords;
   }
 
   // =====================================================
-  // 事件绑定与初始化
+  // 事件绑定
   // =====================================================
   function bindHubEvents() {
-    els.moduleTabs.forEach((tab) => {
-      tab.addEventListener('click', () => switchModule(tab.dataset.module));
-    });
-
     els.brandHomeBtn.addEventListener('click', () => switchModule('lobby'));
     if (els.backToLobbyBtn) {
       els.backToLobbyBtn.addEventListener('click', () => switchModule('lobby'));
@@ -1755,20 +1613,18 @@
       });
     }
 
-    // 大厅中央两大核心主战大按钮
     if (els.heroCoreStudyBtn) {
       els.heroCoreStudyBtn.addEventListener('click', () => switchModule('study'));
     }
     if (els.heroCoreEatBtn) {
       els.heroCoreEatBtn.addEventListener('click', () => {
         if (window.EatModule && window.EatModule.openSubPage) {
-          window.EatModule.openSubPage('oracle');
+          window.EatModule.openSubPage('feed');
         }
         switchModule('eat');
       });
     }
 
-    // 大厅右侧万象功能探索矩阵入口
     if (els.exploreAnalyticsBtn) {
       els.exploreAnalyticsBtn.addEventListener('click', () => {
         switchModule('study', { scrollToCharts: true });
@@ -1797,39 +1653,47 @@
       els.exploreProfileBtn.addEventListener('click', () => switchModule('profile'));
     }
 
-    // 大厅左侧添加好友与同桌互动
     if (els.toggleAddFriendBtn) {
       els.toggleAddFriendBtn.addEventListener('click', () => {
         els.addFriendForm.classList.toggle('hidden');
       });
     }
     if (els.addFriendForm) {
-      els.addFriendForm.addEventListener('submit', (e) => {
+      els.addFriendForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const name = els.newFriendNameInput.value.trim().slice(0, 12);
         if (!name) {
           toast('请填写好友昵称');
           return;
         }
-        const activity = els.newFriendStatusInput.value.trim().slice(0, 20) || '沉浸专注自习中';
-        const newFriend = {
-          id: `f-${Date.now()}`,
-          avatar: AVATAR_OPTIONS[hubState.friends.length % AVATAR_OPTIONS.length],
-          name,
-          level: `Lv.${1 + (hubState.friends.length % 15)}`,
-          stateType: 'online',
-          activity,
-          pokeReply: `${name}向你发来鼓励：「一起冲刺，学完抽顿好吃的犒劳自己！」`
-        };
-        hubState.friends.unshift(newFriend);
+        const activity = els.newFriendStatusInput.value.trim().slice(0, 20) || '正在安静自习中';
+        const avatar = AVATAR_OPTIONS[hubState.friends.length % AVATAR_OPTIONS.length];
+        try {
+          const created = await apiFetch('/api/friends', {
+            method: 'POST',
+            body: JSON.stringify({ name, activity, avatar })
+          });
+          hubState.friends.unshift(created);
+        } catch {
+          hubState.friends.unshift({
+            id: `f-${Date.now()}`,
+            avatar,
+            name,
+            level: 'Lv.6',
+            stateType: 'online',
+            activity,
+            pokeReply: `${name}向你挥了挥手：「一起加油，学完去刷美食！」`
+          });
+        }
         safeSaveJSON(KEY_FRIENDS, hubState.friends);
         els.newFriendNameInput.value = '';
         els.newFriendStatusInput.value = '';
         els.addFriendForm.classList.add('hidden');
         renderLobbyFriends();
-        toast(`已添加自习好友「${name}」`);
+        toast(`已添加好友「${name}」`);
       });
     }
+
     if (els.clearDeskMateBtn) {
       els.clearDeskMateBtn.addEventListener('click', () => {
         hubState.deskMateId = '';
@@ -1845,9 +1709,7 @@
       switchModule('eat');
     });
 
-    els.studyToGameBtn.addEventListener('click', () => {
-      switchModule('games');
-    });
+    els.studyToGameBtn.addEventListener('click', () => switchModule('games'));
 
     els.modeCountdownBtn.addEventListener('click', () => setTimerMode('countdown'));
     els.modeStopwatchBtn.addEventListener('click', () => setTimerMode('stopwatch'));
@@ -1880,7 +1742,7 @@
       els.studyAnalyticsSection.scrollIntoView({ behavior: 'smooth' });
     });
 
-    els.addGoalForm.addEventListener('submit', (e) => {
+    els.addGoalForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const title = els.newGoalTitleInput.value.trim().slice(0, 28);
       if (!title) {
@@ -1888,15 +1750,21 @@
         return;
       }
       const targetMins = clampInt(els.newGoalTargetInput.value, 10, 1200, 60);
-      const newGoal = {
-        id: `g-${Date.now()}`,
-        title,
-        targetMins,
-        completed: false,
-        color: GOAL_PALETTE[hubState.goals.length % GOAL_PALETTE.length]
-      };
-      hubState.goals.unshift(newGoal);
-      hubState.activeGoalId = newGoal.id;
+      const color = GOAL_PALETTE[hubState.goals.length % GOAL_PALETTE.length];
+
+      try {
+        const created = await apiFetch('/api/goals', {
+          method: 'POST',
+          body: JSON.stringify({ title, targetMins, color })
+        });
+        hubState.goals.unshift(created);
+        hubState.activeGoalId = created.id;
+      } catch {
+        const fallbackGoal = { id: `g-${Date.now()}`, title, targetMins, completed: false, color };
+        hubState.goals.unshift(fallbackGoal);
+        hubState.activeGoalId = fallbackGoal.id;
+      }
+
       safeSaveJSON(KEY_GOALS, hubState.goals);
       els.newGoalTitleInput.value = '';
       renderGoalsList();
@@ -1921,42 +1789,37 @@
         slotIdx: clampInt(els.manualLogSlotSelect.value, 0, 3, 1)
       });
       els.manualLogForm.classList.add('hidden');
-      toast(`已补录 ${mins} 分钟学习时长`);
+      toast(`已保存 ${mins} 分钟学习记录`);
     });
 
-    els.toggleDemoDataBtn.addEventListener('click', () => {
-      hubState.showDemoPreview = !hubState.showDemoPreview;
-      localStorage.setItem(KEY_DEMO_FLAG, String(hubState.showDemoPreview));
-      renderGoalsList();
-      renderAllStudyCharts();
-      renderLobbyCenterAndSparkline();
-      toast(hubState.showDemoPreview ? '已切换至示例图表预览' : '已切回你的真实专注统计');
-    });
-
-    els.profileEditForm.addEventListener('submit', (e) => {
+    els.profileEditForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const nickname = els.profInputNickname.value.trim().slice(0, 18) || '自习同学';
-      const role = els.profInputRole.value.trim().slice(0, 16) || '专注充电中';
-      const bio = els.profInputBio.value.trim().slice(0, 60) || DEFAULT_PROFILE.bio;
-      const dailyGoalMins = clampInt(els.profInputDailyGoal.value, 15, 720, 120);
-      const favFood = els.profInputFavFood.value.trim().slice(0, 24);
-
-      hubState.profile = {
+      const nextProfile = {
         avatar: draftSelectedAvatar,
-        nickname,
-        role,
-        bio,
-        dailyGoalMins,
-        favFood,
+        nickname: els.profInputNickname.value.trim().slice(0, 18) || '小橘同学',
+        role: els.profInputRole.value.trim().slice(0, 16) || '专注充电中',
+        bio: els.profInputBio.value.trim().slice(0, 60) || DEFAULT_PROFILE.bio,
+        dailyGoalMins: clampInt(els.profInputDailyGoal.value, 15, 720, 120),
+        favFood: els.profInputFavFood.value.trim().slice(0, 24),
         allergens: Array.from(draftSelectedAllergens)
       };
+
+      try {
+        const saved = await apiFetch('/api/profile', {
+          method: 'PUT',
+          body: JSON.stringify(nextProfile)
+        });
+        hubState.profile = saved;
+      } catch {
+        hubState.profile = nextProfile;
+      }
 
       safeSaveJSON(KEY_PROFILE, hubState.profile);
       syncProfileToTopNavAndGreeting();
       renderProfileCardAndForm();
       renderAllStudyCharts();
       renderLobbyCenterAndSparkline();
-      toast(`已保存「${nickname}」的个人信息与忌口偏好`);
+      toast(`已保存「${hubState.profile.nickname}」的个人信息`);
     });
 
     els.exportProfileJsonBtn.addEventListener('click', exportUserDataJSON);
@@ -1969,11 +1832,8 @@
     window.addEventListener(
       'resize',
       () => {
-        if (hubState.activeModule === 'study') {
-          renderAllStudyCharts();
-        } else if (hubState.activeModule === 'lobby') {
-          renderLobbyCenterAndSparkline();
-        }
+        if (hubState.activeModule === 'study') renderAllStudyCharts();
+        else if (hubState.activeModule === 'lobby') renderLobbyCenterAndSparkline();
       },
       { passive: true }
     );
@@ -1988,11 +1848,16 @@
     renderAllStudyCharts();
     renderLobbyState();
     renderProfileCardAndForm();
+    bootstrapFromBackend();
   }
 
   window.StudyHub = Object.freeze({
     switchModule,
     updateGameRecord,
+    setLikedDishesCount: (cnt) => {
+      hubState.likedDishesCount = cnt;
+    },
+    getProfileSnapshot: () => ({ ...hubState.profile }),
     getGameRecords: () => ({ ...hubState.gameRecords }),
     getActiveModule: () => hubState.activeModule
   });

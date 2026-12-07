@@ -75,7 +75,7 @@
   };
 
   const state = {
-    activePage: 'oracle',       // 'oracle' | 'scene' | 'atlas'
+    activePage: 'feed',         // 'feed' | 'oracle' | 'scene' | 'atlas'
     oracleStage: 'idle',        // 'idle' | 'category' | 'dish'
     conciseMode: loadBool(STORAGE_KEY_CONCISE, false),
     diners: 1,
@@ -163,6 +163,7 @@
     brandHomeBtn: document.getElementById('brandHomeBtn'),
     navLinks: Array.from(document.querySelectorAll('#module-eat .nav-link')),
     pages: {
+      feed: document.getElementById('page-feed'),
       oracle: document.getElementById('page-oracle'),
       scene: document.getElementById('page-scene'),
       atlas: document.getElementById('page-atlas')
@@ -647,6 +648,9 @@
     }
     if (state.activePage === 'scene') renderScenePage();
     if (state.activePage === 'atlas') renderAtlasPage();
+    if (window.EatFeed && window.EatFeed.onContextChanged) {
+      window.EatFeed.onContextChanged();
+    }
   }
 
   // =====================================================
@@ -970,6 +974,9 @@
 
     if (pageId === 'scene') renderScenePage();
     if (pageId === 'atlas') renderAtlasPage();
+    if (pageId === 'feed' && window.EatFeed && window.EatFeed.ensureLoaded) {
+      window.EatFeed.ensureLoaded();
+    }
     if (window.WeatherFX) {
       window.WeatherFX.notifyLayoutShift();
     }
@@ -984,6 +991,9 @@
     if (state.oracleStage === 'category') renderCategoryStage();
     if (state.oracleStage === 'dish') renderDishStage();
     if (state.activePage === 'atlas') renderAtlasPage();
+    if (window.EatFeed && window.EatFeed.refreshCardLabels) {
+      window.EatFeed.refreshCardLabels();
+    }
 
     showToast(nextVal ? '已切到搜外卖短名' : '已切回完整菜名');
   }
@@ -1250,7 +1260,10 @@
 
     els.saveSceneGoDrawBtn.addEventListener('click', () => {
       resetToIdlePortal();
-      switchPage('oracle');
+      switchPage('feed');
+      if (window.EatFeed && window.EatFeed.onContextChanged) {
+        window.EatFeed.onContextChanged();
+      }
     });
 
     els.clearHistoryBtn.addEventListener('click', () => {
@@ -1266,11 +1279,28 @@
     syncStageVisibility();
   }
 
-  // 暴露给大厅、个人主页与专注计时板块联动的轻量接口
+  // 暴露给大厅、抖音式美食流、个人主页与专注计时板块联动的接口
   window.EatModule = Object.freeze({
     showToast,
-    openSubPage: (pageId) => switchPage(pageId),
+    openSubPage: (pageId) => switchPage(pageId || 'feed'),
     getHistoryCount: () => state.history.length,
+    isConciseMode: () => state.conciseMode,
+    getContextSnapshot: () => ({
+      diners: state.diners,
+      scenarioId: state.scenarioId,
+      scenarioLabel: getActiveScenario().label,
+      vibes: {
+        weather: state.vibes.weather.slice(),
+        mood: state.vibes.mood.slice(),
+        bodyState: state.vibes.bodyState.slice(),
+        flavor: state.vibes.flavor.slice(),
+        allergens: state.vibes.allergens.slice()
+      }
+    }),
+    toggleClueFromFeed: (dimKey, optId) => {
+      toggleVibeOption(dimKey, optId);
+      onVibeSelectionChanged();
+    },
     syncProfileAllergens: (allergenIds) => {
       if (!Array.isArray(allergenIds)) return;
       const validOpts = new Set(
@@ -1280,7 +1310,7 @@
       onVibeSelectionChanged();
     },
     applyStudyBreakPreset: () => {
-      switchPage('oracle');
+      switchPage('feed');
       if (!state.vibes.bodyState.includes('brain_drained')) {
         state.vibes.bodyState.push('brain_drained');
       }
