@@ -3062,3 +3062,327 @@ body[data-weather="sun"] {
     border-radius: 18px;
   }
 }
+
+
+/* =====================================================
+   东方宋韵古风主题层（青绿山水 · 乌木洒金屏风 · 宣纸双线卷轴 · 朱砂印章）
+   ===================================================== */
+:root {
+  --font-guofeng: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", Georgia, serif;
+  --cinnabar: #a63429;
+  --gold-antique: #d4b072;
+  --xuan-paper: #fbf7ee;
+  --xuan-subtle: #f2ecdf;
+  --pine-ink: #1e2624;
+}
+
+/* 顶部乌木描金阁楼栏 */
+.top-nav.hud-topbar {
+  background: linear-gradient(180deg, rgba(9, 20, 26, 0.9), rgba(12, 26, 34, 0.78));
+  border-bottom: 1px solid rgba(212, 176, 114, 0.36);
+  box-shadow: 0 4px 20px rgba(3, 9, 14, 0.35);
+}
+
+.player-plaque {
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(20, 40, 48, 0.92), rgba(12, 26, 33, 0.92));
+  border: 1px solid rgba(212, 176, 114, 0.48);
+}
+
+.player-avatar-ring {
+  background: radial-gradient(circle at 30% 30%, #2b545a, #13282e);
+  border: 1.5px solid var(--gold-antique);
+}
+
+.player-name,
+.rail-title,
+.lobby-center-title,
+.core-btn-title,
+.explore-name,
+.hud-quick-tabs .module-link,
+.study-greeting,
+.hero-heading,
+.cat-heading,
+.dish-heading,
+.section-heading,
+.analytics-title,
+.profile-display-name {
+  font-family: var(--font-guofeng);
+}
+
+/* 朱砂方印品阶徽章 */
+.player-lv-badge {
+  border-radius: 3px;
+  padding: 1px 6px;
+  background: var(--cinnabar);
+  border: 1px solid rgba(250, 228, 190, 0.48);
+  color: #fcf6ea;
+  font-family: var(--font-guofeng);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.hud-back-lobby {
+  border-radius: 6px;
+  font-family: var(--font-guofeng);
+  letter-spacing: 0.04em;
+  background: rgba(212, 176, 114, 0.15);
+  border: 1px solid rgba(212, 176, 114, 0.54);
+}
+
+.hud-quick-tabs .module-link {
+  font-size: 0.92rem;
+  letter-spacing: 0.05em;
+  color: rgba(235, 228, 212, 0.72);
+}
+
+.hud-quick-tabs .module-link.active {
+  color: #f7dfb2;
+}
+
+.hud-stat-pill,
+.hud-scene-pill {
+  border-radius: 6px;
+  background: rgba(16, 34, 42, 0.82);
+  border: 1px solid rgba(212, 176, 114, 0.34);
+  color: #f3ead8;
+  font-family: var(--font-guofeng);
+}
+
+/* 左右两侧：乌木青墨双线描金屏风卷轴 */
+.hok-friends-rail,
+.hok-explore-rail {
+  position: relative;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(12, 27, 34, 0.82), rgba(8, 19, 25, 0.72));
+  border: 1px solid rgba(212, 176, 114, 0.42);
+  box-shadow:
+    inset 0 0 0 3px rgba(8, 18, 24, 0.75),
+    inset 0 0 0 4px rgba(212, 176, 114, 0.18),
+    0 22px 52px rgba(2, 8, 12, 0.48);
+}
+
+.rail-title {
+  font-size: 0.98rem;
+  letter-spacing: 0.08em;
+  color: #f7e6c4;
+}
+
+.online-count-badge {
+  border-radius: 4px;
+  background: rgba(86, 168, 138, 0.2);
+  border: 1px solid rgba(116, 198, 166, 0.42);
+  color: #a7ebd0;
+}
+
+.rail-mini-btn {
+  border-radius: 5px;
+  font-family: var(--font-guofeng);
+}
+
+.friend-card,
+.explore-card {
+  border-radius: 8px;
+  background: rgba(19, 39, 48, 0.6);
+  border: 1px solid rgba(212, 176, 114, 0.18);
+}
+
+.friend-card:hover,
+.explore-card:hover {
+  background: rgba(28, 55, 66, 0.84);
+  border-color: rgba(212, 176, 114, 0.58);
+}
+
+.friend-card.is-deskmate {
+  background: linear-gradient(135deg, rgba(32, 66, 74, 0.88), rgba(22, 45, 54, 0.86));
+  border-color: rgba(212, 176, 114, 0.76);
+}
+
+.explore-card-featured {
+  background: linear-gradient(145deg, rgba(25, 52, 62, 0.85), rgba(16, 34, 43, 0.82));
+  border-color: rgba(212, 176, 114, 0.4);
+}
+
+.explore-icon {
+  border-radius: 6px;
+  background: rgba(9, 20, 26, 0.8);
+  border: 1px solid rgba(212, 176, 114, 0.36);
+}
+
+.friend-act-btn {
+  border-radius: 4px;
+  font-family: var(--font-guofeng);
+  letter-spacing: 0.03em;
+  background: rgba(212, 176, 114, 0.1);
+  border: 1px solid rgba(212, 176, 114, 0.28);
+  color: #f3e5c8;
+}
+
+/* 中央古风节气横额与宋体大字 */
+.season-banner-pill {
+  border-radius: 4px;
+  font-family: var(--font-guofeng);
+  letter-spacing: 0.14em;
+  background: linear-gradient(90deg, rgba(212, 176, 114, 0.08), rgba(166, 52, 41, 0.34), rgba(212, 176, 114, 0.08));
+  border: 1px solid rgba(212, 176, 114, 0.52);
+  color: #f8e5be;
+}
+
+.lobby-center-title {
+  font-size: 2.15rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #fbf5e8;
+  text-shadow: 0 4px 24px rgba(3, 9, 14, 0.82);
+}
+
+.lobby-center-subtitle {
+  color: rgba(235, 229, 214, 0.86);
+  letter-spacing: 0.02em;
+}
+
+.desk-mate-pill {
+  border-radius: 6px;
+  font-family: var(--font-guofeng);
+  background: rgba(20, 48, 56, 0.86);
+  border: 1px solid rgba(212, 176, 114, 0.55);
+  color: #f6ead2;
+}
+
+/* 正中央双主令牌：石青松绿鎏金匾 & 朱砂泥金漆器匾 */
+.core-battle-btn {
+  border-radius: 8px;
+  padding: 20px 26px;
+}
+
+.core-study-btn {
+  background: linear-gradient(135deg, rgba(22, 68, 76, 0.95) 0%, rgba(12, 39, 47, 0.97) 100%);
+  border: 1.5px solid #c9a76a;
+  box-shadow:
+    inset 0 0 0 3px rgba(12, 39, 47, 0.92),
+    inset 0 0 0 4px rgba(212, 176, 114, 0.34),
+    0 18px 42px rgba(4, 15, 20, 0.6);
+}
+
+.core-eat-btn {
+  background: linear-gradient(135deg, rgba(138, 45, 33, 0.95) 0%, rgba(78, 24, 18, 0.97) 100%);
+  border: 1.5px solid #deb978;
+  box-shadow:
+    inset 0 0 0 3px rgba(78, 24, 18, 0.92),
+    inset 0 0 0 4px rgba(235, 198, 134, 0.36),
+    0 18px 42px rgba(28, 8, 5, 0.6);
+}
+
+.core-study-btn:hover {
+  border-color: #f0d399;
+  box-shadow:
+    inset 0 0 0 3px rgba(16, 48, 58, 0.92),
+    inset 0 0 0 4px rgba(240, 211, 153, 0.52),
+    0 22px 48px rgba(18, 82, 92, 0.48);
+}
+
+.core-eat-btn:hover {
+  border-color: #fae0aa;
+  box-shadow:
+    inset 0 0 0 3px rgba(96, 30, 22, 0.92),
+    inset 0 0 0 4px rgba(250, 224, 170, 0.55),
+    0 22px 48px rgba(156, 52, 36, 0.5);
+}
+
+.core-btn-badge {
+  font-family: var(--font-guofeng);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: #ecd19e;
+}
+
+.core-btn-title {
+  font-size: 1.52rem;
+  letter-spacing: 0.08em;
+  color: #fcf7ec;
+}
+
+.core-btn-sub {
+  color: rgba(244, 236, 220, 0.84);
+}
+
+/* =====================================================
+   宣纸双线描金子卷轴（温润护眼，且完美衬托 237 张白瓷底手绘美食插画）
+   ===================================================== */
+.glass-subpanel {
+  border-radius: 10px;
+  background: var(--xuan-paper);
+  border: 1.5px solid #bfa06a;
+  box-shadow:
+    inset 0 0 0 5px var(--xuan-paper),
+    inset 0 0 0 6px rgba(184, 148, 90, 0.38),
+    0 28px 72px rgba(3, 9, 15, 0.58);
+  color: var(--pine-ink);
+}
+
+.glass-subpanel .btn-ink {
+  border-radius: 6px;
+  background: var(--pine-ink);
+  border: 1px solid #c7a66b;
+  color: #faf4e6;
+  font-family: var(--font-guofeng);
+  letter-spacing: 0.06em;
+}
+
+.glass-subpanel .btn-ink:hover {
+  background: #2c3835;
+}
+
+.glass-subpanel .btn-outline-sm {
+  border-radius: 6px;
+  border-color: #cbb692;
+  background: rgba(255, 255, 255, 0.65);
+  font-family: var(--font-guofeng);
+}
+
+.glass-subpanel .persona-tag {
+  border-radius: 3px;
+  background: var(--cinnabar);
+  color: #fbf5e8;
+  font-family: var(--font-guofeng);
+}
+
+/* 白底手绘菜品盛放在温润白瓷圆盘中，与宣纸底色浑然一体 */
+.portal-illustration,
+.cat-visual,
+.dish-illustration-wrap {
+  background: #ffffff;
+  border: 1px solid rgba(191, 160, 106, 0.34);
+  border-radius: 18px;
+  padding: 10px;
+  box-shadow: 0 6px 20px rgba(62, 46, 22, 0.05);
+}
+
+.catalog-dish-img,
+.recent-thumb {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 2px;
+  border: 1px solid rgba(191, 160, 106, 0.25);
+}
+
+.chart-box,
+.profile-id-card {
+  border-radius: 8px;
+  background: rgba(255, 253, 248, 0.88);
+  border: 1px solid rgba(191, 160, 106, 0.36);
+}
+
+.weekly-thumb-canvas,
+.goal-row,
+.mode-switch,
+.vibe-pill {
+  background: var(--xuan-subtle);
+}
+
+.vibe-pill.selected,
+.preset-chip.active {
+  background: var(--pine-ink);
+  border-color: #c7a66b;
+  color: #faf4e6;
+}

@@ -8,21 +8,25 @@
   const bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
   if (!fxCtx) return;
 
+  // 五种东方古风意境天象
   const MODES = [
-    { id: 'snow', icon: '❄️', label: '极光微雪' },
-    { id: 'blizzard', icon: '🌨️', label: '凛冬大雪' },
-    { id: 'rain', icon: '🌦️', label: '烟雨夜灯' },
-    { id: 'sun', icon: '🌅', label: '破晓云海' },
-    { id: 'off', icon: '🌙', label: '静谧星穹' }
+    { id: 'snow', icon: '❄️', label: '瑞雪烹茶' },
+    { id: 'blizzard', icon: '🌨️', label: '琼花漫天' },
+    { id: 'rain', icon: '🌦️', label: '烟雨江南' },
+    { id: 'sun', icon: '🌅', label: '金乌破晓' },
+    { id: 'off', icon: '🌙', label: '月朗星稀' }
   ];
 
+  // 千里江山·青绿水墨天穹色谱
   const SKY_PALETTES = {
-    snow: ['#060b18', '#0e1d38', '#183258', '#21426d'],
-    blizzard: ['#08101f', '#142642', '#233f63', '#355980'],
-    rain: ['#060f1a', '#0d2030', '#16344a', '#214960'],
-    sun: ['#13142e', '#2f254a', '#703f46', '#c87d4f'],
-    off: ['#060a16', '#0c162c', '#132444', '#192e54']
+    snow: ['#09131c', '#122636', '#1e3c4d', '#2b505c'],
+    blizzard: ['#0c1722', '#192e40', '#2b495e', '#406578'],
+    rain: ['#081417', '#11292e', '#1d3f42', '#2d5756'],
+    sun: ['#1b1624', '#3d2735', '#7d443c', '#c98552'],
+    off: ['#080f18', '#101f30', '#183044', '#214054']
   };
+
+  const SHICHEN_GLYPHS = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 
   const reducedMotionQuery = window.matchMedia
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -37,21 +41,19 @@
   let lastFrameTime = 0;
   let clock = 0;
 
-  // 背景层元素：繁星、流星、远山暖灯、上升浮光萤火
+  // 背景古风意象：星宿、流云、祈福孔明灯、远山灯火
   let stars = [];
-  let lanterns = [];
-  let fireflies = [];
-  let shootingStar = null;
-  let nextMeteorCountdown = 140;
+  let clouds = [];
+  let kongmingLanterns = [];
+  let villageLights = [];
 
-  // 前景天气与点击互动粒子
+  // 前景瑞雪/烟雨与点击迸发微粒
   let ambientParticles = [];
   const burstParticles = [];
   let perchedSnow = [];
   let trackedButtons = [];
   let lastRectRefresh = 0;
 
-  const btnEl = document.getElementById('cycleWeatherFxBtn');
   const iconEl = document.getElementById('weatherFxIcon');
   const labelEl = document.getElementById('weatherFxLabel');
 
@@ -59,52 +61,66 @@
     return min + Math.random() * (max - min);
   }
 
-  function buildBackdropEntities() {
-    const starCount = width < 720 ? 55 : 95;
+  function buildGuofengEntities() {
+    const starCount = width < 720 ? 45 : 78;
     stars = [];
     for (let i = 0; i < starCount; i += 1) {
       stars.push({
         x: Math.random() * width,
-        y: Math.random() * (height * 0.68),
-        r: rand(0.6, 1.9),
-        baseAlpha: rand(0.25, 0.88),
+        y: Math.random() * (height * 0.6),
+        r: rand(0.6, 1.7),
+        baseAlpha: rand(0.22, 0.8),
         phase: rand(0, Math.PI * 2),
-        speed: rand(0.015, 0.045)
+        speed: rand(0.012, 0.038)
       });
     }
 
-    // 远山山脚下的万家自习暖灯点位
-    lanterns = [];
-    const lanternCount = width < 720 ? 12 : 22;
-    for (let i = 0; i < lanternCount; i += 1) {
-      const nx = rand(0.06, 0.94);
-      lanterns.push({
-        nx,
-        nyOffset: rand(8, 44),
-        r: rand(1.4, 2.7),
-        phase: rand(0, Math.PI * 2),
-        speed: rand(0.015, 0.035)
+    // 缓慢飘拂的水墨流云
+    clouds = [];
+    const cloudCount = 5;
+    for (let i = 0; i < cloudCount; i += 1) {
+      clouds.push({
+        x: (width / cloudCount) * i + rand(-60, 60),
+        y: rand(height * 0.12, height * 0.36),
+        w: rand(220, 380),
+        h: rand(28, 52),
+        speed: rand(0.12, 0.28),
+        alpha: rand(0.045, 0.095)
       });
     }
 
-    // 缓慢上升的金色浮光灵粒子
-    fireflies = [];
-    const fireflyCount = reducedMotionQuery.matches ? 8 : (width < 720 ? 14 : 24);
-    for (let i = 0; i < fireflyCount; i += 1) {
-      fireflies.push(createFirefly(true));
+    // 冉冉升空的祈福孔明灯
+    kongmingLanterns = [];
+    const kmCount = reducedMotionQuery.matches ? 4 : (width < 720 ? 7 : 12);
+    for (let i = 0; i < kmCount; i += 1) {
+      kongmingLanterns.push(createKongmingLantern(true));
+    }
+
+    // 远山书院灯火
+    villageLights = [];
+    const lightCount = width < 720 ? 10 : 18;
+    for (let i = 0; i < lightCount; i += 1) {
+      villageLights.push({
+        nx: rand(0.08, 0.82),
+        nyOffset: rand(8, 38),
+        r: rand(1.4, 2.5),
+        phase: rand(0, Math.PI * 2),
+        speed: rand(0.014, 0.032)
+      });
     }
   }
 
-  function createFirefly(randomY = false) {
+  function createKongmingLantern(randomY = false) {
+    const scale = rand(0.55, 1.15);
     return {
-      x: rand(width * 0.08, width * 0.92),
-      y: randomY ? rand(height * 0.3, height * 0.96) : rand(height * 0.85, height + 10),
-      vx: rand(-0.22, 0.22),
-      vy: rand(-0.48, -0.18),
-      r: rand(1.4, 3.0),
-      alpha: rand(0.28, 0.72),
+      x: rand(width * 0.07, width * 0.93),
+      y: randomY ? rand(height * 0.16, height * 0.88) : rand(height * 0.86, height + 24),
+      vx: rand(-0.12, 0.16),
+      vy: -rand(0.18, 0.42) * scale,
+      scale,
       phase: rand(0, Math.PI * 2),
-      warm: Math.random() < 0.68
+      swaySpeed: rand(0.012, 0.025),
+      alpha: rand(0.55, 0.92)
     };
   }
 
@@ -123,7 +139,7 @@
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    buildBackdropEntities();
+    buildGuofengEntities();
     refreshTrackedButtons(true);
   }
 
@@ -204,25 +220,25 @@
     if (currentMode === 'off') return 0;
     const isMobile = width < 720;
     const reduceFactor = reducedMotionQuery.matches ? 0.45 : 1;
-    let base = 56;
-    if (currentMode === 'snow') base = isMobile ? 36 : 58;
-    else if (currentMode === 'blizzard') base = isMobile ? 66 : 112;
+    let base = 54;
+    if (currentMode === 'snow') base = isMobile ? 34 : 56;
+    else if (currentMode === 'blizzard') base = isMobile ? 64 : 108;
     else if (currentMode === 'rain') base = isMobile ? 45 : 78;
-    else if (currentMode === 'sun') base = isMobile ? 22 : 36;
+    else if (currentMode === 'sun') base = isMobile ? 20 : 34;
     return Math.max(0, Math.round(base * reduceFactor));
   }
 
   function createAmbientParticle(randomY = false) {
     if (currentMode === 'rain') {
-      const speed = rand(9, 14);
+      const speed = rand(9, 13.5);
       return {
         type: 'rain',
         x: rand(-40, width + 80),
         y: randomY ? rand(-height, height) : rand(-90, -10),
-        vx: rand(-1.5, -0.7),
+        vx: rand(-1.4, -0.6),
         vy: speed,
-        len: rand(12, 22),
-        alpha: rand(0.24, 0.48)
+        len: rand(13, 23),
+        alpha: rand(0.22, 0.44)
       };
     }
 
@@ -232,9 +248,9 @@
         x: rand(0, width),
         y: randomY ? rand(0, height * 0.85) : rand(-20, height * 0.65),
         vx: rand(-0.2, 0.28),
-        vy: rand(-0.25, 0.15),
-        r: rand(2.2, 5.4),
-        alpha: rand(0.24, 0.52),
+        vy: rand(-0.25, 0.14),
+        r: rand(2.2, 5.0),
+        alpha: rand(0.24, 0.5),
         phase: rand(0, Math.PI * 2),
         phaseSpeed: rand(0.012, 0.028)
       };
@@ -244,20 +260,20 @@
     const depth = Math.random();
     const isCrystal = Math.random() < 0.28;
     const r = isCrystal
-      ? rand(2.8, 4.8)
-      : rand(1.5, 3.6) * (0.68 + depth * 0.55);
+      ? rand(2.8, 4.7)
+      : rand(1.5, 3.5) * (0.68 + depth * 0.55);
 
     return {
       type: 'snow',
       isCrystal,
       x: rand(-30, width + 30),
       y: randomY ? rand(-height * 0.2, height) : rand(-45, -6),
-      vx: isBlizzard ? rand(0.55, 1.55) : rand(-0.26, 0.42),
-      vy: (isBlizzard ? rand(1.4, 2.8) : rand(0.6, 1.45)) * (0.7 + depth * 0.55),
+      vx: isBlizzard ? rand(0.5, 1.45) : rand(-0.25, 0.4),
+      vy: (isBlizzard ? rand(1.35, 2.7) : rand(0.58, 1.4)) * (0.7 + depth * 0.55),
       pushVx: 0,
       pushVy: 0,
       r,
-      alpha: rand(0.52, 0.9),
+      alpha: rand(0.5, 0.88),
       phase: rand(0, Math.PI * 2),
       swayAmp: rand(0.25, 0.72),
       swaySpeed: rand(0.012, 0.028),
@@ -326,215 +342,280 @@
   }
 
   // =====================================================
-  // 底层沉浸式全景动画绘制（星夜极光 + 中央旋转星盘 + 流星 + 远山万家暖灯 + 上升浮光）
+  // 底层东方古风全景画卷绘制：
+  // 宣夜青绿天穹 + 皓月玉盘 + 水墨流云 + 十二时辰天圆地方罗盘 + 孔明灯 + 青绿层峦与飞檐古亭
   // =====================================================
-  function drawImmersiveBackground(dt) {
+  function drawGuofengPanorama(dt) {
     if (!bgCtx) return;
     const ctx = bgCtx;
     const palette = SKY_PALETTES[currentMode] || SKY_PALETTES.snow;
 
-    // 1. 渐变天穹
+    // 1. 东方石青/黛墨渐变夜空
     const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
     skyGrad.addColorStop(0, palette[0]);
     skyGrad.addColorStop(0.38, palette[1]);
-    skyGrad.addColorStop(0.75, palette[2]);
+    skyGrad.addColorStop(0.76, palette[2]);
     skyGrad.addColorStop(1, palette[3]);
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // 2. 呼吸流动的极光云带（Aurora Borealis）
-    drawAuroraRibbon(
-      ctx,
-      height * 0.24,
-      currentMode === 'sun' ? 'rgba(244, 172, 108, 0.16)' : 'rgba(72, 209, 196, 0.15)',
-      0.0024,
-      clock * 0.7,
-      height * 0.17
-    );
-    drawAuroraRibbon(
-      ctx,
-      height * 0.33,
-      currentMode === 'sun' ? 'rgba(232, 199, 139, 0.15)' : 'rgba(104, 158, 248, 0.14)',
-      0.0019,
-      -clock * 0.5 + 1.8,
-      height * 0.15
-    );
-
-    // 3. 闪烁星穹
+    // 2. 疏星点点
     for (let i = 0; i < stars.length; i += 1) {
       const st = stars[i];
       st.phase += st.speed * dt;
       const twinkle = 0.45 + 0.55 * Math.sin(st.phase);
-      const a = st.baseAlpha * twinkle * (currentMode === 'sun' ? 0.55 : 1);
+      const a = st.baseAlpha * twinkle * (currentMode === 'sun' ? 0.45 : 0.9);
       ctx.beginPath();
       ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(244, 248, 255, ${a.toFixed(3)})`;
+      ctx.fillStyle = `rgba(248, 242, 226, ${a.toFixed(3)})`;
       ctx.fill();
     }
 
-    // 4. 偶发划过天际的流星
-    if (!reducedMotionQuery.matches) {
-      nextMeteorCountdown -= dt;
-      if (nextMeteorCountdown <= 0 && !shootingStar) {
-        shootingStar = {
-          x: rand(width * 0.2, width * 0.85),
-          y: rand(height * 0.06, height * 0.28),
-          vx: -rand(8.5, 12.5),
-          vy: rand(3.6, 5.8),
-          life: 0,
-          maxLife: rand(32, 48)
-        };
-        nextMeteorCountdown = rand(210, 420);
-      }
-      if (shootingStar) {
-        const m = shootingStar;
-        m.x += m.vx * dt;
-        m.y += m.vy * dt;
-        m.life += dt;
-        const p = m.life / m.maxLife;
-        const alpha = Math.sin(p * Math.PI) * 0.85;
-        const tailX = m.x - m.vx * 6.5;
-        const tailY = m.y - m.vy * 6.5;
-        const mGrad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
-        mGrad.addColorStop(0, `rgba(255, 248, 225, ${alpha.toFixed(3)})`);
-        mGrad.addColorStop(1, 'rgba(230, 199, 139, 0)');
-        ctx.beginPath();
-        ctx.moveTo(m.x, m.y);
-        ctx.lineTo(tailX, tailY);
-        ctx.strokeStyle = mGrad;
-        ctx.lineWidth = 1.8;
-        ctx.lineCap = 'round';
-        ctx.stroke();
+    // 3. 皓月玉盘 / 破晓金乌
+    const moonX = width > 900 ? width * 0.72 : width * 0.78;
+    const moonY = height * 0.19;
+    const moonR = Math.min(width, height) * 0.055;
+    const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.2, moonX, moonY, moonR * 4.2);
+    if (currentMode === 'sun') {
+      moonGlow.addColorStop(0, 'rgba(255, 224, 162, 0.45)');
+      moonGlow.addColorStop(0.4, 'rgba(235, 162, 98, 0.16)');
+      moonGlow.addColorStop(1, 'rgba(235, 162, 98, 0)');
+    } else {
+      moonGlow.addColorStop(0, 'rgba(252, 245, 224, 0.34)');
+      moonGlow.addColorStop(0.45, 'rgba(196, 218, 226, 0.11)');
+      moonGlow.addColorStop(1, 'rgba(196, 218, 226, 0)');
+    }
+    ctx.fillStyle = moonGlow;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, moonR * 4.2, 0, Math.PI * 2);
+    ctx.fill();
 
-        if (m.life >= m.maxLife) shootingStar = null;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, Math.max(22, moonR), 0, Math.PI * 2);
+    ctx.fillStyle = currentMode === 'sun' ? 'rgba(255, 232, 182, 0.88)' : 'rgba(252, 247, 232, 0.88)';
+    ctx.fill();
+
+    // 4. 飘渺水墨祥云带
+    for (let i = 0; i < clouds.length; i += 1) {
+      const cl = clouds[i];
+      cl.x += cl.speed * dt;
+      if (cl.x - cl.w > width) {
+        cl.x = -cl.w;
       }
+      const cGrad = ctx.createRadialGradient(cl.x, cl.y, 4, cl.x, cl.y, cl.w * 0.55);
+      cGrad.addColorStop(0, `rgba(236, 232, 218, ${cl.alpha.toFixed(3)})`);
+      cGrad.addColorStop(1, 'rgba(236, 232, 218, 0)');
+      ctx.save();
+      ctx.translate(cl.x, cl.y);
+      ctx.scale(1, cl.h / (cl.w * 0.5));
+      ctx.beginPath();
+      ctx.arc(0, 0, cl.w * 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = cGrad;
+      ctx.fill();
+      ctx.restore();
     }
 
-    // 5. 正中央王者荣耀风神圣星盘几何光环（缓慢反向双环旋转）
-    drawCentralAstrolabe(ctx, width * 0.5, height * 0.47);
+    // 5. 正中央「天圆地方 · 十二时辰泥金星晷罗盘」
+    drawShichenSundial(ctx, width * 0.5, height * 0.47);
 
-    // 6. 远近三层绵延山峦剪影与山脚自习万家暖灯
-    drawMountainLayer(ctx, height * 0.8, 38, 0.0032, 0.6, 'rgba(13, 25, 48, 0.72)');
-    drawMountainLayer(ctx, height * 0.86, 28, 0.0045, 2.1, 'rgba(8, 16, 33, 0.88)');
+    // 6. 冉冉升空的祈福孔明灯（Kongming Sky Lanterns）
+    for (let i = 0; i < kongmingLanterns.length; i += 1) {
+      const km = kongmingLanterns[i];
+      km.phase += km.swaySpeed * dt;
+      km.x += (km.vx + Math.sin(km.phase) * 0.16) * dt;
+      km.y += km.vy * dt;
+      if (km.y < -30) {
+        Object.assign(km, createKongmingLantern(false));
+      }
+      drawSingleKongming(ctx, km.x, km.y, km.scale, km.alpha * (0.82 + 0.18 * Math.sin(km.phase * 2)));
+    }
 
-    // 远山暖灯微光
-    for (let i = 0; i < lanterns.length; i += 1) {
-      const l = lanterns[i];
+    // 7. 千里江山·青绿与水墨三叠远山 + 山间云雾留白
+    drawMountainLayer(ctx, height * 0.77, 44, 0.0028, 0.8, 'rgba(24, 52, 62, 0.65)');
+    drawValleyMist(ctx, height * 0.81, 55, 'rgba(224, 232, 228, 0.08)');
+    drawMountainLayer(ctx, height * 0.84, 30, 0.0042, 2.3, 'rgba(14, 32, 42, 0.86)');
+
+    // 远山书院万家烛火
+    for (let i = 0; i < villageLights.length; i += 1) {
+      const l = villageLights[i];
       l.phase += l.speed * dt;
       const lx = l.nx * width;
       const ridgeY =
-        height * 0.86 +
-        Math.sin(lx * 0.0045 + 2.1) * 20 +
-        Math.cos(lx * 0.009 + 1.1) * 8 +
+        height * 0.84 +
+        Math.sin(lx * 0.0042 + 2.3) * 19 +
+        Math.cos(lx * 0.0088 + 3.2) * 9 +
         l.nyOffset;
-      if (ridgeY < height - 6) {
-        const glowA = (0.38 + 0.32 * Math.sin(l.phase)).toFixed(3);
-        const g = ctx.createRadialGradient(lx, ridgeY, 0, lx, ridgeY, l.r * 4.5);
-        g.addColorStop(0, `rgba(252, 206, 124, ${glowA})`);
-        g.addColorStop(1, 'rgba(252, 186, 92, 0)');
+      if (ridgeY < height - 8) {
+        const glowA = (0.36 + 0.3 * Math.sin(l.phase)).toFixed(3);
+        const g = ctx.createRadialGradient(lx, ridgeY, 0, lx, ridgeY, l.r * 4.2);
+        g.addColorStop(0, `rgba(250, 198, 112, ${glowA})`);
+        g.addColorStop(1, 'rgba(250, 180, 82, 0)');
         ctx.beginPath();
-        ctx.arc(lx, ridgeY, l.r * 4.5, 0, Math.PI * 2);
+        ctx.arc(lx, ridgeY, l.r * 4.2, 0, Math.PI * 2);
         ctx.fillStyle = g;
         ctx.fill();
       }
     }
 
-    drawMountainLayer(ctx, height * 0.93, 18, 0.006, 4.0, '#050a16');
-
-    // 7. 冉冉升起的金色与冰蓝浮光粒子
-    for (let i = 0; i < fireflies.length; i += 1) {
-      const f = fireflies[i];
-      f.phase += 0.025 * dt;
-      f.x += (f.vx + Math.sin(f.phase) * 0.18) * dt;
-      f.y += f.vy * dt;
-      if (f.y < height * 0.18) {
-        Object.assign(f, createFirefly(false));
-      }
-      const fa = f.alpha * (0.55 + 0.45 * Math.sin(f.phase));
-      const colorCore = f.warm
-        ? `rgba(246, 208, 134, ${fa.toFixed(3)})`
-        : `rgba(135, 214, 252, ${fa.toFixed(3)})`;
-      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 3.2);
-      g.addColorStop(0, colorCore);
-      g.addColorStop(1, 'rgba(246, 208, 134, 0)');
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r * 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = g;
-      ctx.fill();
-    }
+    // 近景苍松墨山与右侧飞檐翘角古亭剪影
+    drawMountainLayer(ctx, height * 0.92, 20, 0.0056, 4.1, '#071018');
+    drawClassicalPavilion(ctx, width * 0.83, height * 0.9);
   }
 
-  function drawAuroraRibbon(ctx, baseY, colorStr, freq, phaseShift, bandHeight) {
-    ctx.save();
-    const grad = ctx.createLinearGradient(0, baseY - bandHeight, 0, baseY + bandHeight);
-    grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    grad.addColorStop(0.5, colorStr);
-    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(0, baseY + bandHeight);
-    const step = 36;
-    for (let x = 0; x <= width + step; x += step) {
-      const wave =
-        Math.sin(x * freq + phaseShift) * 28 +
-        Math.cos(x * freq * 1.7 - phaseShift * 0.6) * 16;
-      ctx.lineTo(x, baseY + wave - bandHeight * 0.5);
-    }
-    ctx.lineTo(width, baseY + bandHeight);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
-  function drawCentralAstrolabe(ctx, cx, cy) {
-    const baseR = Math.min(width, height) * 0.27;
-    if (baseR < 70) return;
+  function drawShichenSundial(ctx, cx, cy) {
+    const baseR = Math.min(width, height) * 0.275;
+    if (baseR < 75) return;
 
     ctx.save();
-    // 中心柔和辉光
-    const aura = ctx.createRadialGradient(cx, cy, 10, cx, cy, baseR * 1.45);
-    aura.addColorStop(0, 'rgba(230, 199, 139, 0.09)');
-    aura.addColorStop(0.55, 'rgba(86, 152, 232, 0.05)');
+    // 泥金宣纸柔光晕
+    const aura = ctx.createRadialGradient(cx, cy, 8, cx, cy, baseR * 1.4);
+    aura.addColorStop(0, 'rgba(218, 182, 118, 0.11)');
+    aura.addColorStop(0.55, 'rgba(64, 128, 134, 0.06)');
     aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(cx, cy, baseR * 1.45, 0, Math.PI * 2);
+    ctx.arc(cx, cy, baseR * 1.4, 0, Math.PI * 2);
     ctx.fill();
 
-    // 外层虚线星轨环
     ctx.translate(cx, cy);
+
+    // 外圈双细线罗盘（顺时针缓转）
     ctx.save();
-    ctx.rotate(clock * 0.06);
-    ctx.setLineDash([5, 9]);
-    ctx.strokeStyle = 'rgba(230, 199, 139, 0.18)';
+    ctx.rotate(clock * 0.035);
+    ctx.strokeStyle = 'rgba(218, 184, 122, 0.22)';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.arc(0, 0, baseR, 0, Math.PI * 2);
     ctx.stroke();
 
-    // 四个方位星芒节点
+    ctx.setLineDash([3, 7]);
+    ctx.strokeStyle = 'rgba(218, 184, 122, 0.16)';
+    ctx.beginPath();
+    ctx.arc(0, 0, baseR * 0.9, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.setLineDash([]);
-    for (let i = 0; i < 4; i += 1) {
-      const ang = (i * Math.PI) / 2;
-      const nx = Math.cos(ang) * baseR;
-      const ny = Math.sin(ang) * baseR;
-      ctx.beginPath();
-      ctx.arc(nx, ny, 2.6, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(244, 216, 158, 0.52)';
-      ctx.fill();
+
+    // 十二时辰古篆/宋体刻度字
+    ctx.font = '11px "Songti SC", "STSong", "Noto Serif SC", serif';
+    ctx.fillStyle = 'rgba(232, 204, 148, 0.34)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < 12; i += 1) {
+      const ang = (i * Math.PI) / 6;
+      const tx = Math.cos(ang) * (baseR * 0.95);
+      const ty = Math.sin(ang) * (baseR * 0.95);
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(ang + Math.PI / 2);
+      ctx.fillText(SHICHEN_GLYPHS[i], 0, 0);
+      ctx.restore();
     }
     ctx.restore();
 
-    // 内层反向细线几何星环
+    // 内圈「天圆地方」反向旋转方胜纹
     ctx.save();
-    ctx.rotate(-clock * 0.045);
-    ctx.strokeStyle = 'rgba(138, 196, 248, 0.15)';
+    ctx.rotate(-clock * 0.025);
+    const innerR = baseR * 0.68;
+    ctx.strokeStyle = 'rgba(154, 198, 194, 0.15)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(0, 0, baseR * 0.74, 0, Math.PI * 2);
+    ctx.arc(0, 0, innerR, 0, Math.PI * 2);
     ctx.stroke();
+
+    const sq = innerR * 0.7;
+    ctx.strokeStyle = 'rgba(218, 184, 122, 0.13)';
+    ctx.strokeRect(-sq, -sq, sq * 2, sq * 2);
     ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawSingleKongming(ctx, x, y, scale, alpha) {
+    const w = 11 * scale;
+    const h = 15 * scale;
+    ctx.save();
+    ctx.translate(x, y);
+
+    // 外围暖橙光晕
+    const glow = ctx.createRadialGradient(0, 2 * scale, 0, 0, 2 * scale, h * 2.2);
+    glow.addColorStop(0, `rgba(255, 196, 102, ${(alpha * 0.45).toFixed(3)})`);
+    glow.addColorStop(1, 'rgba(255, 152, 64, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 2 * scale, h * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 孔明灯纸罩梯形轮廓
+    const bodyGrad = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
+    bodyGrad.addColorStop(0, `rgba(226, 118, 58, ${(alpha * 0.88).toFixed(3)})`);
+    bodyGrad.addColorStop(1, `rgba(255, 226, 148, ${(alpha * 0.96).toFixed(3)})`);
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.48, -h * 0.5);
+    ctx.quadraticCurveTo(0, -h * 0.64, w * 0.48, -h * 0.5);
+    ctx.lineTo(w * 0.34, h * 0.5);
+    ctx.lineTo(-w * 0.34, h * 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // 灯底火芯亮斑
+    ctx.beginPath();
+    ctx.arc(0, h * 0.45, Math.max(1.1, 1.8 * scale), 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255, 250, 224, ${alpha.toFixed(3)})`;
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawValleyMist(ctx, yCenter, bandH, colorStr) {
+    const g = ctx.createLinearGradient(0, yCenter - bandH, 0, yCenter + bandH);
+    g.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    g.addColorStop(0.5, colorStr);
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, yCenter - bandH, width, bandH * 2);
+  }
+
+  function drawClassicalPavilion(ctx, px, py) {
+    if (width < 680) return;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.fillStyle = '#060e16';
+
+    // 基座与立柱
+    ctx.fillRect(-28, 0, 56, 8);
+    ctx.fillRect(-18, -26, 3.2, 26);
+    ctx.fillRect(14.8, -26, 3.2, 26);
+
+    // 飞檐翘角古亭顶
+    ctx.beginPath();
+    ctx.moveTo(0, -48);
+    ctx.quadraticCurveTo(18, -34, 38, -28);
+    ctx.quadraticCurveTo(26, -23, -38, -28);
+    ctx.quadraticCurveTo(-18, -34, 0, -48);
+    ctx.closePath();
+    ctx.fill();
+
+    // 宝顶攒尖
+    ctx.beginPath();
+    ctx.arc(0, -49, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 檐下暖红小灯笼
+    const lanternX = 25;
+    const lanternY = -23;
+    const lg = ctx.createRadialGradient(lanternX, lanternY, 0, lanternX, lanternY, 12);
+    lg.addColorStop(0, 'rgba(255, 176, 92, 0.85)');
+    lg.addColorStop(1, 'rgba(255, 130, 60, 0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.arc(lanternX, lanternY, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e86f4b';
+    ctx.beginPath();
+    ctx.arc(lanternX, lanternY, 2.6, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }
@@ -542,7 +623,7 @@
   function drawMountainLayer(ctx, baseY, amp, freq, seed, fillStyle) {
     ctx.beginPath();
     ctx.moveTo(0, height);
-    const step = 28;
+    const step = 26;
     for (let x = 0; x <= width + step; x += step) {
       const y =
         baseY +
@@ -557,7 +638,7 @@
   }
 
   // =====================================================
-  // 前景飘雪与点击按钮冰晶/星屑迸发绘制
+  // 前景瑞雪与点击按钮迸发泥金冰晶特效
   // =====================================================
   function drawSnowCrystal(x, y, r, rot, strokeStyle, lineWidth) {
     fxCtx.save();
@@ -597,13 +678,13 @@
 
   function drawSoftSnowDot(x, y, r, alpha) {
     fxCtx.beginPath();
-    fxCtx.arc(x, y, r + 0.75, 0, Math.PI * 2);
-    fxCtx.fillStyle = `rgba(146, 178, 216, ${(alpha * 0.45).toFixed(3)})`;
+    fxCtx.arc(x, y, r + 0.7, 0, Math.PI * 2);
+    fxCtx.fillStyle = `rgba(162, 186, 198, ${(alpha * 0.42).toFixed(3)})`;
     fxCtx.fill();
 
     fxCtx.beginPath();
     fxCtx.arc(x - r * 0.12, y - r * 0.12, Math.max(0.9, r * 0.8), 0, Math.PI * 2);
-    fxCtx.fillStyle = `rgba(246, 250, 255, ${(alpha * 0.95).toFixed(3)})`;
+    fxCtx.fillStyle = `rgba(250, 248, 240, ${(alpha * 0.94).toFixed(3)})`;
     fxCtx.fill();
   }
 
@@ -643,10 +724,10 @@
         : originY + rand(-6, 6);
 
       const angle = rand(-Math.PI * 0.94, -Math.PI * 0.06);
-      const speed = rand(1.4, isCoreBtn ? 4.4 : 3.6);
-      let kind = i % 2 === 0 ? 'crystal' : 'powder';
+      const speed = rand(1.4, isCoreBtn ? 4.3 : 3.5);
+      let kind = i % 3 === 0 ? 'goldspark' : (i % 2 === 0 ? 'crystal' : 'powder');
       if (currentMode === 'rain') kind = 'raindrop';
-      else if (currentMode === 'sun' || (isCoreBtn && i % 4 === 1)) kind = 'goldspark';
+      else if (currentMode === 'sun') kind = 'goldspark';
 
       burstParticles.push({
         kind,
@@ -654,9 +735,9 @@
         y: spawnY,
         vx: Math.cos(angle) * speed + rand(-0.5, 0.5),
         vy: Math.sin(angle) * speed - rand(0.4, 1.1),
-        gravity: kind === 'goldspark' ? 0.04 : 0.078,
+        gravity: kind === 'goldspark' ? 0.045 : 0.078,
         drag: 0.972,
-        r: kind === 'crystal' ? rand(3.1, 5.2) : rand(1.8, 3.2),
+        r: kind === 'crystal' ? rand(3.1, 5.1) : rand(1.8, 3.2),
         alpha: rand(0.76, 0.98),
         life: 0,
         maxLife: rand(28, 46),
@@ -672,7 +753,7 @@
     if (perchedSnow.length >= 32 || trackedButtons.length === 0) return false;
     for (let i = 0; i < trackedButtons.length; i += 1) {
       const b = trackedButtons[i];
-      const inset = Math.min(20, b.width * 0.14);
+      const inset = Math.min(18, b.width * 0.12);
       if (
         flake.x >= b.left + inset &&
         flake.x <= b.right - inset &&
@@ -709,10 +790,8 @@
       refreshTrackedButtons(true);
     }
 
-    // 渲染沉浸式动态星夜极光背景
-    drawImmersiveBackground(dt);
+    drawGuofengPanorama(dt);
 
-    // 渲染前景天气与按钮互动微粒
     fxCtx.clearRect(0, 0, width, height);
     const globalBreeze = Math.sin(clock) * (currentMode === 'blizzard' ? 0.55 : 0.22);
 
@@ -748,8 +827,8 @@
             p.y,
             p.r,
             p.rot,
-            `rgba(182, 212, 246, ${(p.alpha * 0.85).toFixed(3)})`,
-            1.08
+            `rgba(224, 232, 236, ${(p.alpha * 0.82).toFixed(3)})`,
+            1.05
           );
         } else {
           drawSoftSnowDot(p.x, p.y, p.r, p.alpha);
@@ -764,8 +843,8 @@
         fxCtx.beginPath();
         fxCtx.moveTo(p.x, p.y);
         fxCtx.lineTo(p.x - p.vx * 1.4, p.y - p.len);
-        fxCtx.strokeStyle = `rgba(168, 198, 232, ${p.alpha.toFixed(3)})`;
-        fxCtx.lineWidth = 1.1;
+        fxCtx.strokeStyle = `rgba(182, 212, 214, ${p.alpha.toFixed(3)})`;
+        fxCtx.lineWidth = 1.05;
         fxCtx.lineCap = 'round';
         fxCtx.stroke();
       } else if (p.type === 'sun') {
@@ -780,8 +859,8 @@
         const pulse = 0.65 + 0.35 * Math.sin(p.phase);
         const a = p.alpha * pulse;
         const grad = fxCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.2);
-        grad.addColorStop(0, `rgba(250, 206, 126, ${a.toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(250, 206, 126, 0)');
+        grad.addColorStop(0, `rgba(246, 204, 128, ${a.toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(246, 204, 128, 0)');
         fxCtx.beginPath();
         fxCtx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2);
         fxCtx.fillStyle = grad;
@@ -799,7 +878,7 @@
       const fade = s.age > s.maxAge * 0.75 ? 1 - (s.age - s.maxAge * 0.75) / (s.maxAge * 0.25) : 1;
       fxCtx.beginPath();
       fxCtx.ellipse(s.x, s.y, s.r * 1.25, s.r * 0.78, 0, 0, Math.PI * 2);
-      fxCtx.fillStyle = `rgba(248, 252, 255, ${(0.94 * fade).toFixed(3)})`;
+      fxCtx.fillStyle = `rgba(250, 248, 242, ${(0.92 * fade).toFixed(3)})`;
       fxCtx.fill();
     }
 
@@ -826,20 +905,20 @@
           b.y,
           b.r * (1 - progress * 0.2),
           b.rot,
-          `rgba(164, 208, 252, ${alpha.toFixed(3)})`,
-          1.2
+          `rgba(214, 232, 238, ${alpha.toFixed(3)})`,
+          1.15
         );
       } else if (b.kind === 'powder') {
         drawSoftSnowDot(b.x, b.y, b.r * (1 - progress * 0.25), alpha);
       } else if (b.kind === 'goldspark') {
         fxCtx.beginPath();
         fxCtx.arc(b.x, b.y, b.r * 0.9, 0, Math.PI * 2);
-        fxCtx.fillStyle = `rgba(246, 208, 132, ${alpha.toFixed(3)})`;
+        fxCtx.fillStyle = `rgba(238, 196, 118, ${alpha.toFixed(3)})`;
         fxCtx.fill();
       } else if (b.kind === 'raindrop') {
         fxCtx.beginPath();
         fxCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-        fxCtx.fillStyle = `rgba(165, 200, 236, ${alpha.toFixed(3)})`;
+        fxCtx.fillStyle = `rgba(182, 214, 218, ${alpha.toFixed(3)})`;
         fxCtx.fill();
       }
     }

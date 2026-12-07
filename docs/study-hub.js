@@ -35,55 +35,55 @@
       id: 'f-1',
       avatar: '🦊',
       name: '阿树',
-      level: 'Lv.14',
+      level: '卷十四',
       stateType: 'online',
-      activity: '专注高数核心章 · 42m',
-      pokeReply: '阿树拍了拍你：「这节看完咱们一起去抽夜宵！」'
+      activity: '挑灯温习高数 · 四十二刻',
+      pokeReply: '阿树传音于你：「待此卷读罢，同去膳房翻牌夜宵如何！」'
     },
     {
       id: 'f-2',
       avatar: '🐱',
       name: '林小满',
-      level: 'Lv.9',
+      level: '卷九',
       stateType: 'eating',
-      activity: '正在抽晚饭 · 螺蛳粉',
-      pokeReply: '林小满：「刚抽到炸蛋螺蛳粉，汤头绝了，你也快抽一签！」'
+      activity: '膳房翻牌中 · 螺蛳粉',
+      pokeReply: '林小满传音：「方才翻出炸蛋螺蛳粉，汤鲜味美，你也快试一签！」'
     },
     {
       id: 'f-3',
       avatar: '🦉',
       name: '陆星河',
-      level: 'Lv.19',
+      level: '卷十九',
       stateType: 'online',
-      activity: '刷算法题冲刺中 · 65m',
-      pokeReply: '陆星河比了个耶：「稳住节奏，今天的目标马上拿下了！」'
+      activity: '推演算法题集 · 六十五分',
+      pokeReply: '陆星河拱手一笑：「心定则神凝，今日功课指日可成！」'
     },
     {
       id: 'f-4',
       avatar: '🐰',
       name: '陈知夏',
-      level: 'Lv.11',
+      level: '卷十一',
       stateType: 'gaming',
-      activity: '课间 2048 放松 · 1024分',
-      pokeReply: '陈知夏：「学累了合一把 2048，脑子瞬间清醒～」'
+      activity: '闲庭博戏 2048 · 千分',
+      pokeReply: '陈知夏：「温书倦了来博戏一局，神清气爽～」'
     },
     {
       id: 'f-5',
       avatar: '🐼',
       name: '周末末',
-      level: 'Lv.7',
+      level: '卷七',
       stateType: 'online',
-      activity: '背核心词汇 · 28m',
-      pokeReply: '周末末：「背完最后 30 个单词就去整点热乎的！」'
+      activity: '诵记番邦词汇 · 二十八分',
+      pokeReply: '周末末：「再记完这三十言，便去寻一碗热汤面！」'
     },
     {
       id: 'f-6',
       avatar: '🦦',
       name: '江晚舟',
-      level: 'Lv.12',
+      level: '卷十二',
       stateType: 'idle',
-      activity: '刚喝完茶树菇排骨汤',
-      pokeReply: '江晚舟：「外面飘雪喝碗热汤太舒服啦，记得劳逸结合。」'
+      activity: '刚饮罢茶树菇排骨炖盅',
+      pokeReply: '江晚舟：「窗外瑞雪纷飞，饮一盅热汤最是熨帖，莫要太劳累。」'
     }
   ];
 
@@ -510,7 +510,7 @@
     if (!els.lobbyFriendsList) return;
     const onlineCount = hubState.friends.filter((f) => f.stateType !== 'idle').length;
     if (els.friendsOnlineBadge) {
-      els.friendsOnlineBadge.textContent = `${onlineCount} 在线`;
+      els.friendsOnlineBadge.textContent = `${onlineCount} 在席`;
     }
 
     els.lobbyFriendsList.innerHTML = '';
@@ -545,7 +545,7 @@
 
       const actSpan = document.createElement('span');
       actSpan.className = 'friend-activity';
-      actSpan.textContent = isMate ? '正在与你同桌陪学中' : friend.activity;
+      actSpan.textContent = isMate ? '正于案旁与你伴读中' : friend.activity;
 
       txt.appendChild(nameRow);
       txt.appendChild(actSpan);
@@ -558,8 +558,8 @@
       const pokeBtn = document.createElement('button');
       pokeBtn.type = 'button';
       pokeBtn.className = 'friend-act-btn';
-      pokeBtn.textContent = '戳一戳';
-      pokeBtn.title = `向 ${friend.name} 打招呼`;
+      pokeBtn.textContent = '传音';
+      pokeBtn.title = `向 ${friend.name} 飞鸽传音`;
       pokeBtn.addEventListener('click', () => {
         if (els.companionStatusFooter) {
           els.companionStatusFooter.textContent = friend.pokeReply;
@@ -570,15 +570,15 @@
       const mateBtn = document.createElement('button');
       mateBtn.type = 'button';
       mateBtn.className = 'friend-act-btn';
-      mateBtn.textContent = isMate ? '同桌中' : '同桌';
-      mateBtn.title = isMate ? '点击取消同桌陪学' : `邀约 ${friend.name} 一起学一会`;
+      mateBtn.textContent = isMate ? '伴读中' : '伴读';
+      mateBtn.title = isMate ? '点击辞别伴读' : `邀约 ${friend.name} 红袖添香同案温书`;
       mateBtn.addEventListener('click', () => {
         if (hubState.deskMateId === friend.id) {
           hubState.deskMateId = '';
-          toast(`已结束与 ${friend.name} 的同桌陪伴`);
+          toast(`已辞别与 ${friend.name} 的同案伴读`);
         } else {
           hubState.deskMateId = friend.id;
-          toast(`已邀约「${friend.name}」成为同桌搭子！点中间「学一会」开冲吧`);
+          toast(`已邀「${friend.name}」同案伴读！点中央「学一会」开卷吧`);
         }
         renderLobbyState();
         syncProfileToTopNavAndGreeting();
@@ -593,6 +593,16 @@
     });
   }
 
+  function getShichenName(hour) {
+    const names = [
+      '子时夜阑', '丑时星微', '寅时平旦', '卯时日出',
+      '辰时食时', '巳时隅中', '午时日正', '未时日昳',
+      '申时哺时', '酉时日入', '戌时黄昏', '亥时人定'
+    ];
+    const idx = Math.floor(((hour + 1) % 24) / 2);
+    return names[idx] || '清嘉时分';
+  }
+
   function renderLobbyCenterAndSparkline() {
     const p = hubState.profile;
     const activeGoal = getActiveGoal();
@@ -600,33 +610,38 @@
     const m = computeWeeklyMetrics();
 
     const hour = new Date().getHours();
-    let headline = `${p.nickname}，先学一会还是吃点东西？`;
-    if (hour >= 6 && hour < 11) headline = `早安 ${p.nickname}，开启元气满满的一局吧`;
-    else if (hour >= 11 && hour < 14) headline = `饭点到啦 ${p.nickname}，先吃饱还是再冲一会？`;
-    else if (hour >= 18 && hour < 23) headline = `夜色正好 ${p.nickname}，静下心学一会或犒劳自己`;
+    const shichen = getShichenName(hour);
+    if (els.lobbySeasonTag) {
+      els.lobbySeasonTag.textContent = `岁暮冬安 · ${shichen}`;
+    }
+
+    let headline = `${p.nickname}，先温书一卷，抑或用膳解馋？`;
+    if (hour >= 5 && hour < 11) headline = `晨光清朗 · ${p.nickname}，宜开卷温书`;
+    else if (hour >= 11 && hour < 14) headline = `午时烟火起 · ${p.nickname}，先用膳还是再读片刻？`;
+    else if (hour >= 18 || hour < 5) headline = `夜色清嘉 · ${p.nickname}，宜围炉温书或小酌热汤`;
 
     if (els.lobbyHeroTitle) els.lobbyHeroTitle.textContent = headline;
     if (els.lobbyHeroSubtitle) {
-      els.lobbyHeroSubtitle.textContent = `当前锁定目标：「${activeGoal.title}」 · 本周已累计专注 ${formatDurationHuman(m.weekTotalMins)}`;
+      els.lobbyHeroSubtitle.textContent = `案头功课：「${activeGoal.title}」 · 本周已修习 ${formatDurationHuman(m.weekTotalMins)}`;
     }
 
     if (els.heroStudyBtnSub) {
       els.heroStudyBtnSub.textContent = hubState.isRunning
-        ? `专注进行中 · ${els.navLiveTimerText.textContent}`
-        : `目标：${activeGoal.title}`;
+        ? `修习计时中 · ${els.navLiveTimerText.textContent}`
+        : `功课：${activeGoal.title}`;
     }
 
     if (els.activeDeskMatePill) {
       if (mate) {
         els.activeDeskMatePill.classList.remove('hidden');
-        els.activeDeskMateText.textContent = `${mate.avatar} ${mate.name} 正在陪你同桌自习`;
+        els.activeDeskMateText.textContent = `${mate.avatar} ${mate.name} 正于案旁与你伴读`;
       } else {
         els.activeDeskMatePill.classList.add('hidden');
       }
     }
 
     if (els.lobbyChartMiniStat) {
-      els.lobbyChartMiniStat.textContent = `本周 ${formatDurationHuman(m.weekTotalMins)} · 今日达成 ${m.todayPct}%`;
+      els.lobbyChartMiniStat.textContent = `本周 ${formatDurationHuman(m.weekTotalMins)} · 今日功课 ${m.todayPct}%`;
     }
 
     drawLobbyMiniSparkline(m);
@@ -1537,7 +1552,7 @@
 
     els.navUserAvatar.textContent = p.avatar;
     els.navUserName.textContent = p.nickname;
-    if (els.navUserLevel) els.navUserLevel.textContent = `Lv.${level}`;
+    if (els.navUserLevel) els.navUserLevel.textContent = `卷${level}`;
     if (els.navUserRoleSub) els.navUserRoleSub.textContent = p.role;
 
     const hour = new Date().getHours();
