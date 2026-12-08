@@ -387,7 +387,16 @@
     }
   }
 
-  function resetDeciderForCurrentContext() {
+  function isOracleCurrentlyVisible() {
+    if (state.activePage !== 'oracle') return false;
+    if (window.FoodieHub && window.FoodieHub.getActiveModule) {
+      return window.FoodieHub.getActiveModule() === 'eat';
+    }
+    const eatPane = document.getElementById('module-eat');
+    return Boolean(eatPane && !eatPane.hidden);
+  }
+
+  function resetDeciderForCurrentContext({ autoRollSolo = false } = {}) {
     if (state.isRolling) return;
     const sc = getActiveScenario();
 
@@ -402,6 +411,10 @@
           showDeciderSubView('verdict');
           return;
         }
+      }
+      if (autoRollSolo) {
+        handleStartSoloDecide(false);
+        return;
       }
       if (els.deciderSoloSubtext) {
         els.deciderSoloSubtext.textContent = `已按「1人 · ${sc.label}」备好候选好菜，点一下直接替你锁定这顿吃啥。`;
@@ -709,7 +722,7 @@
   // =====================================================
   // 页面切换与人数/场景同步
   // =====================================================
-  function switchPage(pageId) {
+  function switchPage(pageId, opts = {}) {
     if (!pageId || pageId === 'feed') {
       if (window.FoodieHub && window.FoodieHub.switchModule) {
         window.FoodieHub.switchModule('lobby');
@@ -740,7 +753,10 @@
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    if (pageId === 'oracle') resetDeciderForCurrentContext();
+    if (pageId === 'oracle') {
+      const shouldAutoRoll = opts.autoStart !== undefined ? Boolean(opts.autoStart) : true;
+      resetDeciderForCurrentContext({ autoRollSolo: shouldAutoRoll });
+    }
     if (pageId === 'scene') renderScenePage();
     if (pageId === 'atlas') renderAtlasPage();
     if (pageId === 'feed' && window.EatFeed && window.EatFeed.ensureLoaded) {
@@ -812,7 +828,9 @@
     state.diners = clamped;
     ensureValidPool();
     renderScenePage();
-    if (state.activePage === 'oracle') resetDeciderForCurrentContext();
+    if (state.activePage === 'oracle') {
+      resetDeciderForCurrentContext({ autoRollSolo: isOracleCurrentlyVisible() });
+    }
     if (window.EatFeed && window.EatFeed.onContextChanged) window.EatFeed.onContextChanged();
     if (window.FoodieHub && window.FoodieHub.syncContextPill) window.FoodieHub.syncContextPill();
   }
@@ -822,7 +840,9 @@
     state.scenarioId = scenarioId;
     ensureValidPool();
     renderScenePage();
-    if (state.activePage === 'oracle') resetDeciderForCurrentContext();
+    if (state.activePage === 'oracle') {
+      resetDeciderForCurrentContext({ autoRollSolo: isOracleCurrentlyVisible() });
+    }
     if (window.EatFeed && window.EatFeed.onContextChanged) window.EatFeed.onContextChanged();
     if (window.FoodieHub && window.FoodieHub.syncContextPill) window.FoodieHub.syncContextPill();
   }
@@ -967,7 +987,7 @@
     if (els.modeSoloDecideBtn) {
       els.modeSoloDecideBtn.addEventListener('click', () => {
         if (state.diners !== 1) setDiners(1);
-        else resetDeciderForCurrentContext();
+        else resetDeciderForCurrentContext({ autoRollSolo: true });
       });
     }
     if (els.modeGroupDecideBtn) {
@@ -1054,7 +1074,7 @@
 
   window.EatModule = Object.freeze({
     showToast,
-    openSubPage: (pageId) => switchPage(pageId || 'oracle'),
+    openSubPage: (pageId, opts) => switchPage(pageId || 'oracle', opts),
     setDinersCount: (cnt) => setDiners(cnt),
     setScenario: (scenarioId) => {
       if (data.scenarios.some((s) => s.id === scenarioId)) setScenario(scenarioId);

@@ -811,8 +811,10 @@
       switchModule('lobby');
       return;
     }
-    if (window.EatModule && window.EatModule.openSubPage) window.EatModule.openSubPage(page);
     switchModule('eat');
+    if (window.EatModule && window.EatModule.openSubPage) {
+      window.EatModule.openSubPage(page, { autoStart: true });
+    }
   }
 
   function jumpToDishInFeed(dishId) {
