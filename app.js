@@ -43,7 +43,7 @@
   })();
 
   const state = {
-    activePage: 'feed', // 'feed' | 'oracle' | 'scene' | 'atlas'
+    activePage: 'oracle', // 'oracle' | 'scene' | 'atlas' (刷美食已合一至首页叠卡)
     deciderStage: 'idle', // 'idle' | 'group_ban' | 'rolling' | 'verdict'
     diners: 1,
     scenarioId: 'quick-lunch',
@@ -710,6 +710,12 @@
   // 页面切换与人数/场景同步
   // =====================================================
   function switchPage(pageId) {
+    if (!pageId || pageId === 'feed') {
+      if (window.FoodieHub && window.FoodieHub.switchModule) {
+        window.FoodieHub.switchModule('lobby');
+        return;
+      }
+    }
     if (!els.pages[pageId]) return;
     state.activePage = pageId;
 
@@ -1027,9 +1033,8 @@
     }
     if (els.saveSceneGoDrawBtn) {
       els.saveSceneGoDrawBtn.addEventListener('click', () => {
-        switchPage('feed');
-        if (window.EatFeed && window.EatFeed.onContextChanged) {
-          window.EatFeed.onContextChanged();
+        if (window.FoodieHub && window.FoodieHub.switchModule) {
+          window.FoodieHub.switchModule('lobby');
         }
       });
     }
@@ -1049,7 +1054,7 @@
 
   window.EatModule = Object.freeze({
     showToast,
-    openSubPage: (pageId) => switchPage(pageId || 'feed'),
+    openSubPage: (pageId) => switchPage(pageId || 'oracle'),
     setDinersCount: (cnt) => setDiners(cnt),
     setScenario: (scenarioId) => {
       if (data.scenarios.some((s) => s.id === scenarioId)) setScenario(scenarioId);

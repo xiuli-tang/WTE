@@ -9,7 +9,7 @@
   />
   <meta name="referrer" content="no-referrer" />
   <title>今天吃什么 · 3秒终结选餐纠结</title>
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body data-scene="guofeng-shanshui">
   <!-- 底层：全屏温润淡彩山水画布 -->
@@ -157,26 +157,29 @@
               </div>
             </div>
 
-            <article class="preview-card front" id="previewFrontCard" tabindex="0" aria-label="今日推荐美食卡">
-              <div class="preview-media">
+            <article class="preview-card front" id="previewFrontCard" tabindex="0" aria-label="今日推荐美食卡，支持滚轮或方向键切换">
+              <div class="preview-media" id="previewMediaArea">
                 <img class="preview-img" id="previewFrontImg" src="assets/dishes/rn-3.jpg" alt="柳州炸蛋螺蛳粉" />
                 <span class="preview-ribbon" id="previewRibbon">米粉米线 · 今日推荐</span>
+                <button type="button" class="preview-prev-pill hidden" id="previewPrevBtn" title="回看上一道 (↑)">
+                  ← 上一道
+                </button>
               </div>
               <div class="preview-body">
                 <h3 class="preview-name" id="previewFrontName">柳州炸蛋螺蛳粉</h3>
                 <p class="preview-tags" id="previewFrontTags">必加炸蛋 · 酸辣过瘾 · 10分钟出餐</p>
               </div>
               <div class="preview-hints">
-                <button type="button" class="swipe-hint left" id="previewSkipBtn" title="没感觉，换下一道">
+                <button type="button" class="swipe-hint left" id="previewSkipBtn" title="没感觉，换下一道 (← / 滚轮向下)">
                   <span class="hint-arrow" aria-hidden="true">←</span>
                   <span>换一道</span>
                 </button>
                 <span class="hint-divider" aria-hidden="true"></span>
-                <button type="button" class="swipe-hint mid" id="previewWantBtn" title="加入我的想吃清单">
+                <button type="button" class="swipe-hint mid" id="previewWantBtn" title="加入我的想吃清单 (→)">
                   <span>🤍 想吃</span>
                 </button>
                 <span class="hint-divider" aria-hidden="true"></span>
-                <button type="button" class="swipe-hint right" id="previewDecideBtn" title="拍板吃它，拆解外卖搜索词">
+                <button type="button" class="swipe-hint right" id="previewDecideBtn" title="拍板吃它，拆解外卖搜索词 (Enter)">
                   <span>就吃它</span>
                   <span class="hint-arrow" aria-hidden="true">→</span>
                 </button>
@@ -184,16 +187,16 @@
             </article>
           </div>
 
-          <!-- 底部双主 CTA：1) 慢慢挑 → 刷美食   2) 不想动脑 → 替我拍板 -->
+          <!-- 底部互补双出口：上方叠卡即「刷美食」，底部仅保留互补的「一锤定音」与「全景菜单」 -->
           <div class="hok-dual-core-cta lobby-v2-cta">
-            <button type="button" class="core-battle-btn core-eat-btn" id="heroCoreFeedBtn">
-              <span class="core-btn-icon" aria-hidden="true">🔥</span>
-              <span class="core-btn-title">刷美食</span>
+            <button type="button" class="core-battle-btn core-eat-btn" id="heroCoreDrawBtn" title="1.5 秒老虎机一锤定音 / 多人排除博弈">
+              <span class="core-btn-icon" aria-hidden="true">⚡</span>
+              <span class="core-btn-title">懒得挑？替我拍板</span>
             </button>
 
-            <button type="button" class="core-battle-btn core-study-btn" id="heroCoreDrawBtn">
-              <span class="core-btn-icon" aria-hidden="true">⚡</span>
-              <span class="core-btn-title">替我拍板</span>
+            <button type="button" class="core-battle-btn core-study-btn" id="heroCoreAtlasBtn" title="按分类平铺浏览全部 237 道菜品">
+              <span class="core-btn-icon" aria-hidden="true">📖</span>
+              <span class="core-btn-title">全部菜单</span>
             </button>
           </div>
         </div>
@@ -323,19 +326,17 @@
     </div>
 
     <!-- =====================================================
-         VIEW 1: 选餐工作台（🔥 刷美食 ｜ ⚡ 替我拍板 ｜ 📜 全部菜单）
+         VIEW 1: 选餐工作台（⚡ 替我拍板 ｜ 📖 全部菜单）
+         首页本身即承担「刷美食」抽卡挑菜，二级工作台仅保留互补模式，彻底去套娃
          ===================================================== -->
     <section class="module-pane immersive-scene-pane" id="module-eat" hidden>
       <div class="eat-immersive-toolbar eat-clean-toolbar">
         <nav class="nav-links eat-sub-tabs eat-segmented-tabs" role="tablist" aria-label="选餐方式切换">
-          <button type="button" class="nav-link active" role="tab" aria-selected="true" data-page="feed" id="tabFeed">
-            🔥 刷美食
-          </button>
-          <button type="button" class="nav-link" role="tab" aria-selected="false" data-page="oracle" id="tabOracle">
+          <button type="button" class="nav-link active" role="tab" aria-selected="true" data-page="oracle" id="tabOracle">
             ⚡ 替我拍板
           </button>
           <button type="button" class="nav-link" role="tab" aria-selected="false" data-page="atlas" id="tabAtlas">
-            📜 全部菜单 (237)
+            📖 全部菜单 (237)
           </button>
           <button type="button" class="nav-link hidden" role="tab" aria-selected="false" data-page="scene" id="tabScene">
             就餐设置
@@ -343,8 +344,8 @@
         </nav>
       </div>
 
-      <!-- SUB-PAGE 0: 刷美食（想自己看图对比时用） -->
-      <div class="page-section active" id="page-feed" role="tabpanel" aria-labelledby="tabFeed">
+      <!-- 旧版独立刷美食页已归并入首页叠卡主舞台 -->
+      <div class="page-section" id="page-feed" hidden>
         <div class="douyin-feed-workspace">
           <aside class="jade-panel feed-context-rail" id="feedContextRail">
             <div class="rail-header">
@@ -446,7 +447,7 @@
            - 单人模式（1人）：1.5 秒命运滚轮闪选定格 + 本餐仅限反悔 1 次（稀缺爽感）
            - 多人模式（2人+）：3 个方向先划掉（Ban）最不想吃的 1 个 + 秒开真命天菜 + 生成今日饭局判决书
            ===================================================== -->
-      <div class="page-section" id="page-oracle" role="tabpanel" aria-labelledby="tabOracle" hidden>
+      <div class="page-section active" id="page-oracle" role="tabpanel" aria-labelledby="tabOracle">
         <div class="decider-arena">
           <!-- 顶部轻量单人/多人模式切换胶囊（与全局就餐人数自动双向联动） -->
           <div class="decider-mode-bar">
@@ -614,7 +615,7 @@
           <div class="confirm-row">
             <span class="pool-note" id="scenePoolStat">当前共有 150 道候选菜</span>
             <button type="button" class="hok-primary-btn" id="saveSceneGoDrawBtn">
-              保存去刷美食
+              保存并回首页挑菜
             </button>
           </div>
         </div>
@@ -652,7 +653,7 @@
         </div>
         <div class="study-break-shortcuts">
           <button type="button" class="hok-primary-btn btn-sm" id="profileGoFeedBtn">
-            🔥 去刷美食
+            ← 回首页挑菜
           </button>
         </div>
       </div>
@@ -774,12 +775,12 @@
     </section>
   </main>
 
-  <script src="data.js?v=21"></script>
-  <script src="weather-fx.js?v=21"></script>
-  <script src="vendor/supabase.min.js?v=21"></script>
-  <script src="supabase-live.js?v=21"></script>
-  <script src="app.js?v=21"></script>
-  <script src="eat-feed.js?v=21"></script>
-  <script src="foodie-hub.js?v=21"></script>
+  <script src="data.js?v=22"></script>
+  <script src="weather-fx.js?v=22"></script>
+  <script src="vendor/supabase.min.js?v=22"></script>
+  <script src="supabase-live.js?v=22"></script>
+  <script src="app.js?v=22"></script>
+  <script src="eat-feed.js?v=22"></script>
+  <script src="foodie-hub.js?v=22"></script>
 </body>
 </html>

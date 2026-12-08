@@ -5899,6 +5899,29 @@ body {
   background: rgba(206, 102, 74, 0.92);
 }
 
+.preview-prev-pill {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.88);
+  border: 1px solid rgba(214, 204, 190, 0.85);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #4D453E;
+  font-size: 0.68rem;
+  font-weight: 680;
+  box-shadow: 0 2px 8px rgba(46, 38, 30, 0.08);
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.preview-prev-pill:hover {
+  background: #FFFFFF;
+  color: #C25D3D;
+  transform: translateY(-1px);
+}
+
 .preview-body {
   padding: 11px 6px 9px;
   text-align: left;
@@ -5975,26 +5998,27 @@ body {
   font-size: 0.82rem;
 }
 
-/* 5. 底部双主 CTA 按钮（居中并列，总宽 368px 与上方卡片叠层对齐） */
+/* 5. 底部互补双出口按钮（居中并列：左「⚡ 懒得挑？替我拍板」+ 右「📖 全部菜单」） */
 .hok-dual-core-cta.lobby-v2-cta {
   display: grid;
-  grid-template-columns: 1.12fr 1fr;
-  gap: 14px;
-  width: 368px;
+  grid-template-columns: 1.38fr 1fr;
+  gap: 12px;
+  width: 386px;
   max-width: 100%;
   margin: 2px auto 0;
   padding-top: 0;
 }
 
 .lobby-v2-cta .core-battle-btn {
-  height: 54px;
-  padding: 0 20px;
+  height: 52px;
+  padding: 0 15px;
   border-radius: 16px;
   display: inline-flex;
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
+  white-space: nowrap;
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
 }
 
@@ -6037,14 +6061,14 @@ body {
 }
 
 .lobby-v2-cta .core-btn-icon {
-  font-size: 1.16rem;
+  font-size: 1.08rem;
   line-height: 1;
 }
 
 .lobby-v2-cta .core-btn-title {
-  font-size: 1.04rem;
+  font-size: 0.95rem;
   font-weight: 760;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   color: #FFFFFF;
 }
 
