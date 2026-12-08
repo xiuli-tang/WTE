@@ -9,7 +9,7 @@
   />
   <meta name="referrer" content="no-referrer" />
   <title>今天吃什么 · 3秒终结选餐纠结</title>
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
 </head>
 <body data-scene="guofeng-shanshui">
   <!-- 底层：全屏温润淡彩山水画布 -->
@@ -291,46 +291,32 @@
     </aside>
 
     <!-- =====================================================
-         全局「就吃它 / 就吃这个」终局落地弹窗：深度语义拆词 + 附近门店点餐指引 + 今日已定
+         全局「就吃这顿」确认弹窗（精简 4 块结构）
          ===================================================== -->
     <div class="decide-modal-backdrop hidden" id="decideMealBackdrop">
       <div class="decide-modal-card" id="decideMealSheet" role="dialog" aria-modal="true" aria-labelledby="decideDishTitle">
         <div class="decide-modal-head">
-          <span class="decide-eyebrow">🥢 拍板就吃它 · 已拆好外卖核心搜索词</span>
+          <h3 class="decide-modal-title">就吃这顿</h3>
           <button type="button" class="fav-drawer-close" id="decideCloseBtn" aria-label="关闭">×</button>
         </div>
 
         <div class="decide-dish-summary">
           <img class="decide-dish-img" id="decideDishImg" src="assets/dishes/rn-1.jpg" alt="" />
-          <div class="decide-dish-meta">
-            <h2 class="decide-dish-title" id="decideDishTitle">浓汤番茄肥牛米线</h2>
-            <p class="decide-dish-tip" id="decideDishTip">加一份响铃卷泡进番茄汤 3 秒捞起最绝。</p>
-          </div>
+          <h2 class="decide-dish-title" id="decideDishTitle">浓汤番茄肥牛米线</h2>
         </div>
 
         <div class="decide-kw-block">
-          <span class="decide-kw-label">点任一核心词直接复制（已自动剥离长修饰词，外卖搜店命中率更高）：</span>
+          <span class="decide-kw-label">点击复制外卖搜索词：</span>
           <div class="decide-kw-list" id="decideKeywordsList"></div>
-          <p class="decide-copy-echo" id="decideCopyEcho">点击上方任一关键词即可复制</p>
-        </div>
-
-        <div class="decide-nearby-guide">
-          <span class="guide-step">① 点词条复制</span>
-          <span class="guide-sep">→</span>
-          <span class="guide-step">② 打开美团 / 饿了么 / 点评粘贴</span>
-          <span class="guide-sep">→</span>
-          <span class="guide-step">③ 选附近 30 分钟达高分店</span>
+          <p class="decide-copy-echo copied" id="decideCopyEcho">✓ 已复制「番茄肥牛米线」，去外卖 App 粘贴即可</p>
         </div>
 
         <div class="decide-modal-actions">
-          <button type="button" class="hok-primary-btn decide-main-copy" id="decidePrimaryCopyBtn">
-            📋 复制核心词去搜外卖
-          </button>
-          <button type="button" class="hok-ghost-btn" id="decidePinTodayBtn">
-            📌 记入这顿已定
+          <button type="button" class="hok-primary-btn" id="decidePinTodayBtn">
+            定为今日午餐
           </button>
           <button type="button" class="hok-ghost-btn" id="decideToggleFavBtn">
-            🤍 存入想吃清单
+            🤍 加入想吃清单
           </button>
         </div>
       </div>
@@ -788,12 +774,12 @@
     </section>
   </main>
 
-  <script src="data.js?v=20"></script>
-  <script src="weather-fx.js?v=20"></script>
-  <script src="vendor/supabase.min.js?v=20"></script>
-  <script src="supabase-live.js?v=20"></script>
-  <script src="app.js?v=20"></script>
-  <script src="eat-feed.js?v=20"></script>
-  <script src="foodie-hub.js?v=20"></script>
+  <script src="data.js?v=21"></script>
+  <script src="weather-fx.js?v=21"></script>
+  <script src="vendor/supabase.min.js?v=21"></script>
+  <script src="supabase-live.js?v=21"></script>
+  <script src="app.js?v=21"></script>
+  <script src="eat-feed.js?v=21"></script>
+  <script src="foodie-hub.js?v=21"></script>
 </body>
 </html>

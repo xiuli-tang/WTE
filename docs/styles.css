@@ -6831,7 +6831,7 @@ body {
   margin-top: 14px;
 }
 
-/* 6. 全局「拍板定餐 · 外卖拆词助手」落地弹窗 */
+/* 6. 全局「就吃这顿」确认弹窗（精简 4 块结构） */
 .decide-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -6847,8 +6847,8 @@ body {
 
 .decide-modal-card {
   width: 100%;
-  max-width: 448px;
-  padding: 20px 22px 22px;
+  max-width: 420px;
+  padding: 18px 20px 20px;
   border-radius: 22px;
   background: #FFFDF9;
   border: 1px solid #DFD5C6;
@@ -6860,57 +6860,50 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
-.decide-eyebrow {
-  font-size: 0.8rem;
-  font-weight: 740;
-  color: #B85E43;
+.decide-modal-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 780;
+  color: #2E2823;
+  letter-spacing: 0.01em;
 }
 
 .decide-dish-summary {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px;
-  border-radius: 16px;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 15px;
   background: #F7F3EB;
   border: 1px solid #EAE2D5;
-  margin-bottom: 16px;
+  margin-bottom: 15px;
 }
 
 .decide-dish-img {
-  width: 68px;
-  height: 68px;
-  border-radius: 13px;
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
   object-fit: contain;
   background: #FFFFFF;
   border: 1px solid #ECE3D6;
   flex-shrink: 0;
 }
 
-.decide-dish-meta {
-  min-width: 0;
-  flex: 1;
-}
-
 .decide-dish-title {
-  margin: 0 0 4px;
-  font-size: 1.08rem;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 1.02rem;
   font-weight: 780;
+  line-height: 1.35;
   color: #2E2823;
 }
 
-.decide-dish-tip {
-  margin: 0;
-  font-size: 0.77rem;
-  line-height: 1.48;
-  color: #6D645B;
-}
-
 .decide-kw-block {
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .decide-kw-label {
@@ -6918,7 +6911,7 @@ body {
   font-size: 0.76rem;
   font-weight: 650;
   color: #6B6258;
-  margin-bottom: 9px;
+  margin-bottom: 8px;
 }
 
 .decide-kw-list {
@@ -6931,8 +6924,8 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
-  border-radius: 12px;
+  padding: 6px 13px;
+  border-radius: 999px;
   background: #F5F1E8;
   border: 1.5px solid #E1D8CA;
   color: #3A332C;
@@ -6952,18 +6945,18 @@ body {
 }
 
 .kw-word {
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 740;
   color: #2E2823;
 }
 
 .kw-tag {
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: 999px;
   background: rgba(111, 150, 142, 0.15);
   color: #4D746C;
-  font-size: 0.66rem;
-  font-weight: 680;
+  font-size: 0.65rem;
+  font-weight: 700;
 }
 
 .decide-kw-chip.active .kw-tag {
@@ -6972,8 +6965,9 @@ body {
 }
 
 .decide-copy-echo {
-  margin: 10px 0 0;
-  font-size: 0.74rem;
+  margin: 9px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
   color: #8A8177;
 }
 
@@ -6984,19 +6978,26 @@ body {
 
 .decide-modal-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 10px;
 }
 
-.decide-main-copy {
-  grid-column: 1 / -1;
+.decide-modal-actions button {
   height: 44px;
+  padding: 0 12px;
+  border-radius: 13px;
+  font-size: 0.86rem;
+  font-weight: 720;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
 }
 
 #decidePinTodayBtn.is-pinned {
-  background: #EAF3F0;
-  border-color: #9BBDB5;
-  color: #3E685F;
+  background: linear-gradient(135deg, #B86E5E, #A35B4B);
+  color: #FFFFFF;
 }
 
 
@@ -7035,27 +7036,6 @@ body {
   font-size: 0.68rem;
   color: #8E8479;
   padding-right: 4px;
-}
-
-/* 终局弹窗：附近搜店三步闭环引导条 */
-.decide-nearby-guide {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 9px 12px;
-  margin-bottom: 15px;
-  border-radius: 12px;
-  background: #F3F7F5;
-  border: 1px solid #CFE0DB;
-  font-size: 0.72rem;
-  font-weight: 640;
-  color: #486B62;
-}
-
-.guide-sep {
-  color: #8FB0A7;
 }
 
 /* =====================================================

@@ -364,15 +364,13 @@
     favDrawerCloseBtn: $('favDrawerCloseBtn'),
     favDrawerProfileBtn: $('favDrawerProfileBtn'),
 
-    // 拍板定餐 · 外卖拆词弹窗
+    // 拍板定餐 · 就吃这顿弹窗
     decideMealBackdrop: $('decideMealBackdrop'),
     decideCloseBtn: $('decideCloseBtn'),
     decideDishImg: $('decideDishImg'),
     decideDishTitle: $('decideDishTitle'),
-    decideDishTip: $('decideDishTip'),
     decideKeywordsList: $('decideKeywordsList'),
     decideCopyEcho: $('decideCopyEcho'),
-    decidePrimaryCopyBtn: $('decidePrimaryCopyBtn'),
     decidePinTodayBtn: $('decidePinTodayBtn'),
     decideToggleFavBtn: $('decideToggleFavBtn'),
 
@@ -477,9 +475,17 @@
   }
 
   // =====================================================
-  // 「选定之后」落地弹窗：外卖核心词拆解 & 定为今日这顿
+  // 「就吃这顿」确认弹窗：核心搜索词即点即复制 & 定为今日{餐别}
   // =====================================================
   let currentSelectedKw = '';
+
+  function getCurrentMealLabel() {
+    const ctx = getCtx();
+    if (ctx.scenarioId === 'quick-lunch') return '午餐';
+    if (ctx.scenarioId === 'late-night') return '夜宵';
+    const slot = getTimeSlot();
+    return { morning: '早餐', lunch: '午餐', afternoon: '下午茶', dinner: '晚餐', night: '夜宵' }[slot] || '这顿';
+  }
 
   function openDecideSheet(dishOrId, catNameHint = '') {
     const dishObj = normalizeDishObject(dishOrId, catNameHint);
@@ -490,9 +496,6 @@
     els.decideDishImg.src = dishObj.image;
     els.decideDishImg.alt = dishObj.name;
     els.decideDishTitle.textContent = dishObj.name;
-    els.decideDishTip.textContent = dishObj.pairing
-      ? `吃法小贴士：${dishObj.pairing}`
-      : `${dishObj.subtitle || '地道好滋味'}（约 ${dishObj.prepTime}）`;
 
     const kws = extractDeliveryKeywords(dishObj);
     currentSelectedKw = (kws[0] && kws[0].word) || dishObj.shortName || dishObj.name;
@@ -502,20 +505,20 @@
       const pill = document.createElement('button');
       pill.type = 'button';
       pill.className = `decide-kw-chip${idx === 0 ? ' active' : ''}`;
-      pill.innerHTML = `<span class="kw-word">${escapeHTML(item.word)}</span><span class="kw-tag">${escapeHTML(item.tag)}</span>`;
+      pill.innerHTML =
+        idx === 0
+          ? `<span class="kw-word">${escapeHTML(item.word)}</span><span class="kw-tag">推荐</span>`
+          : `<span class="kw-word">${escapeHTML(item.word)}</span>`;
       pill.addEventListener('click', () => {
         currentSelectedKw = item.word;
         Array.from(els.decideKeywordsList.children).forEach((c) => c.classList.remove('active'));
         pill.classList.add('active');
-        els.decidePrimaryCopyBtn.textContent = `📋 复制「${currentSelectedKw}」去搜外卖`;
         copySearchKeywordNow(currentSelectedKw, dishObj.id);
       });
       els.decideKeywordsList.appendChild(pill);
     });
 
-    els.decidePrimaryCopyBtn.textContent = `📋 复制「${currentSelectedKw}」去搜外卖`;
-    els.decideCopyEcho.textContent = '点任一词条即可复制，打开美团 / 饿了么 / 大众点评粘贴即搜';
-    els.decideCopyEcho.classList.remove('copied');
+    copySearchKeywordNow(currentSelectedKw, dishObj.id, { silentToast: true, skipTelemetry: true });
 
     syncDecideModalButtons();
     els.decideMealBackdrop.classList.remove('hidden');
@@ -526,12 +529,13 @@
     if (!d) return;
     const isPinned = Boolean(hubState.todayDecided && hubState.todayDecided.id === d.id);
     const liked = isDishLiked(d.id);
+    const mealLabel = getCurrentMealLabel();
     if (els.decidePinTodayBtn) {
-      els.decidePinTodayBtn.textContent = isPinned ? '📌 已定为这顿' : '📌 定为这顿吃它';
+      els.decidePinTodayBtn.textContent = isPinned ? `✓ 已定为今日${mealLabel}` : `定为今日${mealLabel}`;
       els.decidePinTodayBtn.classList.toggle('is-pinned', isPinned);
     }
     if (els.decideToggleFavBtn) {
-      els.decideToggleFavBtn.textContent = liked ? '❤️ 已在想吃清单' : '🤍 存入想吃清单';
+      els.decideToggleFavBtn.textContent = liked ? '❤️ 已在想吃清单' : '🤍 加入想吃清单';
       els.decideToggleFavBtn.classList.toggle('is-liked', liked);
     }
   }
@@ -542,18 +546,20 @@
     }
   }
 
-  async function copySearchKeywordNow(word, dishId) {
+  async function copySearchKeywordNow(word, dishId, opts = {}) {
     try {
       await navigator.clipboard.writeText(word);
     } catch {
       // ignore clipboard restriction
     }
     if (els.decideCopyEcho) {
-      els.decideCopyEcho.textContent = `✓ 已复制「${word}」— 打开美团 / 饿了么 / 大众点评直接粘贴搜索`;
+      els.decideCopyEcho.textContent = `✓ 已复制「${word}」，去外卖 App 粘贴即可`;
       els.decideCopyEcho.classList.add('copied');
     }
-    toast(`已复制搜索词「${word}」`);
-    if (dishId && window.SupabaseLive) {
+    if (!opts.silentToast) {
+      toast(`已复制「${word}」`);
+    }
+    if (dishId && !opts.skipTelemetry && window.SupabaseLive) {
       window.SupabaseLive.sendInteraction({ dishId, action: 'copy', sessionId: 'decide_sheet' }).catch(() => {});
     }
   }
@@ -1601,22 +1607,19 @@
         if (e.target === els.decideMealBackdrop) closeDecideSheet();
       });
     }
-    if (els.decidePrimaryCopyBtn) {
-      els.decidePrimaryCopyBtn.addEventListener('click', () => {
-        const d = hubState.activeDecideDish;
-        if (d && currentSelectedKw) copySearchKeywordNow(currentSelectedKw, d.id);
-      });
-    }
     if (els.decidePinTodayBtn) {
       els.decidePinTodayBtn.addEventListener('click', () => {
         const d = hubState.activeDecideDish;
         if (!d) return;
-        const already = Boolean(hubState.todayDecided && hubState.todayDecided.id === d.id);
-        hubState.todayDecided = already ? null : d;
+        const mealLabel = getCurrentMealLabel();
+        const kwToCopy = currentSelectedKw || d.shortName || d.name;
+        copySearchKeywordNow(kwToCopy, d.id, { silentToast: true });
+        hubState.todayDecided = d;
         safeSaveJSON(KEY_TODAY_DECIDED, hubState.todayDecided);
         syncDecideModalButtons();
         renderTodayDecidedAndWishPreview();
-        toast(already ? '已取消今日定餐标记' : `📌 这顿就吃「${d.shortName}」啦！`);
+        closeDecideSheet();
+        toast(`✓ 已定为今日${mealLabel}，搜索词「${kwToCopy}」已复制`);
       });
     }
     if (els.decideToggleFavBtn) {
