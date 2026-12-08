@@ -6998,3 +6998,632 @@ body {
   border-color: #9BBDB5;
   color: #3E685F;
 }
+
+
+/* =====================================================
+   v20 体验进化层：
+   - 标题 text-wrap: balance 防孤字排版
+   - 首页左栏纯粹单一热选榜呼吸感
+   - 终局弹窗三步附近门店点单指引条
+   - 全新【⚡ 替我拍板】：1人 1.5秒老虎机闪选（限反悔1次） + 2人+ 3选Ban1排除博弈 & 今日饭局判决书
+   ===================================================== */
+
+.balanced-heading {
+  text-wrap: balance;
+}
+
+.period-mini-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #FBF1EB;
+  border: 1px solid rgba(212, 124, 96, 0.36);
+  color: #B85E43;
+  font-size: 0.68rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+.lobby-v2-left .v2-buzz-list {
+  gap: 8px;
+}
+
+.lobby-v2-left .buzz-card {
+  padding: 9px 10px;
+}
+
+.mini-step-hint {
+  font-size: 0.68rem;
+  color: #8E8479;
+  padding-right: 4px;
+}
+
+/* 终局弹窗：附近搜店三步闭环引导条 */
+.decide-nearby-guide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 9px 12px;
+  margin-bottom: 15px;
+  border-radius: 12px;
+  background: #F3F7F5;
+  border: 1px solid #CFE0DB;
+  font-size: 0.72rem;
+  font-weight: 640;
+  color: #486B62;
+}
+
+.guide-sep {
+  color: #8FB0A7;
+}
+
+/* =====================================================
+   全新【⚡ 替我拍板】居中高仪式感竞技场（零右侧冗余勾选墙、零底部长作文）
+   ===================================================== */
+.decider-arena {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.decider-mode-bar {
+  display: flex;
+  justify-content: center;
+}
+
+.decider-mode-pills {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.82);
+  border: 1px solid rgba(202, 192, 178, 0.56);
+}
+
+.decider-mode-btn {
+  padding: 5px 15px;
+  border-radius: 999px;
+  background: transparent;
+  border: none;
+  font-size: 0.78rem;
+  font-weight: 660;
+  color: #72685E;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.decider-mode-btn:hover {
+  color: #332D27;
+}
+
+.decider-mode-btn.active {
+  background: #6E948C;
+  color: #FFFFFF;
+}
+
+.decider-card-shell {
+  width: 100%;
+  padding: 30px 34px 28px;
+  border-radius: 24px;
+  background: rgba(255, 253, 249, 0.9);
+  border: 1px solid rgba(206, 195, 180, 0.72);
+  box-shadow:
+    inset 0 1px 0 #FFFFFF,
+    0 20px 50px rgba(104, 88, 70, 0.1);
+}
+
+.decider-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.decider-emblem {
+  width: 112px;
+  height: 112px;
+  border-radius: 26px;
+  padding: 8px;
+  background: #FFFFFF;
+  border: 1px solid #EAE1D3;
+  box-shadow: 0 10px 26px rgba(116, 98, 78, 0.08);
+  margin-bottom: 16px;
+}
+
+.decider-portal-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 18px;
+}
+
+.decider-quota-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: #FBF1EB;
+  border: 1px solid rgba(212, 124, 96, 0.45);
+  color: #B55B40;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.decider-quota-pill.group-pill {
+  background: #ECF4F1;
+  border-color: #A9C6BE;
+  color: #446B61;
+  margin-bottom: 0;
+}
+
+.decider-heading {
+  margin: 0 0 10px;
+  max-width: 560px;
+  font-size: 1.66rem;
+  font-weight: 820;
+  line-height: 1.3;
+  color: #2E2823;
+}
+
+.decider-subtext {
+  margin: 0 0 22px;
+  max-width: 520px;
+  font-size: 0.89rem;
+  line-height: 1.56;
+  color: #6B6258;
+}
+
+.decider-cta-wrap {
+  margin-top: 2px;
+}
+
+.decider-big-trigger {
+  height: 54px;
+  padding: 0 34px;
+  border-radius: 16px;
+  font-size: 1.05rem;
+  font-weight: 780;
+  letter-spacing: 0.02em;
+  background: linear-gradient(135deg, #DC7957 0%, #C25D3D 100%);
+  box-shadow: 0 14px 30px rgba(194, 93, 61, 0.3);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+.decider-big-trigger:hover {
+  transform: translateY(-3px) scale(1.01);
+  box-shadow: 0 18px 36px rgba(194, 93, 61, 0.38);
+}
+
+/* 多人模式：3 选 Ban 1 排除卡片网格 */
+.group-ban-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.ban-cards-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.ban-option-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 12px 13px;
+  border-radius: 18px;
+  background: #FFFDF9;
+  border: 1.5px solid #E2D9CB;
+  text-align: center;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.25s ease;
+}
+
+.ban-option-card:hover {
+  transform: translateY(-3px);
+  border-color: #D47458;
+  box-shadow: 0 12px 26px rgba(168, 92, 68, 0.14);
+}
+
+.ban-card-art-wrap {
+  position: relative;
+  width: 100%;
+  height: 112px;
+  border-radius: 13px;
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 1px solid #EFE7DC;
+  margin-bottom: 10px;
+}
+
+.ban-card-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ban-strike-badge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(52, 42, 36, 0.68);
+  color: #FFFDF9;
+  font-size: 1rem;
+  font-weight: 820;
+  letter-spacing: 0.06em;
+  opacity: 0;
+  transform: scale(1.18) rotate(-8deg);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ban-option-card.is-banned {
+  opacity: 0.52;
+  border-color: #C7BFB3;
+  transform: scale(0.95);
+}
+
+.ban-option-card.is-banned .ban-strike-badge {
+  opacity: 1;
+  transform: scale(1) rotate(-6deg);
+}
+
+.ban-option-card.is-survivor {
+  border-color: #6E948C;
+  box-shadow: 0 10px 24px rgba(110, 148, 140, 0.2);
+}
+
+.ban-card-body {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.ban-card-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #F2EEE6;
+  color: #7A7065;
+  font-size: 0.67rem;
+  font-weight: 680;
+  margin-bottom: 5px;
+}
+
+.ban-card-title {
+  margin: 0 0 4px;
+  font-size: 0.96rem;
+  font-weight: 780;
+  color: #2F2924;
+}
+
+.ban-card-samples {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #877D72;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ban-action-pill {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #FBF1EB;
+  border: 1px solid rgba(212, 116, 88, 0.38);
+  color: #B85A3F;
+  font-size: 0.72rem;
+  font-weight: 700;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ban-option-card:hover .ban-action-pill {
+  background: #D47458;
+  color: #FFFFFF;
+}
+
+.ban-foot-row {
+  margin-top: 2px;
+}
+
+/* 1.5 秒减速滚轮闪选舞台 */
+.rolling-eyebrow {
+  margin: 0 0 16px;
+  font-size: 0.86rem;
+  font-weight: 720;
+  color: #B85E43;
+}
+
+.slot-reel-window {
+  width: 280px;
+  padding: 14px 16px 16px;
+  border-radius: 20px;
+  background: #FFFFFF;
+  border: 1.5px solid #DFD4C4;
+  box-shadow: 0 16px 38px rgba(102, 84, 66, 0.13);
+  margin-bottom: 18px;
+}
+
+@keyframes slotCardTick {
+  0% { transform: translateY(7px) scale(0.985); opacity: 0.72; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.slot-reel-window.slot-tick {
+  animation: slotCardTick 0.09s ease-out;
+}
+
+.slot-cat-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #F4EFE6;
+  color: #7C7267;
+  font-size: 0.71rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.slot-img-box {
+  width: 152px;
+  height: 152px;
+  margin: 0 auto 10px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 1px solid #EFE7DC;
+  overflow: hidden;
+}
+
+.slot-dish-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
+}
+
+.slot-dish-name {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 780;
+  color: #2E2823;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot-progress-track {
+  width: 260px;
+  height: 6px;
+  border-radius: 999px;
+  background: #EAE3D8;
+  overflow: hidden;
+}
+
+@keyframes slotFillProgress {
+  from { width: 4%; }
+  to { width: 100%; }
+}
+
+.slot-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6E948C, #D67555);
+}
+
+.slot-progress-fill.is-running {
+  animation: slotFillProgress 1.55s cubic-bezier(0.18, 0.82, 0.32, 1) forwards;
+}
+
+/* 拍板定格结果页 */
+.verdict-top-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.verdict-stamp {
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: #FBF0EA;
+  border: 1px solid #E3B6A4;
+  color: #B5573C;
+  font-size: 0.76rem;
+  font-weight: 760;
+}
+
+.verdict-stamp.is-locked {
+  background: #EDF3F1;
+  border-color: #ABC6BF;
+  color: #41685E;
+}
+
+.verdict-quota-tag {
+  font-size: 0.74rem;
+  font-weight: 660;
+  color: #8A8075;
+}
+
+.verdict-hero-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: #FFFFFF;
+  border: 1px solid #EAE1D3;
+  box-shadow: 0 10px 28px rgba(108, 92, 74, 0.07);
+  text-align: left;
+  margin-bottom: 16px;
+}
+
+.verdict-img-wrap {
+  width: 146px;
+  height: 146px;
+  border-radius: 18px;
+  background: #FFFFFF;
+  border: 1px solid #EFE7DC;
+  padding: 6px;
+  flex-shrink: 0;
+}
+
+.verdict-dish-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.verdict-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.verdict-meta {
+  margin: 0 0 6px;
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: #BA6448;
+}
+
+.verdict-title {
+  margin: 0 0 8px;
+  font-size: 1.52rem;
+  font-weight: 820;
+  line-height: 1.25;
+  color: #2D2722;
+}
+
+.verdict-punchline {
+  margin: 0;
+  font-size: 0.87rem;
+  line-height: 1.56;
+  color: #635B52;
+}
+
+/* 2人+ 专属：今日饭局判决书（可一键甩微信群） */
+.verdict-decree-box {
+  width: 100%;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #FAF5EC 0%, #F4EDE0 100%);
+  border: 1.5px dashed #CEB89A;
+  text-align: left;
+}
+
+.decree-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.decree-title {
+  font-size: 0.83rem;
+  font-weight: 800;
+  color: #6B4F35;
+}
+
+.decree-copy-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #6E948C;
+  border: none;
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 700;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.decree-copy-btn:hover {
+  background: #587D75;
+  transform: translateY(-1px);
+}
+
+.decree-body {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: #5C5044;
+}
+
+.verdict-main-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.verdict-eat-btn {
+  height: 48px;
+  padding: 0 26px;
+  font-size: 0.95rem;
+}
+
+.verdict-main-actions .hok-ghost-btn {
+  height: 48px;
+  padding: 0 20px;
+}
+
+.verdict-regret-row {
+  padding-top: 10px;
+  border-top: 1px dashed rgba(208, 198, 184, 0.55);
+  width: 100%;
+}
+
+.regret-link-btn {
+  background: transparent;
+  border: none;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 640;
+  color: #8C8277;
+  transition: color 0.15s ease;
+}
+
+.regret-link-btn:hover {
+  color: #B5573C;
+  text-decoration: underline;
+}
+
+.regret-locked-note {
+  display: inline-block;
+  font-size: 0.77rem;
+  font-weight: 660;
+  color: #55786E;
+}
+
+@media (max-width: 720px) {
+  .decider-card-shell {
+    padding: 22px 16px;
+  }
+
+  .ban-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .verdict-hero-card {
+    flex-direction: column;
+    text-align: center;
+  }
+}

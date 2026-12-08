@@ -1,14 +1,13 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY_CONCISE = 'whatToEat.v8.conciseMode';
   const STORAGE_KEY_HISTORY = 'whatToEat.v8.history';
+  const STORAGE_KEY_REGRET_PREFIX = 'wteSoloDecider.v1.';
   const SAFE_DISH_ID_RE = /^[a-z]{2,3}-\d{1,3}$/;
   const MAX_STORAGE_BYTES = 8192;
 
   const data = window.WHAT_TO_EAT_DATA;
 
-  // 预编译全部正则并建立合法菜品 ID 白名单，随后递归冻结全局数据防止运行时篡改
   const validDishIds = new Set();
   const validCategoryIds = new Set();
   const compiledExcludeMap = new Map();
@@ -43,45 +42,11 @@
     deepFreeze(data);
   })();
 
-  // 客户端高频脚本/连点限流器（防止恶意脚本狂刷 DOM 与剪贴板）
-  const actionTimestamps = new Map();
-  let burstWindowStart = 0;
-  let burstActionCount = 0;
-
-  function allowAction(actionName, cooldownMs = 240) {
-    const now = Date.now();
-    if (now - burstWindowStart > 2000) {
-      burstWindowStart = now;
-      burstActionCount = 0;
-    }
-    burstActionCount += 1;
-    if (burstActionCount > 30) {
-      return false;
-    }
-    const last = actionTimestamps.get(actionName) || 0;
-    if (now - last < cooldownMs) {
-      return false;
-    }
-    actionTimestamps.set(actionName, now);
-    return true;
-  }
-
-  const DIM_TAB_LABELS = {
-    weather: '天气',
-    mood: '心情',
-    bodyState: '状态',
-    flavor: '口味',
-    allergens: '忌口'
-  };
-
   const state = {
-    activePage: 'feed',         // 'feed' | 'oracle' | 'scene' | 'atlas'
-    oracleStage: 'idle',        // 'idle' | 'category' | 'dish'
-    conciseMode: loadBool(STORAGE_KEY_CONCISE, false),
+    activePage: 'feed', // 'feed' | 'oracle' | 'scene' | 'atlas'
+    deciderStage: 'idle', // 'idle' | 'group_ban' | 'rolling' | 'verdict'
     diners: 1,
-    scenarioId: 'after-school',
-    activeDimTab: 'weather',
-    // 5 大维度全部支持多选（数组保存选中的 option id）
+    scenarioId: 'quick-lunch',
     vibes: {
       weather: [],
       mood: [],
@@ -89,26 +54,16 @@
       flavor: [],
       allergens: []
     },
-    vibeDrawerMinimized: window.innerWidth < 820,
     disabledCategoryIds: new Set(),
     selectedCategory: null,
     selectedDish: null,
-    currentSurprise: '',
-    activeInsightTab: 'mirror', // 'mirror' | 'persona' | 'ritual'
-    history: loadSanitizedHistory(STORAGE_KEY_HISTORY),
-    isAnimating: false
+    banTriplet: [],
+    bannedCategory: null,
+    decreeCode: '',
+    isRolling: false,
+    history: loadSanitizedHistory(STORAGE_KEY_HISTORY)
   };
 
-  function loadBool(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw === null ? fallback : raw === 'true';
-    } catch {
-      return fallback;
-    }
-  }
-
-  // 严格校验并清洗 localStorage 历史数据，阻断本地存储投毒与 DOM 注入
   function loadSanitizedHistory(key) {
     try {
       const raw = localStorage.getItem(key);
@@ -128,7 +83,7 @@
           name: String(item.name || '').slice(0, 48),
           shortName: String(item.shortName || item.name || '').slice(0, 24),
           diners,
-          scenarioId: String(item.scenarioId || 'after-school').slice(0, 32),
+          scenarioId: String(item.scenarioId || 'quick-lunch').slice(0, 32),
           scenarioLabel: String(item.scenarioLabel || '').slice(0, 20)
         });
         if (clean.length >= 10) break;
@@ -157,94 +112,91 @@
     return `assets/dishes/${dishId}.jpg`;
   }
 
+  const $ = (id) => document.getElementById(id);
+
   const els = {
-    copyToast: document.getElementById('copyToast'),
-    copyToastText: document.getElementById('copyToastText'),
-    brandHomeBtn: document.getElementById('brandHomeBtn'),
+    copyToast: $('copyToast'),
+    copyToastText: $('copyToastText'),
     navLinks: Array.from(document.querySelectorAll('#module-eat .nav-link')),
     pages: {
-      feed: document.getElementById('page-feed'),
-      oracle: document.getElementById('page-oracle'),
-      scene: document.getElementById('page-scene'),
-      atlas: document.getElementById('page-atlas')
+      feed: $('page-feed'),
+      oracle: $('page-oracle'),
+      scene: $('page-scene'),
+      atlas: $('page-atlas')
     },
-    verRichBtn: document.getElementById('verRichBtn'),
-    verConciseBtn: document.getElementById('verConciseBtn'),
 
-    quickContextJumpBtn: document.getElementById('quickContextJumpBtn'),
-    activeContextSummary: document.getElementById('activeContextSummary'),
-    expandVibeDockBtn: document.getElementById('expandVibeDockBtn'),
-    dockVibeSummaryText: document.getElementById('dockVibeSummaryText'),
-    dockMiniEmojis: document.getElementById('dockMiniEmojis'),
-    oracleWorkspace: document.getElementById('oracleWorkspace'),
-    oracleCardShell: document.getElementById('oracleCardShell'),
-    sideVibeDrawer: document.getElementById('sideVibeDrawer'),
-    vibeCountHint: document.getElementById('vibeCountHint'),
-    clearVibesBtn: document.getElementById('clearVibesBtn'),
-    minimizeVibeDrawerBtn: document.getElementById('minimizeVibeDrawerBtn'),
-    pickedSummaryStrip: document.getElementById('pickedSummaryStrip'),
-    dimTabsBar: document.getElementById('dimTabsBar'),
-    vibeRowsContainer: document.getElementById('vibeRowsContainer'),
+    // 全新【替我拍板】元素
+    modeSoloDecideBtn: $('modeSoloDecideBtn'),
+    modeGroupDecideBtn: $('modeGroupDecideBtn'),
+    deciderSoloIdleView: $('deciderSoloIdleView'),
+    soloRegretQuotaPill: $('soloRegretQuotaPill'),
+    deciderSoloSubtext: $('deciderSoloSubtext'),
+    startSoloDecideBtn: $('startSoloDecideBtn'),
 
-    stageIdleView: document.getElementById('stageIdleView'),
-    idleSubPrompt: document.getElementById('idleSubPrompt'),
-    drawCategoryBtn: document.getElementById('drawCategoryBtn'),
+    deciderGroupBanView: $('deciderGroupBanView'),
+    groupContextBadge: $('groupContextBadge'),
+    copyGroupLinkBtn: $('copyGroupLinkBtn'),
+    groupBanSubtext: $('groupBanSubtext'),
+    groupBanCardsGrid: $('groupBanCardsGrid'),
+    refreshBanTripletBtn: $('refreshBanTripletBtn'),
 
-    stageCategoryView: document.getElementById('stageCategoryView'),
-    catStageTribePill: document.getElementById('catStageTribePill'),
-    catStageArtImg: document.getElementById('catStageArtImg'),
-    catStageCodeBadge: document.getElementById('catStageCodeBadge'),
-    catStageTitle: document.getElementById('catStageTitle'),
-    catStagePersonaTitle: document.getElementById('catStagePersonaTitle'),
-    catStageTagline: document.getElementById('catStageTagline'),
-    drawDishBtn: document.getElementById('drawDishBtn'),
-    drawDishBtnLabel: document.getElementById('drawDishBtnLabel'),
-    redrawCategoryBtn: document.getElementById('redrawCategoryBtn'),
+    deciderRollingView: $('deciderRollingView'),
+    rollingStatusText: $('rollingStatusText'),
+    rollingCardFrame: $('rollingCardFrame'),
+    rollingCatTag: $('rollingCatTag'),
+    rollingDishImg: $('rollingDishImg'),
+    rollingDishName: $('rollingDishName'),
+    rollingProgressBar: $('rollingProgressBar'),
 
-    stageDishView: document.getElementById('stageDishView'),
-    dishCatName: document.getElementById('dishCatName'),
-    dishArchetypeCode: document.getElementById('dishArchetypeCode'),
-    dishCartoonFrame: document.getElementById('dishCartoonFrame'),
-    dishStageArtImg: document.getElementById('dishStageArtImg'),
-    conciseModeBadge: document.getElementById('conciseModeBadge'),
-    dishFinalTitle: document.getElementById('dishFinalTitle'),
-    dishFinalSubtitle: document.getElementById('dishFinalSubtitle'),
-    dishQuickTags: document.getElementById('dishQuickTags'),
-    activeFactorsEcho: document.getElementById('activeFactorsEcho'),
-    copyDeliveryNameBtn: document.getElementById('copyDeliveryNameBtn'),
-    copyDeliveryBtnText: document.getElementById('copyDeliveryBtnText'),
+    deciderVerdictView: $('deciderVerdictView'),
+    verdictStampBadge: $('verdictStampBadge'),
+    verdictQuotaNote: $('verdictQuotaNote'),
+    verdictArtFrame: $('verdictArtFrame'),
+    verdictDishImg: $('verdictDishImg'),
+    verdictMetaLine: $('verdictMetaLine'),
+    verdictDishTitle: $('verdictDishTitle'),
+    verdictOneLiner: $('verdictOneLiner'),
 
-    expTabs: Array.from(document.querySelectorAll('.note-tab')),
-    explorerContentBox: document.getElementById('explorerContentBox'),
-    rerollSubDishBtn: document.getElementById('rerollSubDishBtn'),
-    rerollSubDishLabel: document.getElementById('rerollSubDishLabel'),
-    restartOracleBtn: document.getElementById('restartOracleBtn'),
+    groupVerdictPlaque: $('groupVerdictPlaque'),
+    decreeHeaderTitle: $('decreeHeaderTitle'),
+    decreeBodyText: $('decreeBodyText'),
+    copyVerdictDecreeBtn: $('copyVerdictDecreeBtn'),
 
-    decreaseDinersBtn: document.getElementById('decreaseDinersBtn'),
-    increaseDinersBtn: document.getElementById('increaseDinersBtn'),
-    exactDinerDisplay: document.getElementById('exactDinerDisplay'),
-    dinerPresetsContainer: document.getElementById('dinerPresetsContainer'),
-    sceneDinerNote: document.getElementById('sceneDinerNote'),
-    scenarioContainer: document.getElementById('scenarioContainer'),
-    scenarioTagline: document.getElementById('scenarioTagline'),
-    scenePoolStat: document.getElementById('scenePoolStat'),
-    saveSceneGoDrawBtn: document.getElementById('saveSceneGoDrawBtn'),
+    verdictOpenDecideBtn: $('verdictOpenDecideBtn'),
+    oracleLikeDishBtn: $('oracleLikeDishBtn'),
+    oracleLikeDishText: $('oracleLikeDishText'),
+    useSoloRegretBtn: $('useSoloRegretBtn'),
+    soloRegretLockedNote: $('soloRegretLockedNote'),
+    restartGroupGameBtn: $('restartGroupGameBtn'),
 
-    recentBarWrap: document.getElementById('recentBarWrap'),
-    historyList: document.getElementById('historyList'),
-    clearHistoryBtn: document.getElementById('clearHistoryBtn'),
-    atlasGrid: document.getElementById('atlasGrid')
+    // 人数与场景完整页
+    decreaseDinersBtn: $('decreaseDinersBtn'),
+    increaseDinersBtn: $('increaseDinersBtn'),
+    exactDinerDisplay: $('exactDinerDisplay'),
+    dinerPresetsContainer: $('dinerPresetsContainer'),
+    sceneDinerNote: $('sceneDinerNote'),
+    scenarioContainer: $('scenarioContainer'),
+    scenarioTagline: $('scenarioTagline'),
+    scenePoolStat: $('scenePoolStat'),
+    saveSceneGoDrawBtn: $('saveSceneGoDrawBtn'),
+
+    // 全部菜单页
+    recentBarWrap: $('recentBarWrap'),
+    historyList: $('historyList'),
+    clearHistoryBtn: $('clearHistoryBtn'),
+    atlasGrid: $('atlasGrid')
   };
 
   let toastTimer = null;
 
   function showToast(msg) {
+    if (!els.copyToast || !els.copyToastText) return;
     els.copyToastText.textContent = msg;
     els.copyToast.classList.add('visible');
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       els.copyToast.classList.remove('visible');
-    }, 2200);
+    }, 2300);
   }
 
   function escapeHTML(str) {
@@ -263,15 +215,11 @@
     return `${count}人`;
   }
 
-  function getDisplayDishName(dish) {
-    return state.conciseMode ? (dish.shortName || dish.name) : dish.name;
+  function removeIfPresent(arr, val) {
+    const idx = arr.indexOf(val);
+    if (idx >= 0) arr.splice(idx, 1);
   }
 
-  function getDisplayCategoryName(cat) {
-    return state.conciseMode ? (cat.shortName || cat.name) : cat.name;
-  }
-
-  // 获取所有维度已选中的选项详情列表
   function getSelectedVibeItems(filterDimKey = null) {
     const picked = [];
     Object.entries(state.vibes).forEach(([dimKey, idList]) => {
@@ -292,14 +240,12 @@
     return picked;
   }
 
-  // 切换某个可多选选项（自动处理互斥项，如“无辣不欢”与“完全不吃辣”）
   function toggleVibeOption(dimKey, optId) {
     const list = state.vibes[dimKey] || [];
     const idx = list.indexOf(optId);
     if (idx >= 0) {
       list.splice(idx, 1);
     } else {
-      // 处理少量天然互斥项，提升体验合理性
       if (dimKey === 'flavor') {
         if (optId === 'spicy_lover') removeIfPresent(list, 'no_spicy');
         if (optId === 'no_spicy') removeIfPresent(list, 'spicy_lover');
@@ -310,36 +256,25 @@
           removeIfPresent(list, 'drizzle');
           removeIfPresent(list, 'downpour');
         }
-        if (optId === 'snowy' || optId === 'drizzle' || optId === 'downpour') {
+        if (optId === 'snowy' || optId === 'downpour') {
           removeIfPresent(list, 'sunny');
         }
       }
       list.push(optId);
     }
-    state.vibes[dimKey] = list;
   }
 
-  function removeIfPresent(arr, val) {
-    const i = arr.indexOf(val);
-    if (i >= 0) arr.splice(i, 1);
-  }
-
-  // 检查某道菜是否触碰了已勾选的过敏/忌口排除项（使用预编译正则避免重复编译开销）
   function isDishExcludedByAllergens(dish, cat) {
     const activeAllergens = getSelectedVibeItems('allergens');
     if (activeAllergens.length === 0) return false;
-
     const fullText = `${dish.name} ${dish.shortName || ''} ${dish.subtitle || ''} ${cat ? cat.name : ''}`;
     for (const item of activeAllergens) {
       const re = compiledExcludeMap.get(item.id);
-      if (re && re.test(fullText)) {
-        return true;
-      }
+      if (re && re.test(fullText)) return true;
     }
     return false;
   }
 
-  // 根据当前人数、场景与过敏忌口计算有效大类与菜品
   function getEligibleCategories({ includeDisabled = false, ignoreAllergens = false } = {}) {
     const result = [];
     for (const cat of data.categories) {
@@ -364,7 +299,6 @@
       });
     }
 
-    // 极端保护：如果用户把全部忌口都勾上导致 0 道菜，回退为不忽略场景的安全池
     if (result.length === 0 && !ignoreAllergens && !includeDisabled) {
       const relaxed = getEligibleCategories({ includeDisabled: true, ignoreAllergens: false });
       if (relaxed.length > 0) {
@@ -385,577 +319,395 @@
     }
   }
 
-  // 第一步：结合天气/心情/状态/口味多选标签，加权随机抽取大方向
-  function pickWeightedCategory(categories, excludeId = null) {
-    if (!categories || categories.length === 0) return null;
-    if (categories.length === 1) return categories[0];
-
-    const pool =
-      excludeId && categories.length > 1
-        ? categories.filter((c) => c.id !== excludeId)
-        : categories;
-
-    const pickedVibes = getSelectedVibeItems();
-    const tagCounts = {};
-    pickedVibes.forEach((v) => {
-      (v.boostTags || []).forEach((t) => {
-        tagCounts[t] = (tagCounts[t] || 0) + 1;
-      });
-    });
-
-    const weights = pool.map((cat) => {
-      let w = 1.0;
-      (cat.vibeTags || []).forEach((tag) => {
-        if (tagCounts[tag]) {
-          w += 0.9 * tagCounts[tag];
-        }
-      });
-      return w;
-    });
-
-    const totalWeight = weights.reduce((a, b) => a + b, 0);
-    let r = Math.random() * totalWeight;
-    for (let i = 0; i < pool.length; i += 1) {
-      r -= weights[i];
-      if (r <= 0) return pool[i];
-    }
-    return pool[pool.length - 1];
+  // =====================================================
+  // 单人拍板「本餐仅限 1 次反悔」状态存储（按今日日期 + 就餐场景隔离）
+  // =====================================================
+  function getTodayKey() {
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${STORAGE_KEY_REGRET_PREFIX}${yyyy}${mm}${dd}.${state.scenarioId}`;
   }
 
-  // 第二步：在大类内部，结合用户的口味多选偏好加权随机抽取具体菜品（兼具参与感与随机惊喜）
-  function pickWeightedDish(dishes, excludeId = null) {
-    if (!dishes || dishes.length === 0) return null;
-    if (dishes.length === 1) return dishes[0];
-
-    const pool = excludeId && dishes.length > 1 ? dishes.filter((d) => d.id !== excludeId) : dishes;
-    const flavors = getSelectedVibeItems('flavor');
-    const states = getSelectedVibeItems('bodyState');
-
-    const weights = pool.map((dish) => {
-      let w = 1.0;
-      const text = `${dish.name} ${dish.subtitle} ${(dish.tags || []).join(' ')} ${dish.spice}`;
-
-      flavors.forEach((f) => {
-        if (f.flavorRule === 'spicy' && /中辣|重辣|麻辣|香辣|酸辣|小米辣|泡椒|红油/.test(text)) {
-          w += 2.8;
-        }
-        if (f.flavorRule === 'non_spicy') {
-          if (dish.spice === '不辣') w += 3.5;
-          else if (/中辣|重辣/.test(dish.spice)) w *= 0.15;
-        }
-        const re = compiledFlavorMap.get(f.id);
-        if (re && re.test(text)) {
-          w += 2.6;
-        }
-      });
-
-      // 身体状态对具体菜品的微调加权
-      states.forEach((st) => {
-        if (st.id === 'cold_hands' || st.id === 'dry_throat') {
-          if (/汤|煲|砂锅|粥|火锅|煨|炖/.test(text)) w += 1.6;
-        }
-        if (st.id === 'clean_body' || st.id === 'workout') {
-          if (/清爽|高蛋白|不腻|牛|鸡|虾|鱼/.test(text) && dish.spice === '不辣') w += 1.5;
-        }
-      });
-
-      return Math.max(0.1, w);
-    });
-
-    const total = weights.reduce((a, b) => a + b, 0);
-    let r = Math.random() * total;
-    for (let i = 0; i < pool.length; i += 1) {
-      r -= weights[i];
-      if (r <= 0) return pool[i];
+  function loadSoloMealLock() {
+    try {
+      const raw = sessionStorage.getItem(getTodayKey());
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !validDishIds.has(parsed.dishId) || !validCategoryIds.has(parsed.catId)) return null;
+      return {
+        dishId: parsed.dishId,
+        catId: parsed.catId,
+        regretsUsed: parsed.regretsUsed >= 1 ? 1 : 0
+      };
+    } catch {
+      return null;
     }
-    return pool[pool.length - 1];
   }
 
-  function pickRandomSurprise() {
-    const list = data.surprises || [];
-    if (list.length === 0) return '';
-    return list[Math.floor(Math.random() * list.length)];
+  function saveSoloMealLock(dishId, catId, regretsUsed) {
+    try {
+      sessionStorage.setItem(
+        getTodayKey(),
+        JSON.stringify({ dishId, catId, regretsUsed: regretsUsed >= 1 ? 1 : 0 })
+      );
+    } catch {
+      // ignore
+    }
   }
 
-  // 根据菜品特征动态生成它为什么贴合当前天气与心情的自然描述
-  function describeDishSensoryFit(dish, cat) {
-    const text = `${dish.name} ${dish.subtitle} ${(dish.tags || []).join(' ')}`;
-    if (/汤|原汤|金汤|酸汤|清汤|煨|炖|云吞|米线|河粉/.test(text)) {
-      return `「${dish.shortName || dish.name}」端上来热汤氤氲、顺滑入味，喝上两口鲜汤再吃主食，胃里和身上一下子就舒展开了`;
-    }
-    if (/煲|砂锅|石锅|铁锅|干锅|焖/.test(text)) {
-      return `「${dish.shortName || dish.name}」用滚烫锅气把香味锁得严严实实，焦香和浓汁混在一起，吃到底还是热乎的`;
-    }
-    if (/炒|油泼|干拌|燃面|热干面|椒|香锅/.test(text)) {
-      return `「${dish.shortName || dish.name}」带着猛火现做的鲜活香气，够味利落、不拖泥带水，几口下去多巴胺立刻就位`;
-    }
-    if (/脆|酥|生煎|锅贴|猪排|炸|烤|帕尼尼|肉夹馍/.test(text)) {
-      return `「${dish.shortName || dish.name}」咬下去外酥里嫩的咔滋口感最能释放压力，咸香扎实又解馋`;
-    }
-    if (/粥|软|滑蛋|豆腐|蒸/.test(text)) {
-      return `「${dish.shortName || dish.name}」口感温润绵密、完全不费牙口，安安静静把肠胃照顾得妥妥帖帖`;
-    }
-    return `「${dish.shortName || dish.name}」风味干净鲜明、份量恰到好处，吃完满足又没有沉重负担`;
+  function findCatAndDishById(catId, dishId) {
+    const cat = data.categories.find((c) => c.id === catId);
+    const dish = cat && (cat.dishes || []).find((d) => d.id === dishId);
+    if (!cat || !dish) return null;
+    if (isDishExcludedByAllergens(dish, cat)) return null;
+    return { cat, dish };
   }
 
   // =====================================================
-  // 顶部栏与右侧 5 维可多选面板渲染
+  // 全新【⚡ 替我拍板】舞台控制（单人 1.5秒闪选 + 多人 3选Ban1 饭局判决书）
   // =====================================================
-  function renderTopAndContext() {
+  function showDeciderSubView(stageName) {
+    state.deciderStage = stageName;
+    const views = {
+      idle: els.deciderSoloIdleView,
+      group_ban: els.deciderGroupBanView,
+      rolling: els.deciderRollingView,
+      verdict: els.deciderVerdictView
+    };
+    Object.entries(views).forEach(([k, node]) => {
+      if (node) node.classList.toggle('hidden', k !== stageName);
+    });
+
+    if (els.modeSoloDecideBtn && els.modeGroupDecideBtn) {
+      const isSolo = state.diners === 1;
+      els.modeSoloDecideBtn.classList.toggle('active', isSolo);
+      els.modeGroupDecideBtn.classList.toggle('active', !isSolo);
+    }
+  }
+
+  function resetDeciderForCurrentContext() {
+    if (state.isRolling) return;
     const sc = getActiveScenario();
-    const dText = formatDinersLabel(state.diners);
-    els.activeContextSummary.textContent = `${dText} · ${sc.label}`;
 
-    els.verRichBtn.classList.toggle('active', !state.conciseMode);
-    els.verConciseBtn.classList.toggle('active', state.conciseMode);
-
-    els.idleSubPrompt.textContent =
-      state.diners === 1
-        ? `${dText} · ${sc.label} — 可在右侧多选几个天气、心情、口味或忌口，也可以直接盲抽。`
-        : `${dText} · ${sc.label} — 先抽个聚餐大方向，再翻具体吃哪套（右侧可多选大家口味与忌口）。`;
-
-    renderVibeDrawerAndDock();
-  }
-
-  function setVibeDrawerMinimized(minimized) {
-    state.vibeDrawerMinimized = minimized;
-    renderVibeDrawerAndDock();
-  }
-
-  function renderVibeDrawerAndDock() {
-    const allPicked = getSelectedVibeItems();
-    const totalPicked = allPicked.length;
-
-    els.oracleWorkspace.classList.toggle('drawer-minimized', state.vibeDrawerMinimized);
-    els.expandVibeDockBtn.classList.toggle('hidden', !state.vibeDrawerMinimized);
-    els.expandVibeDockBtn.setAttribute('aria-expanded', String(!state.vibeDrawerMinimized));
-
-    if (totalPicked === 0) {
-      els.vibeCountHint.textContent = '选填 · 支持多选，解读会联动变化';
-      els.dockVibeSummaryText.textContent = '天气·心情·忌口';
-      els.dockMiniEmojis.textContent = '';
-      els.clearVibesBtn.classList.add('hidden');
-      els.pickedSummaryStrip.classList.add('hidden');
-    } else {
-      els.vibeCountHint.textContent = `已选 ${totalPicked} 项线索（点击标签可取消）`;
-      els.dockVibeSummaryText.textContent = `已选 ${totalPicked} 项`;
-      els.dockMiniEmojis.textContent = allPicked
-        .slice(0, 4)
-        .map((p) => p.icon || '')
-        .join('');
-      els.clearVibesBtn.classList.remove('hidden');
-      els.pickedSummaryStrip.classList.remove('hidden');
-    }
-
-    // 渲染已选小汇总条
-    els.pickedSummaryStrip.innerHTML = '';
-    allPicked.forEach((item) => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = `picked-mini-tag${item.isExclusion ? ' is-exclusion' : ''}`;
-      chip.title = '点击移除';
-      chip.innerHTML = `<span>${item.icon} ${escapeHTML(item.shortLabel)}</span><span class="rm-x">×</span>`;
-      chip.addEventListener('click', () => {
-        toggleVibeOption(item.dimKey, item.id);
-        onVibeSelectionChanged();
-      });
-      els.pickedSummaryStrip.appendChild(chip);
-    });
-
-    // 渲染 5 大维度切换标签
-    els.dimTabsBar.innerHTML = '';
-    Object.keys(data.vibeDimensions).forEach((dimKey) => {
-      const countInDim = (state.vibes[dimKey] || []).length;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `dim-tab-btn${state.activeDimTab === dimKey ? ' active' : ''}`;
-      btn.innerHTML = `${DIM_TAB_LABELS[dimKey] || dimKey}${
-        countInDim > 0 ? `<span class="dim-dot-count">·${countInDim}</span>` : ''
-      }`;
-      btn.addEventListener('click', () => {
-        state.activeDimTab = dimKey;
-        renderVibeDrawerAndDock();
-      });
-      els.dimTabsBar.appendChild(btn);
-    });
-
-    // 渲染当前激活维度的 10 个可多选胶囊
-    els.vibeRowsContainer.innerHTML = '';
-    const activeDim = data.vibeDimensions[state.activeDimTab];
-    if (!activeDim) return;
-
-    const caption = document.createElement('p');
-    caption.className = 'dim-helper-caption';
-    caption.textContent = activeDim.isExclusion
-      ? '勾选后抽签与菜单将自动排除对应食材（支持多选）'
-      : `${activeDim.label}（可同时勾选多项）`;
-    els.vibeRowsContainer.appendChild(caption);
-
-    const grid = document.createElement('div');
-    grid.className = 'vibe-pills-wrap';
-
-    const selectedIds = state.vibes[state.activeDimTab] || [];
-    activeDim.options.forEach((opt) => {
-      const isSelected = selectedIds.includes(opt.id);
-      const pill = document.createElement('button');
-      pill.type = 'button';
-      pill.className = `vibe-pill${isSelected ? ' selected' : ''}${
-        activeDim.isExclusion ? ' exclusion-pill' : ''
-      }`;
-      pill.setAttribute('aria-pressed', String(isSelected));
-      pill.innerHTML = `<span>${opt.icon}</span><span>${escapeHTML(opt.shortLabel)}</span>`;
-      pill.addEventListener('click', () => {
-        toggleVibeOption(state.activeDimTab, opt.id);
-        onVibeSelectionChanged();
-      });
-      grid.appendChild(pill);
-    });
-
-    els.vibeRowsContainer.appendChild(grid);
-  }
-
-  function onVibeSelectionChanged() {
-    if (window.WeatherFX) {
-      window.WeatherFX.syncFromVibes(state.vibes.weather);
-    }
-    renderVibeDrawerAndDock();
-    if (window.FoodieHub && window.FoodieHub.syncContextPill) window.FoodieHub.syncContextPill();
-    // 如果当前已抽出的菜撞上了新勾选的过敏原，贴心自动帮用户重抽一道安全菜！
-    if (
-      state.oracleStage === 'dish' &&
-      state.selectedDish &&
-      isDishExcludedByAllergens(state.selectedDish, state.selectedCategory)
-    ) {
-      const validCats = getEligibleCategories({ includeDisabled: false });
-      const sameCat =
-        state.selectedCategory &&
-        validCats.find((c) => c.id === state.selectedCategory.id);
-      if (sameCat && sameCat.eligibleDishes.length > 0) {
-        state.selectedCategory = sameCat;
-        state.selectedDish = pickWeightedDish(sameCat.eligibleDishes);
-        showToast('已自动为你避开刚勾选的忌口菜品');
-      } else if (validCats.length > 0) {
-        state.selectedCategory = pickWeightedCategory(validCats);
-        state.selectedDish = pickWeightedDish(state.selectedCategory.eligibleDishes);
-        showToast('已根据忌口为你换到安全美食');
+    if (state.diners === 1) {
+      const locked = loadSoloMealLock();
+      if (locked) {
+        const hit = findCatAndDishById(locked.catId, locked.dishId);
+        if (hit) {
+          state.selectedCategory = hit.cat;
+          state.selectedDish = hit.dish;
+          renderVerdictStage({ isSolo: true, regretsUsed: locked.regretsUsed, animatePop: false });
+          showDeciderSubView('verdict');
+          return;
+        }
       }
-      renderDishStage({ animateCartoon: true });
-      return;
-    }
-
-    if (state.oracleStage === 'dish') {
-      renderDishEchoBar();
-      renderExplorerContent();
-    }
-    if (state.activePage === 'scene') renderScenePage();
-    if (state.activePage === 'atlas') renderAtlasPage();
-    if (window.EatFeed && window.EatFeed.onContextChanged) {
-      window.EatFeed.onContextChanged();
-    }
-    if (window.FoodieHub && window.FoodieHub.syncContextPill) {
-      window.FoodieHub.syncContextPill();
+      if (els.deciderSoloSubtext) {
+        els.deciderSoloSubtext.textContent = `已按「1人 · ${sc.label}」备好候选好菜，点一下直接替你锁定这顿吃啥。`;
+      }
+      if (els.soloRegretQuotaPill) {
+        els.soloRegretQuotaPill.textContent = '🎯 本餐仅限 1 次反悔机会（剩余 1/1）';
+      }
+      showDeciderSubView('idle');
+    } else {
+      prepareGroupBanTriplet();
+      showDeciderSubView('group_ban');
     }
   }
 
-  // =====================================================
-  // 两步渐进揭晓渲染
-  // =====================================================
-  function transitionToOracleStage(nextStage, renderCallback) {
-    if (state.isAnimating) return;
-    state.isAnimating = true;
-    els.oracleCardShell.classList.add('unsealing');
-
-    if (nextStage !== 'idle' && window.innerWidth < 820) {
-      state.vibeDrawerMinimized = true;
+  // 2人+ 模式：生成 3 个不重复的大方向供排除（Ban）
+  function prepareGroupBanTriplet() {
+    const sc = getActiveScenario();
+    let cats = getEligibleCategories({ includeDisabled: false });
+    if (cats.length < 3) {
+      cats = getEligibleCategories({ includeDisabled: true });
     }
+    const shuffled = cats.slice();
+    for (let i = shuffled.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    state.banTriplet = shuffled.slice(0, Math.min(3, shuffled.length));
+    state.bannedCategory = null;
+
+    if (els.groupContextBadge) {
+      els.groupContextBadge.textContent = `👥 ${state.diners}人饭局博弈 · 第一步`;
+    }
+    if (els.groupBanSubtext) {
+      els.groupBanSubtext.textContent = `已按「${state.diners}人 · ${sc.label}」挑出 ${state.banTriplet.length} 个方向 — 点一张划掉今天最不想吃的，立刻在剩下方向里开出真命好菜！`;
+    }
+
+    renderGroupBanCards();
+  }
+
+  function renderGroupBanCards() {
+    if (!els.groupBanCardsGrid) return;
+    els.groupBanCardsGrid.innerHTML = '';
+
+    state.banTriplet.forEach((cat) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'ban-option-card';
+      const sampleNames = (cat.eligibleDishes || cat.dishes || [])
+        .slice(0, 2)
+        .map((d) => d.shortName || d.name)
+        .join(' / ');
+
+      card.innerHTML = `
+        <div class="ban-card-art-wrap">
+          <img src="${escapeHTML(cat.art)}" alt="" class="ban-card-art" />
+          <span class="ban-strike-badge" aria-hidden="true">✕ 已划掉</span>
+        </div>
+        <div class="ban-card-body">
+          <span class="ban-card-tag">${escapeHTML((cat.archetype && cat.archetype.code) || '人气方向')}</span>
+          <h3 class="ban-card-title">${escapeHTML(cat.name)}</h3>
+          <p class="ban-card-samples">${escapeHTML(sampleNames)}</p>
+        </div>
+        <span class="ban-action-pill">✕ 划掉不吃这个</span>
+      `;
+
+      card.addEventListener('click', () => handleGroupBanPick(cat, card));
+      els.groupBanCardsGrid.appendChild(card);
+    });
+  }
+
+  function handleGroupBanPick(bannedCat, clickedCardEl) {
+    if (state.isRolling || state.bannedCategory) return;
+    state.bannedCategory = bannedCat;
+
+    Array.from(els.groupBanCardsGrid.children).forEach((el) => {
+      if (el === clickedCardEl) {
+        el.classList.add('is-banned');
+      } else {
+        el.classList.add('is-survivor');
+      }
+    });
+
+    const survivingCats = state.banTriplet.filter((c) => c.id !== bannedCat.id);
+    const pool = survivingCats.length > 0 ? survivingCats : state.banTriplet;
 
     setTimeout(() => {
-      state.oracleStage = nextStage;
-      if (renderCallback) renderCallback();
-      syncStageVisibility();
-      els.oracleCardShell.classList.remove('unsealing');
-      state.isAnimating = false;
-    }, 180);
+      runSlotFlashDecider({
+        candidateCategories: pool,
+        statusLabel: `已排除「${bannedCat.name}」· 正在从胜出方向中锁定真命好菜…`,
+        onComplete: (chosenCat, chosenDish) => {
+          state.decreeCode = String(Math.floor(1000 + Math.random() * 9000));
+          renderVerdictStage({ isSolo: false, regretsUsed: 0, animatePop: true });
+        }
+      });
+    }, 460);
   }
 
-  function syncStageVisibility() {
-    els.stageIdleView.classList.toggle('hidden', state.oracleStage !== 'idle');
-    els.stageCategoryView.classList.toggle('hidden', state.oracleStage !== 'category');
-    els.stageDishView.classList.toggle('hidden', state.oracleStage !== 'dish');
-    renderVibeDrawerAndDock();
-    if (window.WeatherFX) {
-      window.WeatherFX.notifyLayoutShift();
+  // 1.5 秒减速老虎机闪选动画（无任何内联 .style 赋值，严格遵守 CSP）
+  function runSlotFlashDecider({ candidateCategories, excludeDishId = null, statusLabel, onComplete }) {
+    if (state.isRolling) return;
+    const flatPool = [];
+    candidateCategories.forEach((cat) => {
+      (cat.eligibleDishes || cat.dishes || []).forEach((dish) => {
+        if (excludeDishId && dish.id === excludeDishId) return;
+        flatPool.push({ cat, dish });
+      });
+    });
+
+    if (flatPool.length === 0) {
+      showToast('当前筛选下没有可选菜品，已自动放宽范围');
+      const fallbackCats = getEligibleCategories({ includeDisabled: true });
+      fallbackCats.forEach((cat) => {
+        (cat.eligibleDishes || []).forEach((dish) => flatPool.push({ cat, dish }));
+      });
     }
+    if (flatPool.length === 0) return;
+
+    state.isRolling = true;
+    if (els.rollingStatusText) {
+      els.rollingStatusText.textContent = statusLabel || '⚡ 正在飞速锁定这顿真命好菜…';
+    }
+
+    showDeciderSubView('rolling');
+
+    if (els.rollingProgressBar) {
+      els.rollingProgressBar.classList.remove('is-running');
+      void els.rollingProgressBar.offsetWidth;
+      els.rollingProgressBar.classList.add('is-running');
+    }
+
+    // 最终命定菜品
+    const targetPick = flatPool[Math.floor(Math.random() * flatPool.length)];
+
+    // 14 步减速节拍，总时长约 1460ms（1.5 秒黄金期待感）
+    const intervals = [50, 55, 60, 68, 76, 86, 98, 112, 128, 148, 172, 200, 225];
+    let step = 0;
+
+    const renderReelItem = (entry) => {
+      if (els.rollingCatTag) els.rollingCatTag.textContent = entry.cat.name;
+      if (els.rollingDishImg) els.rollingDishImg.src = getDishCartoonSrc(entry.dish.id);
+      if (els.rollingDishName) els.rollingDishName.textContent = entry.dish.name;
+      if (els.rollingCardFrame) {
+        els.rollingCardFrame.classList.remove('slot-tick');
+        void els.rollingCardFrame.offsetWidth;
+        els.rollingCardFrame.classList.add('slot-tick');
+      }
+    };
+
+    const tick = () => {
+      if (step < intervals.length) {
+        const rnd = flatPool[Math.floor(Math.random() * flatPool.length)];
+        renderReelItem(rnd);
+        const delay = intervals[step];
+        step += 1;
+        setTimeout(tick, delay);
+      } else {
+        renderReelItem(targetPick);
+        setTimeout(() => {
+          state.isRolling = false;
+          state.selectedCategory = targetPick.cat;
+          state.selectedDish = targetPick.dish;
+          recordHistory(targetPick.cat, targetPick.dish);
+          if (onComplete) onComplete(targetPick.cat, targetPick.dish);
+          showDeciderSubView('verdict');
+        }, 210);
+      }
+    };
+
+    tick();
   }
 
-  function handleFirstDrawCategory() {
-    if (!allowAction('drawCategory', 240)) return;
-    ensureValidPool();
-    const cats = getEligibleCategories({ includeDisabled: false });
-    if (cats.length === 0) return;
+  function handleStartSoloDecide(isRegret = false) {
+    if (state.isRolling) return;
+    let cats = getEligibleCategories({ includeDisabled: false });
+    const prevDishId = isRegret && state.selectedDish ? state.selectedDish.id : null;
+    const prevCatId = isRegret && state.selectedCategory ? state.selectedCategory.id : null;
 
-    const prevId = state.selectedCategory ? state.selectedCategory.id : null;
-    const chosenCat = pickWeightedCategory(cats, prevId);
-    state.selectedCategory = chosenCat;
-    state.selectedDish = null;
+    if (isRegret && prevCatId && cats.length > 1) {
+      cats = cats.filter((c) => c.id !== prevCatId);
+    }
 
-    transitionToOracleStage('category', () => {
-      renderCategoryStage();
+    runSlotFlashDecider({
+      candidateCategories: cats,
+      excludeDishId: prevDishId,
+      statusLabel: isRegret
+        ? '⚡ 正在动用本餐最后 1 次反悔机会重新锁定…'
+        : '⚡ 正在为你 1.5 秒锁定这顿真命好菜…',
+      onComplete: (chosenCat, chosenDish) => {
+        const used = isRegret ? 1 : 0;
+        saveSoloMealLock(chosenDish.id, chosenCat.id, used);
+        renderVerdictStage({ isSolo: true, regretsUsed: used, animatePop: true });
+      }
     });
   }
 
-  function renderCategoryStage() {
-    const cat = state.selectedCategory;
-    if (!cat) return;
-    const arch = cat.archetype;
-    const catDisplayName = getDisplayCategoryName(cat);
-
-    els.catStageTribePill.textContent = `约 ${arch.tribeShare} 的人同款胃口 · 内含 ${cat.eligibleDishes.length} 道可选`;
-    els.catStageArtImg.src = cat.art;
-    els.catStageArtImg.alt = cat.name;
-    els.catStageCodeBadge.textContent = arch.code;
-    els.catStageTitle.textContent = catDisplayName;
-    els.catStagePersonaTitle.textContent = arch.title;
-    els.catStageTagline.textContent = arch.tagline;
-    els.drawDishBtnLabel.textContent = `在「${catDisplayName}」里抽一道`;
-  }
-
-  function handleSecondDrawDish() {
-    if (!allowAction('drawDish', 240)) return;
-    if (!state.selectedCategory) return;
-    const cats = getEligibleCategories({ includeDisabled: true });
-    const freshCat =
-      cats.find((c) => c.id === state.selectedCategory.id) ||
-      pickWeightedCategory(cats) ||
-      state.selectedCategory;
-    state.selectedCategory = freshCat;
-
-    const prevDishId = state.selectedDish ? state.selectedDish.id : null;
-    const chosenDish = pickWeightedDish(freshCat.eligibleDishes, prevDishId);
-    if (!chosenDish) return;
-
-    state.selectedDish = chosenDish;
-    state.currentSurprise = pickRandomSurprise();
-    state.activeInsightTab = 'mirror';
-
-    transitionToOracleStage('dish', () => {
-      renderDishStage({ animateCartoon: true });
-      recordHistory(freshCat, chosenDish);
-    });
-  }
-
-  function renderDishEchoBar() {
-    const positivePicked = getSelectedVibeItems().filter((x) => !x.isExclusion);
-    const allAllergens = getSelectedVibeItems('allergens');
-    const strictExclusions = allAllergens.filter((x) => x.excludeRegex);
-    const reminders = allAllergens.filter((x) => x.reminderOnly);
-
-    if (positivePicked.length === 0 && allAllergens.length === 0) {
-      els.activeFactorsEcho.classList.add('hidden');
-      return;
-    }
-
-    const parts = [];
-    if (positivePicked.length > 0) {
-      parts.push(`已呼应：${positivePicked.map((p) => p.shortLabel).join(' · ')}`);
-    }
-    if (strictExclusions.length > 0) {
-      parts.push(`已避开：${strictExclusions.map((e) => e.shortLabel.replace('过敏', '').replace('不耐', '')).join(' / ')}`);
-    }
-    if (reminders.length > 0) {
-      parts.push('下单记得备注免香菜/折耳根');
-    }
-    els.activeFactorsEcho.textContent = parts.join('  ｜  ');
-    els.activeFactorsEcho.classList.remove('hidden');
-  }
-
-  function renderDishStage({ animateCartoon = false } = {}) {
+  function renderVerdictStage({ isSolo, regretsUsed = 0, animatePop = true }) {
     const cat = state.selectedCategory;
     const dish = state.selectedDish;
     if (!cat || !dish) return;
+    const sc = getActiveScenario();
 
-    const catLabel = getDisplayCategoryName(cat);
-    const dishLabel = getDisplayDishName(dish);
-    const deliveryKeyword = dish.shortName || dish.name;
-
-    els.dishCatName.textContent = catLabel;
-    els.dishArchetypeCode.textContent = cat.archetype.code;
-
-    els.dishStageArtImg.onerror = () => {
-      els.dishStageArtImg.onerror = null;
-      els.dishStageArtImg.src = cat.art;
-    };
-    els.dishStageArtImg.src = getDishCartoonSrc(dish.id);
-    els.dishStageArtImg.alt = dishLabel;
-
-    if (animateCartoon) {
-      els.dishCartoonFrame.classList.remove('pop-anim');
-      void els.dishCartoonFrame.offsetWidth;
-      els.dishCartoonFrame.classList.add('pop-anim');
+    if (els.verdictDishImg) {
+      els.verdictDishImg.onerror = () => {
+        els.verdictDishImg.onerror = null;
+        els.verdictDishImg.src = cat.art;
+      };
+      els.verdictDishImg.src = getDishCartoonSrc(dish.id);
+      els.verdictDishImg.alt = dish.name;
     }
 
-    els.conciseModeBadge.classList.toggle('hidden', !state.conciseMode);
-    els.dishFinalTitle.textContent = dishLabel;
+    if (animatePop && els.verdictArtFrame) {
+      els.verdictArtFrame.classList.remove('pop-anim');
+      void els.verdictArtFrame.offsetWidth;
+      els.verdictArtFrame.classList.add('pop-anim');
+    }
 
-    if (state.conciseMode) {
-      els.dishFinalSubtitle.textContent = `直接复制「${deliveryKeyword}」去外卖软件搜索即可`;
+    const tagsStr = (dish.tags || []).slice(0, 2).join(' · ');
+    if (els.verdictMetaLine) {
+      els.verdictMetaLine.textContent = `${cat.name} · 约 ${dish.prepTime} · ${dish.spice}${tagsStr ? ` · ${tagsStr}` : ''}`;
+    }
+    if (els.verdictDishTitle) {
+      els.verdictDishTitle.textContent = dish.name;
+    }
+    if (els.verdictOneLiner) {
+      els.verdictOneLiner.textContent = dish.pairing
+        ? `${dish.subtitle} —— ${dish.pairing}`
+        : dish.subtitle;
+    }
+
+    if (isSolo) {
+      const locked = regretsUsed >= 1;
+      if (els.verdictStampBadge) {
+        els.verdictStampBadge.textContent = locked ? '🔒 最终裁定 · 不许再纠结' : '🔨 本餐已替你拍板';
+        els.verdictStampBadge.classList.toggle('is-locked', locked);
+      }
+      if (els.verdictQuotaNote) {
+        els.verdictQuotaNote.textContent = locked ? '反悔机会 0/1' : '仅剩 1 次反悔机会';
+      }
+      if (els.groupVerdictPlaque) els.groupVerdictPlaque.classList.add('hidden');
+      if (els.useSoloRegretBtn) els.useSoloRegretBtn.classList.toggle('hidden', locked);
+      if (els.soloRegretLockedNote) els.soloRegretLockedNote.classList.toggle('hidden', !locked);
+      if (els.restartGroupGameBtn) els.restartGroupGameBtn.classList.add('hidden');
     } else {
-      els.dishFinalSubtitle.textContent = dish.subtitle;
+      const code = state.decreeCode || '8866';
+      const bannedName = (state.bannedCategory && state.bannedCategory.name) || '雷区选项';
+      if (els.verdictStampBadge) {
+        els.verdictStampBadge.textContent = '🎉 真命天菜已开出';
+        els.verdictStampBadge.classList.remove('is-locked');
+      }
+      if (els.verdictQuotaNote) {
+        els.verdictQuotaNote.textContent = `${state.diners}人局裁定生效`;
+      }
+      if (els.groupVerdictPlaque) {
+        els.groupVerdictPlaque.classList.remove('hidden');
+        if (els.decreeHeaderTitle) {
+          els.decreeHeaderTitle.textContent = `📜 今日饭局判决书 · NO.${code}`;
+        }
+        if (els.decreeBodyText) {
+          els.decreeBodyText.textContent = `【${state.diners}人 · ${sc.label}】已一致划掉「${bannedName}」，最终裁定本顿吃「${dish.name}」（${cat.name} · 约${dish.prepTime}）。判决即刻生效，全员禁止再说“随便”！`;
+        }
+      }
+      if (els.useSoloRegretBtn) els.useSoloRegretBtn.classList.add('hidden');
+      if (els.soloRegretLockedNote) els.soloRegretLockedNote.classList.add('hidden');
+      if (els.restartGroupGameBtn) els.restartGroupGameBtn.classList.remove('hidden');
     }
 
-    const metaParts = [`约 ${dish.prepTime}`, dish.spice];
-    if (!state.conciseMode && dish.tags) {
-      metaParts.push(...dish.tags);
-    }
-    els.dishQuickTags.textContent = metaParts.join('  ·  ');
-
-    renderDishEchoBar();
-
-    els.copyDeliveryBtnText.textContent = `🥢 就吃这个 · 提取外卖搜索词`;
-    els.rerollSubDishLabel.textContent = `换一道${catLabel}`;
     syncOracleLikeBtn();
+  }
 
-    renderExplorerContent();
+  async function copyGroupDecreeToClipboard() {
+    const cat = state.selectedCategory;
+    const dish = state.selectedDish;
+    if (!cat || !dish) return;
+    const sc = getActiveScenario();
+    const bannedName = (state.bannedCategory && state.bannedCategory.name) || '雷区方向';
+    const code = state.decreeCode || '8866';
+    const text = [
+      `📜【今日饭局判决书 NO.${code}】`,
+      `👥 饭局：${state.diners}人 · ${sc.label}`,
+      `✕ 已排除：${bannedName}`,
+      `🥢 最终裁定：${dish.name}（${cat.name} · 约${dish.prepTime}）`,
+      dish.pairing ? `💡 点单窍门：${dish.pairing}` : '',
+      '—— 判决已生效，群里禁止再说“随便”！'
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('📜 饭局判决书已复制，快甩进微信群统一口径！');
+    } catch {
+      showToast('复制失败，请手动选中复制');
+    }
   }
 
   function syncOracleLikeBtn() {
-    const btn = document.getElementById('oracleLikeDishBtn');
-    const txt = document.getElementById('oracleLikeDishText');
-    if (!btn || !txt || !state.selectedDish) return;
+    if (!els.oracleLikeDishBtn || !els.oracleLikeDishText || !state.selectedDish) return;
     const liked = Boolean(
       window.FoodieHub && window.FoodieHub.isDishLiked && window.FoodieHub.isDishLiked(state.selectedDish.id)
     );
-    btn.classList.toggle('is-liked', liked);
-    txt.textContent = liked ? '❤️ 已在想吃清单' : '🤍 加入想吃清单';
+    els.oracleLikeDishBtn.classList.toggle('is-liked', liked);
+    els.oracleLikeDishText.textContent = liked ? '❤️ 已在想吃清单' : '🤍 加入想吃清单';
   }
 
   // =====================================================
-  // 核心：天气 × 心情 × 状态 × 菜品联动解读 + 真诚被夸感 + 惊喜小彩蛋
-  // =====================================================
-  function renderExplorerContent() {
-    const cat = state.selectedCategory;
-    const dish = state.selectedDish;
-    if (!cat || !dish) return;
-
-    els.expTabs.forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.insight === state.activeInsightTab);
-    });
-
-    const sc = getActiveScenario();
-    const arch = cat.archetype;
-    const weatherPicked = getSelectedVibeItems('weather');
-    const moodPicked = getSelectedVibeItems('mood');
-    const statePicked = getSelectedVibeItems('bodyState');
-    const flavorPicked = getSelectedVibeItems('flavor');
-    const allergenPicked = getSelectedVibeItems('allergens');
-
-    // 收集所有真诚夸夸语句
-    const praisePool = [];
-    moodPicked.forEach((m) => m.praise && praisePool.push(m.praise));
-    statePicked.forEach((s) => s.praise && praisePool.push(s.praise));
-    flavorPicked.forEach((f) => f.praise && praisePool.push(f.praise));
-
-    const blindDrawPraises = [
-      '一点不纠结、直接凭直觉开抽的人，内心往往最通透松弛——这份随遇而安的好胃口本身就是难得的福气。',
-      '忙归忙，你还是认真来给自己挑顿热乎饭而不是随便应付过去，光是这份好好生活的态度就特别让人欣赏。'
-    ];
-    const primaryPraise =
-      praisePool.length > 0
-        ? praisePool[0]
-        : blindDrawPraises[dish.id.charCodeAt(dish.id.length - 1) % blindDrawPraises.length];
-
-    if (state.activeInsightTab === 'mirror') {
-      // 第 1 段：把用户选的天气 + 心情 + 状态和这道菜的具体口感串成一段自然、有画面感的话
-      const sceneFragments = [];
-      if (weatherPicked.length > 0) {
-        sceneFragments.push(weatherPicked.map((w) => w.weatherScene).join('、'));
-      }
-      if (moodPicked.length > 0) {
-        sceneFragments.push(moodPicked.map((m) => m.moodScene).join('，加上'));
-      }
-      if (statePicked.length > 0) {
-        sceneFragments.push(statePicked.map((s) => s.stateNote).join('；'));
-      }
-
-      const dishFit = describeDishSensoryFit(dish, cat);
-      const dishFullText = `${dish.name} ${dish.subtitle} ${(dish.tags || []).join(' ')} ${dish.spice}`;
-      let flavorTail = '';
-      if (flavorPicked.length > 0) {
-        const directHit = flavorPicked.some((f) => {
-          if (f.flavorRule === 'spicy') return /辣/.test(dishFullText) && dish.spice !== '不辣';
-          if (f.flavorRule === 'non_spicy') return dish.spice === '不辣';
-          const re = compiledFlavorMap.get(f.id);
-          return Boolean(re && re.test(dishFullText));
-        });
-        const names = flavorPicked.map((f) => f.shortLabel).join('、');
-        flavorTail = directHit
-          ? `而且正好踩中你想吃「${names}」的那股馋劲。`
-          : `顺手按自己喜好调个味（${names}），吃起来就更合心意了。`;
-      }
-
-      const p1 =
-        sceneFragments.length > 0
-          ? `${sceneFragments.join('，')}。这时候遇到它刚刚好——${dishFit}。${flavorTail}`
-          : `${sc.tagline}。这时候翻出它很有缘分——${dishFit}。`;
-
-      els.explorerContentBox.innerHTML = `
-        <p>${escapeHTML(p1)}</p>
-        <p>${escapeHTML(primaryPraise)}</p>
-      `;
-    } else if (state.activeInsightTab === 'persona') {
-      const extraPraise =
-        praisePool.length > 1
-          ? praisePool.slice(0, 2).join(' ')
-          : primaryPraise;
-
-      els.explorerContentBox.innerHTML = `
-        <p>${escapeHTML(extraPraise)}</p>
-        <p>你今天抽中的是「${escapeHTML(arch.code)} · ${escapeHTML(arch.title)}」（约 ${escapeHTML(arch.tribeShare)} 的人此刻和你同频）。${escapeHTML(arch.hiddenTrait)}</p>
-      `;
-    } else {
-      const reminderList = allergenPicked
-        .filter((a) => a.reminderOnly)
-        .map((a) => a.reminderOnly);
-      const exclusionNames = allergenPicked
-        .filter((a) => a.excludeRegex)
-        .map((a) => a.shortLabel);
-
-      let safetyLine = '';
-      if (exclusionNames.length > 0) {
-        safetyLine += `已为你自动过滤掉「${exclusionNames.join('、')}」相关菜品，可放心开吃。`;
-      }
-      if (reminderList.length > 0) {
-        safetyLine += (safetyLine ? ' ' : '') + reminderList.join(' ');
-      }
-
-      const surprise = state.currentSurprise || pickRandomSurprise();
-
-      els.explorerContentBox.innerHTML = `
-        <p>${escapeHTML(dish.pairing)}${safetyLine ? `（${escapeHTML(safetyLine)}）` : ''}</p>
-        <p>${escapeHTML(surprise)}</p>
-      `;
-    }
-  }
-
-  async function copyDeliveryKeyword() {
-    if (!state.selectedDish) return;
-    if (window.FoodieHub && window.FoodieHub.openDecideSheet) {
-      const catName = (state.selectedCategory && state.selectedCategory.name) || '';
-      window.FoodieHub.openDecideSheet(state.selectedDish, catName);
-      return;
-    }
-    if (!allowAction('copyKeyword', 450)) return;
-    const keyword = state.selectedDish.shortName || state.selectedDish.name;
-    try {
-      await navigator.clipboard.writeText(keyword);
-      showToast(`已复制「${keyword}」`);
-    } catch {
-      showToast(`搜索词：${keyword}`);
-    }
-  }
-
-  // =====================================================
-  // 页面切换路由
+  // 页面切换与人数/场景同步
   // =====================================================
   function switchPage(pageId) {
     if (!els.pages[pageId]) return;
@@ -968,6 +720,7 @@
     });
 
     Object.entries(els.pages).forEach(([id, panel]) => {
+      if (!panel) return;
       if (id === pageId) {
         panel.hidden = false;
         panel.classList.remove('active');
@@ -981,6 +734,7 @@
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
+    if (pageId === 'oracle') resetDeciderForCurrentContext();
     if (pageId === 'scene') renderScenePage();
     if (pageId === 'atlas') renderAtlasPage();
     if (pageId === 'feed' && window.EatFeed && window.EatFeed.ensureLoaded) {
@@ -991,79 +745,59 @@
     }
   }
 
-  function toggleConciseMode(nextVal) {
-    if (state.conciseMode === nextVal) return;
-    state.conciseMode = nextVal;
-    saveItem(STORAGE_KEY_CONCISE, String(nextVal));
-
-    renderTopAndContext();
-    if (state.oracleStage === 'category') renderCategoryStage();
-    if (state.oracleStage === 'dish') renderDishStage();
-    if (state.activePage === 'atlas') renderAtlasPage();
-    if (window.EatFeed && window.EatFeed.refreshCardLabels) {
-      window.EatFeed.refreshCardLabels();
-    }
-
-    showToast(nextVal ? '已切到搜外卖短名' : '已切回完整菜名');
-  }
-
-  // =====================================================
-  // PAGE 2: 人数与场景
-  // =====================================================
   function renderScenePage() {
     ensureValidPool();
     const activeCats = getEligibleCategories({ includeDisabled: false });
     const totalDishes = activeCats.reduce((sum, c) => sum + c.eligibleDishes.length, 0);
     const sc = getActiveScenario();
 
-    els.exactDinerDisplay.textContent = `${state.diners}人`;
-    els.decreaseDinersBtn.disabled = state.diners <= 1;
-    els.increaseDinersBtn.disabled = state.diners >= 12;
+    if (els.exactDinerDisplay) els.exactDinerDisplay.textContent = `${state.diners}人`;
+    if (els.decreaseDinersBtn) els.decreaseDinersBtn.disabled = state.diners <= 1;
+    if (els.increaseDinersBtn) els.increaseDinersBtn.disabled = state.diners >= 12;
 
-    els.dinerPresetsContainer.innerHTML = '';
-    data.dinerPresets.forEach((p) => {
-      const active =
-        (p.count === 1 && state.diners === 1) ||
-        (p.count === 2 && state.diners === 2) ||
-        (p.count === 4 && state.diners >= 3 && state.diners <= 4) ||
-        (p.count === 6 && state.diners >= 5);
+    if (els.dinerPresetsContainer) {
+      els.dinerPresetsContainer.innerHTML = '';
+      data.dinerPresets.forEach((p) => {
+        const active =
+          (p.count === 1 && state.diners === 1) ||
+          (p.count === 2 && state.diners === 2) ||
+          (p.count === 4 && state.diners >= 3 && state.diners <= 4) ||
+          (p.count === 6 && state.diners >= 5);
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `choice-item${active ? ' active' : ''}`;
-      btn.innerHTML = `
-        <span class="choice-item-title">${p.label}</span>
-        <span class="choice-item-sub">${p.sublabel}</span>
-      `;
-      btn.addEventListener('click', () => setDiners(p.count));
-      els.dinerPresetsContainer.appendChild(btn);
-    });
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `choice-item${active ? ' active' : ''}`;
+        btn.innerHTML = `
+          <span class="choice-item-title">${escapeHTML(p.label)}</span>
+          <span class="choice-item-sub">${escapeHTML(p.sublabel)}</span>
+        `;
+        btn.addEventListener('click', () => setDiners(p.count));
+        els.dinerPresetsContainer.appendChild(btn);
+      });
+    }
 
-    els.sceneDinerNote.textContent =
-      state.diners === 1
-        ? `当前为一人食，共有 ${activeCats.length} 个大方向、${totalDishes} 道匹配美食（已结合你的忌口过滤）。`
-        : `当前为 ${state.diners} 人聚餐，已切换为 ${activeCats.length} 类聚餐方向、共 ${totalDishes} 套桌餐灵感。`;
+    if (els.sceneDinerNote) {
+      els.sceneDinerNote.textContent =
+        state.diners === 1
+          ? `当前为 1人就餐，共有 ${activeCats.length} 类、${totalDishes} 道匹配好菜。`
+          : `当前为 ${state.diners}人聚餐，共有 ${activeCats.length} 类聚餐方向、${totalDishes} 套桌餐好菜。`;
+    }
 
-    els.scenarioContainer.innerHTML = '';
-    data.scenarios.forEach((item) => {
-      const active = item.id === state.scenarioId;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `scene-pill${active ? ' active' : ''}`;
-      btn.textContent = item.label;
-      btn.addEventListener('click', () => setScenario(item.id));
-      els.scenarioContainer.appendChild(btn);
-    });
+    if (els.scenarioContainer) {
+      els.scenarioContainer.innerHTML = '';
+      data.scenarios.forEach((item) => {
+        const active = item.id === state.scenarioId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `scene-pill${active ? ' active' : ''}`;
+        btn.textContent = item.label;
+        btn.addEventListener('click', () => setScenario(item.id));
+        els.scenarioContainer.appendChild(btn);
+      });
+    }
 
-    els.scenarioTagline.textContent = sc.tagline;
-    els.scenePoolStat.textContent = `当前条件下共有 ${totalDishes} 道候选美食`;
-  }
-
-  function resetToIdlePortal() {
-    state.oracleStage = 'idle';
-    state.selectedCategory = null;
-    state.selectedDish = null;
-    syncStageVisibility();
+    if (els.scenarioTagline) els.scenarioTagline.textContent = sc.tagline;
+    if (els.scenePoolStat) els.scenePoolStat.textContent = `当前共有 ${totalDishes} 道候选好菜`;
   }
 
   function setDiners(count) {
@@ -1071,9 +805,8 @@
     if (clamped === state.diners) return;
     state.diners = clamped;
     ensureValidPool();
-    resetToIdlePortal();
-    renderTopAndContext();
     renderScenePage();
+    if (state.activePage === 'oracle') resetDeciderForCurrentContext();
     if (window.EatFeed && window.EatFeed.onContextChanged) window.EatFeed.onContextChanged();
     if (window.FoodieHub && window.FoodieHub.syncContextPill) window.FoodieHub.syncContextPill();
   }
@@ -1082,15 +815,26 @@
     if (scenarioId === state.scenarioId) return;
     state.scenarioId = scenarioId;
     ensureValidPool();
-    resetToIdlePortal();
-    renderTopAndContext();
     renderScenePage();
+    if (state.activePage === 'oracle') resetDeciderForCurrentContext();
     if (window.EatFeed && window.EatFeed.onContextChanged) window.EatFeed.onContextChanged();
     if (window.FoodieHub && window.FoodieHub.syncContextPill) window.FoodieHub.syncContextPill();
   }
 
+  function onVibeSelectionChanged() {
+    if (window.WeatherFX) {
+      window.WeatherFX.syncFromVibes(state.vibes.weather);
+    }
+    if (window.FoodieHub && window.FoodieHub.syncContextPill) {
+      window.FoodieHub.syncContextPill();
+    }
+    if (window.EatFeed && window.EatFeed.onContextChanged) {
+      window.EatFeed.onContextChanged();
+    }
+  }
+
   // =====================================================
-  // PAGE 3: 全部菜单（237 道手绘美食清爽目录）
+  // 全部菜单（237 道）
   // =====================================================
   function recordHistory(cat, dish) {
     const sc = getActiveScenario();
@@ -1115,43 +859,34 @@
     const allCats = getEligibleCategories({ includeDisabled: true });
     const enabledCount = allCats.filter((c) => c.isEnabled).length;
 
-    els.recentBarWrap.classList.toggle('hidden', state.history.length === 0);
-    els.historyList.innerHTML = '';
-    state.history.forEach((h) => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'recent-item';
-      const label = state.conciseMode ? h.shortName : h.name;
-      const thumb = document.createElement('img');
-      thumb.src = getDishCartoonSrc(h.dishId);
-      thumb.alt = '';
-      thumb.className = 'recent-thumb';
-      thumb.loading = 'lazy';
-      const txt = document.createElement('span');
-      txt.textContent = label;
-      chip.appendChild(thumb);
-      chip.appendChild(txt);
-      chip.addEventListener('click', () => {
-        const foundCat = data.categories.find((c) => c.id === h.categoryId);
-        const foundDish = foundCat && foundCat.dishes.find((d) => d.id === h.dishId);
-        if (foundCat && foundDish) {
-          state.diners = h.diners;
-          state.scenarioId = h.scenarioId;
-          state.disabledCategoryIds.delete(foundCat.id);
-          const refreshed = getEligibleCategories({ includeDisabled: false });
-          state.selectedCategory = refreshed.find((c) => c.id === foundCat.id) || foundCat;
-          state.selectedDish = foundDish;
-          state.currentSurprise = pickRandomSurprise();
-          state.oracleStage = 'dish';
-          renderTopAndContext();
-          renderDishStage({ animateCartoon: true });
-          syncStageVisibility();
-          switchPage('oracle');
-        }
+    if (els.recentBarWrap) {
+      els.recentBarWrap.classList.toggle('hidden', state.history.length === 0);
+    }
+    if (els.historyList) {
+      els.historyList.innerHTML = '';
+      state.history.forEach((h) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'recent-item';
+        const thumb = document.createElement('img');
+        thumb.src = getDishCartoonSrc(h.dishId);
+        thumb.alt = '';
+        thumb.className = 'recent-thumb';
+        thumb.loading = 'lazy';
+        const txt = document.createElement('span');
+        txt.textContent = h.shortName || h.name;
+        chip.appendChild(thumb);
+        chip.appendChild(txt);
+        chip.addEventListener('click', () => {
+          if (window.FoodieHub && window.FoodieHub.openDecideSheet) {
+            window.FoodieHub.openDecideSheet(h.dishId);
+          }
+        });
+        els.historyList.appendChild(chip);
       });
-      els.historyList.appendChild(chip);
-    });
+    }
 
+    if (!els.atlasGrid) return;
     els.atlasGrid.innerHTML = '';
     allCats.forEach((cat) => {
       const group = document.createElement('div');
@@ -1161,7 +896,7 @@
       head.className = 'catalog-group-head';
       head.innerHTML = `
         <div class="catalog-title-row">
-          <h3 class="catalog-cat-name">${escapeHTML(getDisplayCategoryName(cat))}（${cat.eligibleDishes.length}）</h3>
+          <h3 class="catalog-cat-name">${escapeHTML(cat.name)}（${cat.eligibleDishes.length}）</h3>
           <span class="catalog-persona">${escapeHTML(cat.archetype.code)} · ${escapeHTML(cat.archetype.title)}</span>
         </div>
       `;
@@ -1194,27 +929,20 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'catalog-dish-btn';
-        const dName = getDisplayDishName(dish);
-        btn.title = dName;
+        btn.title = `点击拆解「${dish.name}」外卖搜索词`;
         btn.innerHTML = `
           <img src="${getDishCartoonSrc(dish.id)}" alt="" class="catalog-dish-img" loading="lazy" />
-          <span class="catalog-dish-name">${escapeHTML(dName)}</span>
+          <span class="catalog-dish-name">${escapeHTML(dish.name)}</span>
         `;
         btn.addEventListener('click', () => {
-          state.disabledCategoryIds.delete(cat.id);
+          if (window.FoodieHub && window.FoodieHub.openDecideSheet) {
+            window.FoodieHub.openDecideSheet(dish, cat.name);
+            return;
+          }
           if (window.EatFeed && window.EatFeed.openSpecificDish) {
             switchPage('feed');
             window.EatFeed.openSpecificDish(dish.id);
-            return;
           }
-          state.selectedCategory = cat;
-          state.selectedDish = dish;
-          state.currentSurprise = pickRandomSurprise();
-          state.oracleStage = 'dish';
-          renderTopAndContext();
-          renderDishStage({ animateCartoon: true });
-          syncStageVisibility();
-          switchPage('oracle');
         });
         dishesBox.appendChild(btn);
       });
@@ -1225,86 +953,98 @@
     });
   }
 
-  // =====================================================
-  // 事件绑定
-  // =====================================================
   function bindEvents() {
     els.navLinks.forEach((link) => {
       link.addEventListener('click', () => switchPage(link.dataset.page));
     });
 
-    els.verRichBtn.addEventListener('click', () => toggleConciseMode(false));
-    els.verConciseBtn.addEventListener('click', () => toggleConciseMode(true));
-
-    els.quickContextJumpBtn.addEventListener('click', () => switchPage('scene'));
-
-    els.minimizeVibeDrawerBtn.addEventListener('click', () => {
-      setVibeDrawerMinimized(true);
-    });
-
-    els.expandVibeDockBtn.addEventListener('click', () => {
-      setVibeDrawerMinimized(false);
-    });
-
-    els.clearVibesBtn.addEventListener('click', () => {
-      Object.keys(state.vibes).forEach((k) => {
-        state.vibes[k] = [];
+    if (els.modeSoloDecideBtn) {
+      els.modeSoloDecideBtn.addEventListener('click', () => {
+        if (state.diners !== 1) setDiners(1);
+        else resetDeciderForCurrentContext();
       });
-      onVibeSelectionChanged();
-    });
-
-    els.drawCategoryBtn.addEventListener('click', handleFirstDrawCategory);
-    els.redrawCategoryBtn.addEventListener('click', handleFirstDrawCategory);
-    els.drawDishBtn.addEventListener('click', handleSecondDrawDish);
-    els.rerollSubDishBtn.addEventListener('click', handleSecondDrawDish);
-
-    els.restartOracleBtn.addEventListener('click', () => {
-      transitionToOracleStage('idle', () => {
-        state.selectedCategory = null;
-        state.selectedDish = null;
+    }
+    if (els.modeGroupDecideBtn) {
+      els.modeGroupDecideBtn.addEventListener('click', () => {
+        if (state.diners < 2) setDiners(2);
+        else resetDeciderForCurrentContext();
       });
-    });
+    }
 
-    els.copyDeliveryNameBtn.addEventListener('click', copyDeliveryKeyword);
+    if (els.startSoloDecideBtn) {
+      els.startSoloDecideBtn.addEventListener('click', () => handleStartSoloDecide(false));
+    }
+    if (els.useSoloRegretBtn) {
+      els.useSoloRegretBtn.addEventListener('click', () => handleStartSoloDecide(true));
+    }
+    if (els.refreshBanTripletBtn) {
+      els.refreshBanTripletBtn.addEventListener('click', prepareGroupBanTriplet);
+    }
+    if (els.restartGroupGameBtn) {
+      els.restartGroupGameBtn.addEventListener('click', () => {
+        prepareGroupBanTriplet();
+        showDeciderSubView('group_ban');
+      });
+    }
+    if (els.copyVerdictDecreeBtn) {
+      els.copyVerdictDecreeBtn.addEventListener('click', copyGroupDecreeToClipboard);
+    }
+    if (els.copyGroupLinkBtn) {
+      els.copyGroupLinkBtn.addEventListener('click', async () => {
+        const shareUrl = 'https://xiuli-tang.github.io/WTE/';
+        try {
+          await navigator.clipboard.writeText(`来一起划掉不想吃的，拍板今天这顿饭：${shareUrl}`);
+          showToast('已复制链接，发给饭搭子一起定餐吧！');
+        } catch {
+          showToast(shareUrl);
+        }
+      });
+    }
 
-    const oracleLikeBtn = document.getElementById('oracleLikeDishBtn');
-    if (oracleLikeBtn) {
-      oracleLikeBtn.addEventListener('click', async () => {
+    if (els.verdictOpenDecideBtn) {
+      els.verdictOpenDecideBtn.addEventListener('click', () => {
+        if (!state.selectedDish) return;
+        if (window.FoodieHub && window.FoodieHub.openDecideSheet) {
+          const catName = (state.selectedCategory && state.selectedCategory.name) || '';
+          window.FoodieHub.openDecideSheet(state.selectedDish, catName);
+        }
+      });
+    }
+
+    if (els.oracleLikeDishBtn) {
+      els.oracleLikeDishBtn.addEventListener('click', async () => {
         if (!state.selectedDish || !window.FoodieHub || !window.FoodieHub.toggleFavoriteDish) return;
         await window.FoodieHub.toggleFavoriteDish(state.selectedDish.id);
         syncOracleLikeBtn();
       });
     }
 
-    els.expTabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        state.activeInsightTab = tab.dataset.insight;
-        renderExplorerContent();
+    if (els.decreaseDinersBtn) {
+      els.decreaseDinersBtn.addEventListener('click', () => setDiners(state.diners - 1));
+    }
+    if (els.increaseDinersBtn) {
+      els.increaseDinersBtn.addEventListener('click', () => setDiners(state.diners + 1));
+    }
+    if (els.saveSceneGoDrawBtn) {
+      els.saveSceneGoDrawBtn.addEventListener('click', () => {
+        switchPage('feed');
+        if (window.EatFeed && window.EatFeed.onContextChanged) {
+          window.EatFeed.onContextChanged();
+        }
       });
-    });
-
-    els.decreaseDinersBtn.addEventListener('click', () => setDiners(state.diners - 1));
-    els.increaseDinersBtn.addEventListener('click', () => setDiners(state.diners + 1));
-
-    els.saveSceneGoDrawBtn.addEventListener('click', () => {
-      resetToIdlePortal();
-      switchPage('feed');
-      if (window.EatFeed && window.EatFeed.onContextChanged) {
-        window.EatFeed.onContextChanged();
-      }
-    });
-
-    els.clearHistoryBtn.addEventListener('click', () => {
-      state.history = [];
-      saveItem(STORAGE_KEY_HISTORY, []);
-      renderAtlasPage();
-    });
+    }
+    if (els.clearHistoryBtn) {
+      els.clearHistoryBtn.addEventListener('click', () => {
+        state.history = [];
+        saveItem(STORAGE_KEY_HISTORY, []);
+        renderAtlasPage();
+      });
+    }
   }
 
   function init() {
     bindEvents();
-    renderTopAndContext();
-    syncStageVisibility();
+    resetDeciderForCurrentContext();
   }
 
   window.EatModule = Object.freeze({
@@ -1331,7 +1071,7 @@
         state.disabledCategoryIds.add(catId);
       }
       ensureValidPool();
-      resetToIdlePortal();
+      if (state.activePage === 'oracle') resetDeciderForCurrentContext();
       if (state.activePage === 'atlas') renderAtlasPage();
       if (window.EatFeed && window.EatFeed.onContextChanged) window.EatFeed.onContextChanged();
       if (window.FoodieHub && window.FoodieHub.syncContextPill) window.FoodieHub.syncContextPill();
@@ -1340,7 +1080,7 @@
     enableAllCategories: () => {
       state.disabledCategoryIds.clear();
       ensureValidPool();
-      resetToIdlePortal();
+      if (state.activePage === 'oracle') resetDeciderForCurrentContext();
       if (state.activePage === 'atlas') renderAtlasPage();
       if (window.EatFeed && window.EatFeed.onContextChanged) window.EatFeed.onContextChanged();
       if (window.FoodieHub && window.FoodieHub.syncContextPill) window.FoodieHub.syncContextPill();
@@ -1352,11 +1092,12 @@
         label: o.shortLabel || o.label
       })),
     getHistoryCount: () => state.history.length,
-    isConciseMode: () => state.conciseMode,
+    isConciseMode: () => false,
     getContextSnapshot: () => ({
       diners: state.diners,
       scenarioId: state.scenarioId,
       scenarioLabel: getActiveScenario().label,
+      formatDiners: formatDinersLabel(state.diners),
       vibes: {
         weather: state.vibes.weather.slice(),
         mood: state.vibes.mood.slice(),

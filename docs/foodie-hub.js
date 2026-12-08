@@ -146,10 +146,14 @@
   }
 
   // =====================================================
-  // 外卖核心搜索词智能拆解器（解决长修饰菜名在外卖平台搜不到店的问题）
+  // 外卖核心搜索词深度语义拆解器
+  // （例如：铁棍山药红枣乌鸡汤配米饭 -> 乌鸡汤 / 山药炖汤 / 乌鸡山药汤）
   // =====================================================
-  const PREFIX_STRIP_RE =
-    /^(老上海|老北京|老式|台式|广式|港式|川味|川式|湘式|苏式|杭帮|客家|潮汕|柳州|云南|贵州|桂林|江西|重庆|陕西|宜宾|兰州|武汉|成都|河南|厦门|东北|淮扬|胶东|越南|博多|泰式|新加坡|韩式|日式|经典|古早味|招牌|秘制|浓汤|原汤|金汤|清汤|鲜茄|慢炖|现炸|现炒|现烙|现蒸|手工|手打|猛火|砂锅|锡纸|冰花|脆皮|脆底|厚切|炙烤|香煎|烟熏)/g;
+  const MODIFIER_STRIP_RE =
+    /^(铁棍|红枣|老上海|老北京|老式|台式|广式|港式|川味|川式|湘式|苏式|杭帮|客家|潮汕|柳州|云南|贵州|桂林|江西|重庆|陕西|宜宾|兰州|武汉|成都|河南|厦门|东北|淮扬|胶东|越南|博多|泰式|新加坡|韩式|日式|顺德|湖北|铫子|粉糯|海派|浓醇|煎香|奶白|陈皮|百合|金黄|熬稠|老广|料足|乐山|长沙|贵阳|温州|昆布|高汤|夜市|木鱼花|加料|全家福|双蛋|脆薄脆|豪华|酥掉渣|秘制|刷酱|经典|古早味|招牌|浓汤|原汤|金汤|清汤|鲜茄|慢炖|现炸|现炒|现烙|现蒸|手工|手打|猛火|砂锅|锡纸|冰花|脆皮|脆底|厚切|炙烤|香煎|烟熏|爆汁|黏糊|正宗|秘卤|老卤|农家)+/;
+
+  const PLACE_PREFIX_RE =
+    /^(武汉|兰州|重庆|桂林|柳州|潮汕|台式|广式|港式|日式|韩式|泰式|越南|厦门|宜宾|成都|陕西|江西|贵州|云南|东北|顺德|扬州|淄博|海南|墨西哥|老北京|老上海|杭州|温州|长沙|乐山|贵阳|新疆|新加坡)/;
 
   function extractDeliveryKeywords(dishObj) {
     const shortRaw = String(dishObj.shortName || dishObj.name || '').trim();
@@ -158,45 +162,83 @@
 
     const result = [];
     const pushUnique = (word, tag) => {
-      const clean = String(word || '').replace(/\s+/g, '').trim();
-      if (clean.length < 2) return;
+      const clean = String(word || '')
+        .replace(/（.*?）|\(.*?\)/g, '')
+        .replace(/\s+/g, '')
+        .replace(/^[·/]+|[·/]+$/g, '')
+        .trim();
+      if (clean.length < 2 || clean.length > 9) return;
       if (!result.some((x) => x.word === clean)) {
         result.push({ word: clean, tag });
       }
     };
 
-    // 1. 首选外卖精简词
-    pushUnique(shortRaw, '推荐首选');
+    const fullParts = fullRaw.split(/配|拼|\+/);
+    const shortParts = shortRaw.split(/配|拼|\+/);
+    const shortMain = (shortParts[0] || shortRaw).trim();
+    const fullMain = (fullParts[0] || fullRaw).trim();
 
-    // 2. 自动剥离修饰前缀与拼配后缀的核心食材词
-    let core = shortRaw.replace(PREFIX_STRIP_RE, '').replace(PREFIX_STRIP_RE, '');
-    core = core.replace(/(配|拼).+$/, '').replace(/套餐|便当|盖浇饭|盖码饭$/, '饭');
-    if (core && core !== shortRaw && core.length >= 2) {
-      pushUnique(core, '核心短词');
-    }
-
-    // 针对超过 5 字的复合词提取尾部核心品类词（如 番茄肥牛米线 -> 肥牛米线；乌鸡山药炖汤饭 -> 乌鸡汤）
-    if (shortRaw.length >= 5) {
-      const tail4 = shortRaw.slice(-4);
-      const tail3 = shortRaw.slice(-3);
-      if (/米线|米粉|牛肉面|拌面|拉面|小面|煲仔饭|猪脚饭|卤肉饭|炒饭|水饺|馄饨|抄手|粉丝煲|豆腐煲/.test(tail4)) {
-        pushUnique(tail4, '高频搜店');
-      } else if (/米线|米粉|盖饭|汤饭|水饺|馄饨|抄手|生煎|锅贴|沙拉|贝果/.test(tail3)) {
-        pushUnique(shortRaw.slice(-4), '高频搜店');
+    // 1. 针对炖汤配饭类复合名（如“铁棍山药红枣乌鸡汤配米饭 / 乌鸡山药炖汤饭”）优先提取高命中汤品核心词
+    if (/乌鸡/.test(fullRaw) && /山药/.test(fullRaw)) {
+      pushUnique('乌鸡汤', '高频核心词');
+      pushUnique('山药炖汤', '好搜短词');
+    } else if (/炖汤饭|汤饭$/.test(shortMain)) {
+      const soupWord = shortMain.replace(/炖汤饭$/, '汤').replace(/汤饭$/, '汤');
+      pushUnique(soupWord, '高频核心词');
+      const strippedSoup = soupWord.replace(MODIFIER_STRIP_RE, '');
+      if (strippedSoup.length >= 2 && strippedSoup !== soupWord) {
+        pushUnique(strippedSoup, '好搜短词');
+      } else if (soupWord.length >= 5 && soupWord.endsWith('汤')) {
+        pushUnique(soupWord.slice(-3), '好搜短词');
       }
     }
 
-    if (fullRaw && fullRaw !== shortRaw && result.length < 2) {
-      const strippedFull = fullRaw.replace(PREFIX_STRIP_RE, '').replace(/(配|拼).+$/, '');
-      pushUnique(strippedFull.slice(-4), '核心短词');
+    // 2. 剥离地域/工艺前缀后的纯净菜名（如 武汉热干面 -> 热干面；温州肉汤脆油条碎糯米饭 -> 糯米饭）
+    const placeStripped = shortMain.replace(PLACE_PREFIX_RE, '');
+    const fullCore = fullMain
+      .replace(MODIFIER_STRIP_RE, '')
+      .replace(/脆油条碎|肉汤|芝麻酱|小碗干|大片|半筋半肉|无骨|去骨|鲜切|手撕/g, '')
+      .replace(/盖浇饭|盖码饭|便当|套餐$/, '饭');
+
+    // 首选精简搜索词
+    pushUnique(shortMain, result.length === 0 ? '推荐首选' : '完整短名');
+
+    if (placeStripped.length >= 2 && placeStripped !== shortMain) {
+      pushUnique(placeStripped, '核心短词');
     }
 
-    // 3. 品类找店词
+    if (fullCore.length >= 2 && fullCore.length <= 6 && fullCore !== shortMain) {
+      pushUnique(fullCore, '核心菜名');
+    }
+
+    // 针对“番茄滑肉米线 / 金汤酸菜鱼片米线”提取“滑肉米线 / 酸菜鱼米线 / 肥牛米线”
+    if (result.length < 3 && shortMain.length >= 5 && !PLACE_PREFIX_RE.test(shortMain)) {
+      const tail4 = shortMain.slice(-4);
+      if (/米线|米粉|牛肉面|拌面|拉面|小面|煲仔饭|粉丝煲|豆腐煲|水饺|馄饨|抄手/.test(tail4)) {
+        pushUnique(tail4, '高频搜店');
+      }
+    }
+
+    // 3. 若有“配/拼/+”副菜（如 臭豆腐配糖油粑粑 / 糯米饭配豆浆），单独拆出副菜方便点单
+    if (shortParts.length > 1) {
+      const sideClean = shortParts[1].replace(/咸\/甜|水晶|手工/g, '').split('/')[0];
+      if (sideClean && sideClean.length >= 2 && sideClean.length <= 5) {
+        pushUnique(sideClean, '搭配单品');
+      }
+    } else if (fullParts.length > 1) {
+      const fullSide = fullParts[1].replace(MODIFIER_STRIP_RE, '').replace(/咸\/甜|上海/g, '').split('/')[0];
+      if (fullSide && fullSide.length >= 2 && fullSide.length <= 5 && fullSide !== '米饭' && fullSide !== '饭') {
+        pushUnique(fullSide, '搭配单品');
+      }
+    }
+
+    // 4. 品类兜底搜店词
     if (catRaw) {
-      pushUnique(catRaw, '按类找店');
+      const cleanCat = catRaw.replace(/碗$|铺子$|局$/, '');
+      pushUnique(cleanCat, '按类找店');
     }
 
-    return result.slice(0, 3);
+    return result.slice(0, 4);
   }
 
   const hubState = {
@@ -249,10 +291,9 @@
       profile: $('module-profile')
     },
 
-    // 首页左栏
-    lobbyCravingChips: $('lobbyCravingChips'),
-    resetCravingBtn: $('resetCravingBtn'),
+    // 首页左栏（纯粹单一热选榜）
     lobbyBuzzLabel: $('lobbyBuzzLabel'),
+    lobbyHotPeriodTag: $('lobbyHotPeriodTag'),
     lobbyBuzzList: $('lobbyBuzzList'),
     liveStatusDot: $('liveStatusDot'),
     friendsOnlineBadge: $('friendsOnlineBadge'),
@@ -921,57 +962,44 @@
   // =====================================================
   // 首页左栏：眼下胃口速选 + 当季常点好菜
   // =====================================================
-  function renderCravingChips() {
-    if (!els.lobbyCravingChips) return;
-    els.lobbyCravingChips.innerHTML = '';
-    if (els.resetCravingBtn) {
-      els.resetCravingBtn.classList.toggle('hidden', !hubState.activeCravingId);
-    }
-
-    CRAVING_FILTERS.forEach((cr) => {
-      const active = hubState.activeCravingId === cr.id;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `craving-pill${active ? ' is-on' : ''}`;
-      btn.innerHTML = `<span class="craving-icon">${cr.icon}</span><span>${escapeHTML(cr.label)}</span>`;
-      btn.addEventListener('click', () => {
-        hubState.activeCravingId = active ? '' : cr.id;
-        renderCravingChips();
-        rebuildPreviewDeck(true);
-        if (!active) {
-          toast(`已筛出「${cr.label}」好菜`);
-        }
-      });
-      els.lobbyCravingChips.appendChild(btn);
-    });
-  }
-
   function renderBuzzList() {
     if (!els.lobbyBuzzList) return;
+    const slot = getTimeSlot();
+    const periodNames = {
+      morning: '早间热选',
+      lunch: '午间热选',
+      afternoon: '午后热选',
+      dinner: '晚间热选',
+      night: '深夜热选'
+    };
+    if (els.lobbyHotPeriodTag) {
+      els.lobbyHotPeriodTag.textContent = periodNames[slot] || '当季热选';
+    }
+
     const items = [];
     const usedDish = new Set();
 
     hubState.topDishes.forEach((t) => {
-      if (items.length >= 3 || usedDish.has(t.dishId) || !DISH_INDEX.has(t.dishId)) return;
+      if (items.length >= 4 || usedDish.has(t.dishId) || !DISH_INDEX.has(t.dishId)) return;
       usedDish.add(t.dishId);
       const { dish } = DISH_INDEX.get(t.dishId);
       items.push({
         dishId: t.dishId,
         title: dish.shortName || dish.name,
-        line: `${t.likesCount} 人加入想吃 · ${dish.prepTime || '10分钟'}出餐`
+        line: `${t.likesCount}人想吃 · ${dish.prepTime || '10分钟'}出餐`
       });
     });
 
-    const picks = TIME_SLOT_PICKS[getTimeSlot()] || [];
+    const picks = TIME_SLOT_PICKS[slot] || [];
     picks.forEach((id) => {
-      if (items.length >= 3 || usedDish.has(id) || !DISH_INDEX.has(id)) return;
+      if (items.length >= 4 || usedDish.has(id) || !DISH_INDEX.has(id)) return;
       usedDish.add(id);
       const { dish } = DISH_INDEX.get(id);
-      const tag = (dish.tags && dish.tags[0]) ? `${dish.tags[0]} · ` : '';
+      const tag = (dish.tags && dish.tags[0]) || dish.spice || '人气好菜';
       items.push({
         dishId: id,
         title: dish.shortName || dish.name,
-        line: `${tag}${dish.pairing || dish.subtitle}`
+        line: `${tag} · ${dish.prepTime || '10分钟'}出餐`
       });
     });
 
@@ -980,7 +1008,7 @@
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'buzz-card';
-      card.title = `查看「${it.title}」`;
+      card.title = `点击查看「${it.title}」外卖搜索词`;
       const img = document.createElement('img');
       img.className = 'buzz-thumb';
       img.src = dishImage(it.dishId);
@@ -998,7 +1026,7 @@
       txt.appendChild(l);
       card.appendChild(img);
       card.appendChild(txt);
-      card.addEventListener('click', () => jumpToDishInFeed(it.dishId));
+      card.addEventListener('click', () => openDecideSheet(it.dishId));
       els.lobbyBuzzList.appendChild(card);
     });
   }
@@ -1239,7 +1267,6 @@
   // 首页暖心时段文案（无生硬机器代号）
   // =====================================================
   function renderLobbyState() {
-    renderCravingChips();
     renderBuzzList();
     renderOnlineCompanions();
     renderTodayDecidedAndWishPreview();
@@ -1628,21 +1655,27 @@
     els.railDinersMinus.addEventListener('click', () => stepDiners(-1));
     els.railDinersPlus.addEventListener('click', () => stepDiners(1));
 
-    // 双人搭伙邀请
-    els.toggleAddFriendBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const open = els.invitePopover.classList.contains('hidden');
-      closeAllPopovers();
-      if (els.inviteLinkText) els.inviteLinkText.textContent = getShareUrl();
-      setPopover(els.toggleAddFriendBtn, els.invitePopover, open);
-    });
-    els.copyInviteLinkBtn.addEventListener('click', () => copyText(getShareUrl(), '链接已复制，发给朋友就能一起挑'));
-    els.copyInviteCodeBtn.addEventListener('click', () => {
-      const code = els.inviteCodeText.textContent;
-      copyText(`来一起挑这顿吃啥（同屏暗号 ${code}）：${getShareUrl()}`, '邀请信息已复制');
-    });
+    // 双人搭伙邀请（若存在）
+    if (els.toggleAddFriendBtn && els.invitePopover) {
+      els.toggleAddFriendBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = els.invitePopover.classList.contains('hidden');
+        closeAllPopovers();
+        if (els.inviteLinkText) els.inviteLinkText.textContent = getShareUrl();
+        setPopover(els.toggleAddFriendBtn, els.invitePopover, open);
+      });
+    }
+    if (els.copyInviteLinkBtn) {
+      els.copyInviteLinkBtn.addEventListener('click', () => copyText(getShareUrl(), '链接已复制，发给朋友就能一起挑'));
+    }
+    if (els.copyInviteCodeBtn && els.inviteCodeText) {
+      els.copyInviteCodeBtn.addEventListener('click', () => {
+        const code = els.inviteCodeText.textContent;
+        copyText(`来一起挑这顿吃啥（同屏暗号 ${code}）：${getShareUrl()}`, '邀请信息已复制');
+      });
+    }
 
-    [els.scenePopover, els.invitePopover].forEach((p) => p.addEventListener('click', (e) => e.stopPropagation()));
+    [els.scenePopover, els.invitePopover].filter(Boolean).forEach((p) => p.addEventListener('click', (e) => e.stopPropagation()));
     document.addEventListener('click', closeAllPopovers);
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {

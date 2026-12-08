@@ -9,7 +9,7 @@
   />
   <meta name="referrer" content="no-referrer" />
   <title>今天吃什么 · 3秒终结选餐纠结</title>
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body data-scene="guofeng-shanshui">
   <!-- 底层：全屏温润淡彩山水画布 -->
@@ -99,60 +99,22 @@
 
   <main class="main-wrap lobby-main-wrap">
     <!-- =====================================================
-         VIEW 0: 首页（240px 眼下胃口速选 ｜ 1fr 美食叠卡主舞台 ｜ 280px 想吃清单与就餐条件）
+         VIEW 0: 首页（240px 单一纯粹当季热选 ｜ 1fr 美食叠卡主舞台 ｜ 280px 想吃清单与就餐条件）
+         左栏彻底去除冗余筛选与社交入口，聚焦单一高食欲榜单职责，零主次竞争
          ===================================================== -->
     <section class="module-pane lobby-pane active" id="module-lobby">
       <div class="hok-lobby-grid lobby-v2-grid">
-        <!-- 左栏（240px）：眼下胃口速选 + 这个点常点好菜 + 底部轻量双人搭伙 -->
-        <aside class="hok-friends-rail lobby-v2-left" aria-label="胃口速选与当季热选">
+        <!-- 左栏（240px）：纯粹单一职责 —— 这个点大家常吃（4 道应景好菜，一点即看/点餐） -->
+        <aside class="hok-friends-rail lobby-v2-left" aria-label="这个点大家常吃">
           <div class="v2-rail-head">
             <div class="v2-rail-title">
-              <span class="rail-ornament" aria-hidden="true">✦</span>
-              <h2 class="rail-title">眼下想吃哪一口</h2>
+              <span class="rail-ornament" aria-hidden="true">🔥</span>
+              <h2 class="rail-title" id="lobbyBuzzLabel">这个点大家常吃</h2>
             </div>
-            <button type="button" class="text-link hidden" id="resetCravingBtn">重置</button>
+            <span class="period-mini-tag" id="lobbyHotPeriodTag">午间热选</span>
           </div>
 
-          <div class="craving-grid" id="lobbyCravingChips"></div>
-
-          <div class="v2-section-label" id="lobbyBuzzLabel">这个点常点好菜</div>
           <div class="v2-buzz-list" id="lobbyBuzzList"></div>
-
-          <!-- 轻量级双人搭伙入口（单人时不喧宾夺主，有朋友同屏或点击时展开） -->
-          <div class="collab-dock">
-            <div class="hud-popover-anchor">
-              <button
-                type="button"
-                class="collab-trigger-btn"
-                id="toggleAddFriendBtn"
-                aria-haspopup="true"
-                aria-expanded="false"
-                aria-controls="invitePopover"
-              >
-                <span class="live-dot" id="liveStatusDot" aria-hidden="true"></span>
-                <span class="collab-trigger-text">和朋友吃？邀搭子一起挑</span>
-                <span class="v2-count hidden" id="friendsOnlineBadge">1人</span>
-              </button>
-
-              <div class="hud-popover invite-popover hidden" id="invitePopover" role="dialog" aria-label="邀请朋友一起挑">
-                <p class="popover-title">喊饭搭子同屏选菜</p>
-                <p class="popover-desc">把链接发给一起吃饭的朋友，双方打开后就能一键切为双人搭伙选餐。</p>
-                <div class="invite-field">
-                  <span class="invite-value" id="inviteLinkText">https://xiuli-tang.github.io/WTE/</span>
-                  <button type="button" class="invite-copy" id="copyInviteLinkBtn">复制链接</button>
-                </div>
-                <div class="invite-field">
-                  <span class="invite-code-label">同屏暗号</span>
-                  <span class="invite-code" id="inviteCodeText">----</span>
-                  <button type="button" class="invite-copy" id="copyInviteCodeBtn">复制</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="v2-online-list hidden" id="lobbyFriendsList"></div>
-          </div>
-
-          <div class="hidden" id="companionStatusFooter"></div>
         </aside>
 
         <!-- 中央主舞台（1fr）：温暖时段标题 + 3 卡错落叠层视觉焦点 + 底部双主 CTA -->
@@ -162,7 +124,7 @@
               <span id="lobbySeasonTag">午饭黄金档 · 吃饱下午不犯困</span>
             </div>
 
-            <h1 class="lobby-center-title" id="lobbyHeroTitle">午饭时间到，挑顿顺口又管饱的好菜吧</h1>
+            <h1 class="lobby-center-title balanced-heading" id="lobbyHeroTitle">午饭时间到，挑顿顺口又管饱的好菜吧</h1>
             <p class="lobby-center-subtitle" id="lobbyHeroSubtitle">
               精选 237 道真实家常与地道好菜，越刷越懂你的胃，3 秒终结今天吃啥。
             </p>
@@ -211,10 +173,10 @@
                 </button>
                 <span class="hint-divider" aria-hidden="true"></span>
                 <button type="button" class="swipe-hint mid" id="previewWantBtn" title="加入我的想吃清单">
-                  <span>❤️ 想吃</span>
+                  <span>🤍 想吃</span>
                 </button>
                 <span class="hint-divider" aria-hidden="true"></span>
-                <button type="button" class="swipe-hint right" id="previewDecideBtn" title="拍板吃它，提取外卖搜索词">
+                <button type="button" class="swipe-hint right" id="previewDecideBtn" title="拍板吃它，拆解外卖搜索词">
                   <span>就吃它</span>
                   <span class="hint-arrow" aria-hidden="true">→</span>
                 </button>
@@ -222,7 +184,7 @@
             </article>
           </div>
 
-          <!-- 底部双主 CTA -->
+          <!-- 底部双主 CTA：1) 慢慢挑 → 刷美食   2) 不想动脑 → 替我拍板 -->
           <div class="hok-dual-core-cta lobby-v2-cta">
             <button type="button" class="core-battle-btn core-eat-btn" id="heroCoreFeedBtn">
               <span class="core-btn-icon" aria-hidden="true">🔥</span>
@@ -230,15 +192,14 @@
             </button>
 
             <button type="button" class="core-battle-btn core-study-btn" id="heroCoreDrawBtn">
-              <span class="core-btn-icon" aria-hidden="true">🎲</span>
-              <span class="core-btn-title">帮我抽一顿</span>
+              <span class="core-btn-icon" aria-hidden="true">⚡</span>
+              <span class="core-btn-title">替我拍板</span>
             </button>
           </div>
         </div>
 
-        <!-- 右栏（280px）：今日已定 + 我的想吃清单即时预览 + 统一就餐条件 -->
+        <!-- 右栏（280px）：这顿已定 + 我的想吃清单即时预览 + 统一就餐条件 -->
         <aside class="hok-explore-rail lobby-v2-right" aria-label="想吃清单与就餐条件">
-          <!-- 这顿拍板已定提示条（拍板后立即可见） -->
           <div class="today-decided-card hidden" id="todayDecidedBox">
             <div class="today-decided-top">
               <span class="today-decided-tag">📌 这顿已定</span>
@@ -248,7 +209,7 @@
               <img class="today-decided-thumb" id="todayDecidedImg" src="assets/dishes/rn-1.jpg" alt="" />
               <span class="today-decided-info">
                 <strong class="today-decided-name" id="todayDecidedName">番茄肥牛米线</strong>
-                <span class="today-decided-action">点此提取外卖搜索词 →</span>
+                <span class="today-decided-action">查看外卖拆词去点单 →</span>
               </span>
             </button>
           </div>
@@ -262,7 +223,6 @@
             <span class="count-dot wish-badge" id="wishCountBadge">0</span>
           </button>
 
-          <!-- 想吃清单即时可见微预览（点 ❤️ 后立刻出现菜品，告别干瘪的 0） -->
           <div class="rail-wish-preview hidden" id="railWishPreview"></div>
 
           <div class="v2-section-label">当前就餐条件</div>
@@ -277,6 +237,7 @@
               <div class="mini-stepper">
                 <button type="button" class="mini-step-btn" id="railDinersMinus" aria-label="减少人数">−</button>
                 <span class="mini-step-num" id="railDinersNum">1人</span>
+                <span class="mini-step-hint">（2人+可开启多人博弈定餐）</span>
                 <button type="button" class="mini-step-btn" id="railDinersPlus" aria-label="增加人数">+</button>
               </div>
               <div class="popover-chips" id="railScenarioChips"></div>
@@ -330,12 +291,12 @@
     </aside>
 
     <!-- =====================================================
-         全局「选定之后」落地弹窗：一键提取核心外卖搜索词 & 定为今日菜单
+         全局「就吃它 / 就吃这个」终局落地弹窗：深度语义拆词 + 附近门店点餐指引 + 今日已定
          ===================================================== -->
     <div class="decide-modal-backdrop hidden" id="decideMealBackdrop">
       <div class="decide-modal-card" id="decideMealSheet" role="dialog" aria-modal="true" aria-labelledby="decideDishTitle">
         <div class="decide-modal-head">
-          <span class="decide-eyebrow">🥢 拍板啦 · 帮你拆好了外卖搜索词</span>
+          <span class="decide-eyebrow">🥢 拍板就吃它 · 已拆好外卖核心搜索词</span>
           <button type="button" class="fav-drawer-close" id="decideCloseBtn" aria-label="关闭">×</button>
         </div>
 
@@ -348,17 +309,25 @@
         </div>
 
         <div class="decide-kw-block">
-          <span class="decide-kw-label">点任一关键词即可复制（长菜名搜不到时用短词更准）：</span>
+          <span class="decide-kw-label">点任一核心词直接复制（已自动剥离长修饰词，外卖搜店命中率更高）：</span>
           <div class="decide-kw-list" id="decideKeywordsList"></div>
-          <p class="decide-copy-echo" id="decideCopyEcho">点击上方词条复制，打开美团 / 饿了么 / 大众点评粘贴即搜</p>
+          <p class="decide-copy-echo" id="decideCopyEcho">点击上方任一关键词即可复制</p>
+        </div>
+
+        <div class="decide-nearby-guide">
+          <span class="guide-step">① 点词条复制</span>
+          <span class="guide-sep">→</span>
+          <span class="guide-step">② 打开美团 / 饿了么 / 点评粘贴</span>
+          <span class="guide-sep">→</span>
+          <span class="guide-step">③ 选附近 30 分钟达高分店</span>
         </div>
 
         <div class="decide-modal-actions">
           <button type="button" class="hok-primary-btn decide-main-copy" id="decidePrimaryCopyBtn">
-            📋 复制首选词去搜外卖
+            📋 复制核心词去搜外卖
           </button>
           <button type="button" class="hok-ghost-btn" id="decidePinTodayBtn">
-            📌 定为这顿吃它
+            📌 记入这顿已定
           </button>
           <button type="button" class="hok-ghost-btn" id="decideToggleFavBtn">
             🤍 存入想吃清单
@@ -368,8 +337,7 @@
     </div>
 
     <!-- =====================================================
-         VIEW 1: 选餐工作台（仅保留纯粹三模式切换：🔥 刷美食 ｜ 🎲 两步盲抽 ｜ 📜 全部菜单）
-         彻底移除算法阶段下拉框与重复的上下文条
+         VIEW 1: 选餐工作台（🔥 刷美食 ｜ ⚡ 替我拍板 ｜ 📜 全部菜单）
          ===================================================== -->
     <section class="module-pane immersive-scene-pane" id="module-eat" hidden>
       <div class="eat-immersive-toolbar eat-clean-toolbar">
@@ -378,7 +346,7 @@
             🔥 刷美食
           </button>
           <button type="button" class="nav-link" role="tab" aria-selected="false" data-page="oracle" id="tabOracle">
-            🎲 两步盲抽
+            ⚡ 替我拍板
           </button>
           <button type="button" class="nav-link" role="tab" aria-selected="false" data-page="atlas" id="tabAtlas">
             📜 全部菜单 (237)
@@ -387,18 +355,11 @@
             就餐设置
           </button>
         </nav>
-
-        <!-- 兼容隐藏控件（不再打扰用户视线） -->
-        <div class="hidden" aria-hidden="true">
-          <button type="button" id="verRichBtn">详细</button>
-          <button type="button" id="verConciseBtn">短名</button>
-        </div>
       </div>
 
-      <!-- SUB-PAGE 0: 刷美食（收敛操作按钮 · 零算法黑话 · 明确想吃与拍板落地） -->
+      <!-- SUB-PAGE 0: 刷美食（想自己看图对比时用） -->
       <div class="page-section active" id="page-feed" role="tabpanel" aria-labelledby="tabFeed">
         <div class="douyin-feed-workspace">
-          <!-- 左栏：当下胃口直选 + 人话口味记忆反馈 -->
           <aside class="jade-panel feed-context-rail" id="feedContextRail">
             <div class="rail-header">
               <div class="rail-title-group">
@@ -420,7 +381,6 @@
             </div>
           </aside>
 
-          <!-- 正中：清爽美食主卡 + 底部固定三键主操作流（换一道 / 加入想吃 / 就吃这个） -->
           <div class="douyin-stage-center">
             <div class="douyin-card-shell clean-feed-card" id="douyinCardShell">
               <div class="douyin-card-topbar">
@@ -450,7 +410,6 @@
                   💡 吃法小贴士：加一份响铃卷泡进番茄汤 3 秒捞起最绝。
                 </p>
 
-                <!-- 唯一收敛的固定主操作栏：避免四处找按钮 -->
                 <div class="feed-unified-actions">
                   <button type="button" class="hok-ghost-btn feed-act-skip" id="feedSkipBtn" title="不太想吃这道，换个口味">
                     <span>↺ 换一道</span>
@@ -462,7 +421,7 @@
                     <span class="inline-like-cnt" id="feedLikeCount"></span>
                   </button>
 
-                  <button type="button" class="hok-primary-btn feed-act-decide" id="feedDecideBtn" title="拍板吃它，提取外卖搜索词">
+                  <button type="button" class="hok-primary-btn feed-act-decide" id="feedDecideBtn" title="拍板吃它，拆解外卖搜索词">
                     <span>🥢 就吃这个</span>
                   </button>
                 </div>
@@ -470,7 +429,6 @@
             </div>
           </div>
 
-          <!-- 右栏：食客吃法与评价 -->
           <aside class="jade-panel douyin-comments-panel" id="feedCommentsDrawer" aria-label="吃法与评价">
             <div class="rail-header">
               <div class="rail-title-group">
@@ -497,162 +455,148 @@
         </div>
       </div>
 
-      <!-- SUB-PAGE 1: 两步盲抽（去掉重复冲突的左上角场景条，结果页补齐想吃清单与拆词点餐） -->
+      <!-- =====================================================
+           SUB-PAGE 1: 全新【⚡ 替我拍板】（砍掉右侧 50 项勾选墙与底部三篇长作文）
+           - 单人模式（1人）：1.5 秒命运滚轮闪选定格 + 本餐仅限反悔 1 次（稀缺爽感）
+           - 多人模式（2人+）：3 个方向先划掉（Ban）最不想吃的 1 个 + 秒开真命天菜 + 生成今日饭局判决书
+           ===================================================== -->
       <div class="page-section" id="page-oracle" role="tabpanel" aria-labelledby="tabOracle" hidden>
-        <div class="sub-bar oracle-clean-subbar">
-          <button type="button" class="hidden" id="quickContextJumpBtn" aria-hidden="true">
-            <span id="activeContextSummary">1人 · 赶时间午餐</span>
-          </button>
+        <div class="decider-arena">
+          <!-- 顶部轻量单人/多人模式切换胶囊（与全局就餐人数自动双向联动） -->
+          <div class="decider-mode-bar">
+            <div class="decider-mode-pills" role="group" aria-label="拍板模式">
+              <button type="button" class="decider-mode-btn active" id="modeSoloDecideBtn">
+                👤 1人秒拍板
+              </button>
+              <button type="button" class="decider-mode-btn" id="modeGroupDecideBtn">
+                👥 多人排除博弈
+              </button>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            class="vibe-toggle-trigger hidden"
-            id="expandVibeDockBtn"
-            aria-expanded="false"
-            aria-controls="sideVibeDrawer"
-          >
-            <span id="dockMiniEmojis"></span>
-            <span id="dockVibeSummaryText">天气·心情·口味</span>
-            <span aria-hidden="true">+</span>
-          </button>
-        </div>
-
-        <div class="oracle-layout" id="oracleWorkspace">
-          <div class="jade-panel open-stage" id="oracleCardShell">
-            <div class="stage-pane stage-idle" id="stageIdleView">
-              <div class="portal-illustration">
-                <img src="assets/hero-portal.jpg" alt="" class="portal-img" />
+          <div class="jade-panel decider-card-shell" id="deciderCardShell">
+            <!-- 阶段 A1：1人秒拍板待命态 -->
+            <div class="decider-stage" id="deciderSoloIdleView">
+              <div class="decider-emblem">
+                <img src="assets/hero-portal.jpg" alt="" class="decider-portal-img" />
               </div>
 
-              <h1 class="hero-heading">不想一道道挑？两步盲抽定一顿</h1>
-              <p class="hero-subtext" id="idleSubPrompt">
-                先抽个顺眼的大菜系方向，再翻具体吃哪道；随时可以换方向。
+              <span class="decider-quota-pill" id="soloRegretQuotaPill">
+                🎯 本餐仅限 1 次反悔机会（剩余 1/1）
+              </span>
+
+              <h1 class="decider-heading balanced-heading">不想动脑挑了？1.5 秒替你一锤定音</h1>
+              <p class="decider-subtext" id="deciderSoloSubtext">
+                已按「1人 · 赶时间午餐」备好候选池，点一下直接替你锁定这顿吃啥。
               </p>
 
-              <div class="action-row">
-                <button type="button" class="hok-primary-btn" id="drawCategoryBtn">
-                  第一步：先抽大方向
+              <div class="decider-cta-wrap">
+                <button type="button" class="hok-primary-btn decider-big-trigger" id="startSoloDecideBtn">
+                  ⚡ 立即替我拍板
                 </button>
               </div>
             </div>
 
-            <div class="stage-pane stage-category hidden" id="stageCategoryView">
-              <div class="cat-stage-layout">
-                <div class="cat-visual">
-                  <img src="assets/art-noodles.jpg" alt="" class="cat-img" id="catStageArtImg" />
-                </div>
+            <!-- 阶段 A2：2人+ 聚餐博弈「3 选 Ban 1」阶段 -->
+            <div class="decider-stage hidden" id="deciderGroupBanView">
+              <div class="group-ban-top">
+                <span class="decider-quota-pill group-pill" id="groupContextBadge">
+                  👥 2人饭局博弈 · 第一步
+                </span>
+                <button type="button" class="text-link" id="copyGroupLinkBtn">
+                  🔗 复制链接喊饭搭子同屏看
+                </button>
+              </div>
 
-                <div class="cat-copy">
-                  <p class="eyebrow-line">
-                    <span>第一步 · 抽中方向</span>
-                    <span class="dot-sep">·</span>
-                    <span id="catStageTribePill">约 8.6% 的人同款胃口</span>
-                  </p>
+              <h1 class="decider-heading balanced-heading">聚餐最怕说“随便”，先划掉 1 个最不想吃的</h1>
+              <p class="decider-subtext" id="groupBanSubtext">
+                点任意一张卡片排除（Ban）雷区，系统立刻在剩下 2 个方向里为你开出今日真命好菜！
+              </p>
 
-                  <h1 class="cat-heading" id="catStageTitle">米粉米线</h1>
+              <div class="ban-cards-grid" id="groupBanCardsGrid"></div>
 
-                  <p class="persona-line">
-                    <span class="persona-tag" id="catStageCodeBadge">汤粉派</span>
-                    <span id="catStagePersonaTitle">热汤嗦粉回血型</span>
-                  </p>
-
-                  <p class="cat-quote" id="catStageTagline"></p>
-
-                  <div class="action-row left-align">
-                    <button type="button" class="hok-primary-btn" id="drawDishBtn">
-                      <span id="drawDishBtnLabel">在「米粉米线」里抽一道</span>
-                    </button>
-                    <button type="button" class="hok-ghost-btn" id="redrawCategoryBtn">
-                      ↺ 换个方向
-                    </button>
-                  </div>
-                </div>
+              <div class="ban-foot-row">
+                <button type="button" class="hok-text-btn" id="refreshBanTripletBtn">
+                  ↺ 这三个都不太想吃，换一组方向
+                </button>
               </div>
             </div>
 
-            <div class="stage-pane stage-dish hidden" id="stageDishView">
-              <div class="dish-stage-top">
-                <div class="dish-illustration-wrap" id="dishCartoonFrame">
-                  <img src="assets/dishes/rn-1.jpg" alt="" class="dish-illustration" id="dishStageArtImg" />
+            <!-- 阶段 B：1.5 秒高期待滚轮闪选开箱动画 -->
+            <div class="decider-stage hidden" id="deciderRollingView">
+              <p class="rolling-eyebrow" id="rollingStatusText">⚡ 正在飞速锁定这顿真命好菜…</p>
+
+              <div class="slot-reel-window" id="rollingCardFrame">
+                <span class="slot-cat-badge" id="rollingCatTag">米粉米线</span>
+                <div class="slot-img-box">
+                  <img src="assets/dishes/rn-1.jpg" alt="" class="slot-dish-img" id="rollingDishImg" />
+                </div>
+                <h2 class="slot-dish-name" id="rollingDishName">浓汤番茄肥牛米线</h2>
+              </div>
+
+              <div class="slot-progress-track">
+                <div class="slot-progress-fill" id="rollingProgressBar"></div>
+              </div>
+            </div>
+
+            <!-- 阶段 C：一锤定音结果页（附单人反悔锁 / 多人今日饭局判决书） -->
+            <div class="decider-stage hidden" id="deciderVerdictView">
+              <div class="verdict-top-bar">
+                <span class="verdict-stamp" id="verdictStampBadge">🔨 本餐已拍板</span>
+                <span class="verdict-quota-tag" id="verdictQuotaNote">剩余反悔 1 次</span>
+              </div>
+
+              <div class="verdict-hero-card">
+                <div class="verdict-img-wrap" id="verdictArtFrame">
+                  <img src="assets/dishes/rn-1.jpg" alt="" class="verdict-dish-img" id="verdictDishImg" />
                 </div>
 
-                <div class="dish-info">
-                  <p class="eyebrow-line">
-                    <span id="dishCatName">米粉米线</span>
-                    <span class="dot-sep">·</span>
-                    <span id="dishArchetypeCode">汤粉派</span>
-                    <span class="concise-hint hidden" id="conciseModeBadge">外卖搜索词</span>
+                <div class="verdict-copy">
+                  <p class="verdict-meta" id="verdictMetaLine">米粉米线 · 约 8分钟 · 不辣</p>
+                  <h1 class="verdict-title balanced-heading" id="verdictDishTitle">浓汤番茄肥牛米线</h1>
+                  <p class="verdict-punchline" id="verdictOneLiner">
+                    鲜熬番茄红汤，肥牛卷吸满酸甜汤汁 —— 加一份响铃卷泡 3 秒捞起最绝！
                   </p>
-
-                  <h1 class="dish-heading" id="dishFinalTitle">浓汤番茄肥牛米线</h1>
-                  <p class="dish-desc" id="dishFinalSubtitle">
-                    鲜熬番茄红汤，肥牛卷吸满酸甜汤汁
-                  </p>
-
-                  <p class="dish-meta-inline" id="dishQuickTags"></p>
-                  <p class="active-factors-echo hidden" id="activeFactorsEcho"></p>
-
-                  <!-- 与「刷美食」一致的核心决策出口：就吃这个（拆词）+ 加入想吃清单 -->
-                  <div class="oracle-decide-bar">
-                    <button type="button" class="hok-primary-btn" id="copyDeliveryNameBtn">
-                      <span id="copyDeliveryBtnText">🥢 就吃这个 · 提取外卖搜索词</span>
-                    </button>
-                    <button type="button" class="hok-ghost-btn" id="oracleLikeDishBtn">
-                      <span id="oracleLikeDishText">🤍 加入想吃清单</span>
-                    </button>
-                  </div>
                 </div>
               </div>
 
-              <div class="notes-section">
-                <div class="notes-tabs" role="tablist" aria-label="专属解读">
-                  <button type="button" class="note-tab active" data-insight="mirror" id="expTabMirror">
-                    为什么这时候适合吃它
-                  </button>
-                  <button type="button" class="note-tab" data-insight="persona" id="expTabPersona">
-                    今日胃口小画像
-                  </button>
-                  <button type="button" class="note-tab" data-insight="ritual" id="expTabRitual">
-                    点单加料窍门
+              <!-- 2人+ 专属：今日饭局判决书（一键复制甩微信群统一口径） -->
+              <div class="verdict-decree-box hidden" id="groupVerdictPlaque">
+                <div class="decree-head">
+                  <span class="decree-title" id="decreeHeaderTitle">📜 今日饭局判决书</span>
+                  <button type="button" class="decree-copy-btn" id="copyVerdictDecreeBtn">
+                    📤 复制判决书甩微信群
                   </button>
                 </div>
-
-                <div class="note-body" id="explorerContentBox"></div>
+                <p class="decree-body" id="decreeBodyText"></p>
               </div>
 
-              <div class="action-row dish-actions">
-                <button type="button" class="hok-ghost-btn" id="rerollSubDishBtn">
-                  <span>↺ </span><span id="rerollSubDishLabel">换一道米粉米线</span>
+              <div class="verdict-main-actions">
+                <button type="button" class="hok-primary-btn verdict-eat-btn" id="verdictOpenDecideBtn">
+                  🥢 就吃它 · 拆解外卖搜索词
                 </button>
-                <button type="button" class="hok-text-btn" id="restartOracleBtn">
-                  重新抽大方向
+                <button type="button" class="hok-ghost-btn" id="oracleLikeDishBtn">
+                  <span id="oracleLikeDishText">🤍 加入想吃清单</span>
+                </button>
+              </div>
+
+              <div class="verdict-regret-row">
+                <button type="button" class="regret-link-btn" id="useSoloRegretBtn">
+                  ✋ 实在不想吃？用掉本餐唯一 1 次反悔重拍
+                </button>
+                <span class="regret-locked-note hidden" id="soloRegretLockedNote">
+                  🔒 本餐唯一反悔机会已用完（0/1）— 别再纠结啦，听天由命直接点单吧！
+                </span>
+                <button type="button" class="regret-link-btn hidden" id="restartGroupGameBtn">
+                  ↺ 重新开一局 3 选 Ban 1
                 </button>
               </div>
             </div>
           </div>
-
-          <aside class="jade-panel side-vibes" id="sideVibeDrawer" aria-label="天气、心情、状态、口味与忌口">
-            <div class="side-vibes-head">
-              <div>
-                <h2 class="side-vibes-title">眼下线索（选填）</h2>
-                <p class="side-vibes-sub" id="vibeCountHint">勾几项天气或心情，抽签结果更贴心</p>
-              </div>
-              <div class="side-vibes-actions">
-                <button type="button" class="hok-link-gold hidden" id="clearVibesBtn">清空</button>
-                <button type="button" class="hok-link-gold" id="minimizeVibeDrawerBtn" aria-label="收起状态栏">
-                  收起
-                </button>
-              </div>
-            </div>
-
-            <div class="picked-summary-strip hidden" id="pickedSummaryStrip"></div>
-            <div class="dim-tabs" id="dimTabsBar" role="tablist" aria-label="选择维度"></div>
-            <div class="dim-options-panel" id="vibeRowsContainer"></div>
-          </aside>
         </div>
       </div>
 
-      <!-- SUB-PAGE 2: 就餐人数与场景完整页（与顶部全局上下文完全同步） -->
+      <!-- SUB-PAGE 2: 就餐人数与场景完整页 -->
       <div class="page-section" id="page-scene" role="tabpanel" aria-labelledby="tabScene" hidden>
         <div class="jade-panel scene-inner-wrap">
           <div class="section-intro">
@@ -695,12 +639,12 @@
         <div class="jade-panel scene-inner-wrap">
           <div class="section-intro">
             <h1 class="section-heading">全部菜单（237 道）</h1>
-            <p class="section-sub">点任意菜品即可查看详情、加入想吃清单或提取外卖搜索词；也可临时关掉今天不想吃的菜系。</p>
+            <p class="section-sub">点任意菜品即可拆解外卖搜索词或加入想吃清单；也可临时关掉今天不想吃的菜系。</p>
           </div>
 
           <div class="recent-bar" id="recentBarWrap">
             <div class="recent-head">
-              <span class="recent-label">最近看过</span>
+              <span class="recent-label">最近拍板过</span>
               <button type="button" class="hok-link-gold" id="clearHistoryBtn">清空</button>
             </div>
             <div class="recent-list" id="historyList"></div>
@@ -844,12 +788,12 @@
     </section>
   </main>
 
-  <script src="data.js?v=19"></script>
-  <script src="weather-fx.js?v=19"></script>
-  <script src="vendor/supabase.min.js?v=19"></script>
-  <script src="supabase-live.js?v=19"></script>
-  <script src="app.js?v=19"></script>
-  <script src="eat-feed.js?v=19"></script>
-  <script src="foodie-hub.js?v=19"></script>
+  <script src="data.js?v=20"></script>
+  <script src="weather-fx.js?v=20"></script>
+  <script src="vendor/supabase.min.js?v=20"></script>
+  <script src="supabase-live.js?v=20"></script>
+  <script src="app.js?v=20"></script>
+  <script src="eat-feed.js?v=20"></script>
+  <script src="foodie-hub.js?v=20"></script>
 </body>
 </html>
