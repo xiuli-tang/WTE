@@ -415,6 +415,24 @@
     }));
   }
 
+  // 真实热门：只返回真的被点过赞的菜（没有就返回空数组，绝不编造）
+  async function fetchTopDishes(limit = 3) {
+    const sb = ensureSupabaseClient();
+    if (!sb) return [];
+    const { data, error } = await sb
+      .from('dish_stats')
+      .select('dish_id, likes_count, comments_count')
+      .gt('likes_count', 0)
+      .order('likes_count', { ascending: false })
+      .limit(limit);
+    if (error) return [];
+    return (data || []).map((r) => ({
+      dishId: r.dish_id,
+      likesCount: r.likes_count || 0,
+      commentsCount: r.comments_count || 0
+    }));
+  }
+
   function updatePresenceActivity({ statusText, dishId = '', dishName = '' }) {
     if (statusText) liveState.currentActivity.statusText = statusText;
     liveState.currentActivity.dishId = dishId || '';
@@ -432,6 +450,7 @@
     postComment,
     fetchDishCard,
     fetchDishComments,
+    fetchTopDishes,
     updatePresenceActivity,
     getClientId: () => liveState.auth.clientId,
     getOnlineUsers: () => liveState.onlineUsers.slice(),

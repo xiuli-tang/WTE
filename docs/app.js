@@ -619,6 +619,7 @@
       window.WeatherFX.syncFromVibes(state.vibes.weather);
     }
     renderVibeDrawerAndDock();
+    if (window.FoodieHub && window.FoodieHub.syncContextPill) window.FoodieHub.syncContextPill();
     // 如果当前已抽出的菜撞上了新勾选的过敏原，贴心自动帮用户重抽一道安全菜！
     if (
       state.oracleStage === 'dish' &&
@@ -1174,6 +1175,7 @@
         if (input.checked) state.disabledCategoryIds.delete(cat.id);
         else state.disabledCategoryIds.add(cat.id);
         renderAtlasPage();
+        if (window.FoodieHub && window.FoodieHub.syncContextPill) window.FoodieHub.syncContextPill();
       });
       const slider = document.createElement('span');
       slider.className = 'minimal-slider';
@@ -1295,6 +1297,46 @@
     showToast,
     openSubPage: (pageId) => switchPage(pageId || 'feed'),
     setDinersCount: (cnt) => setDiners(cnt),
+    setScenario: (scenarioId) => {
+      if (data.scenarios.some((s) => s.id === scenarioId)) setScenario(scenarioId);
+    },
+    getScenarios: () => data.scenarios.map((s) => ({ id: s.id, label: s.label, tagline: s.tagline })),
+    getCategoryFilters: () =>
+      data.categories.map((c) => ({
+        id: c.id,
+        name: c.name,
+        enabled: !state.disabledCategoryIds.has(c.id)
+      })),
+    toggleCategory: (catId) => {
+      if (!data.categories.some((c) => c.id === catId)) return false;
+      if (state.disabledCategoryIds.has(catId)) {
+        state.disabledCategoryIds.delete(catId);
+      } else {
+        const enabledCnt = data.categories.length - state.disabledCategoryIds.size;
+        if (enabledCnt <= 1) return false;
+        state.disabledCategoryIds.add(catId);
+      }
+      ensureValidPool();
+      resetToIdlePortal();
+      if (state.activePage === 'atlas') renderAtlasPage();
+      if (window.EatFeed && window.EatFeed.onContextChanged) window.EatFeed.onContextChanged();
+      if (window.FoodieHub && window.FoodieHub.syncContextPill) window.FoodieHub.syncContextPill();
+      return true;
+    },
+    enableAllCategories: () => {
+      state.disabledCategoryIds.clear();
+      ensureValidPool();
+      resetToIdlePortal();
+      if (state.activePage === 'atlas') renderAtlasPage();
+      if (window.EatFeed && window.EatFeed.onContextChanged) window.EatFeed.onContextChanged();
+      if (window.FoodieHub && window.FoodieHub.syncContextPill) window.FoodieHub.syncContextPill();
+    },
+    getAllergenOptions: () =>
+      ((data.vibeDimensions && data.vibeDimensions.allergens && data.vibeDimensions.allergens.options) || []).map((o) => ({
+        id: o.id,
+        icon: o.icon,
+        label: o.shortLabel || o.label
+      })),
     getHistoryCount: () => state.history.length,
     isConciseMode: () => state.conciseMode,
     getContextSnapshot: () => ({

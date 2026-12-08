@@ -50,6 +50,7 @@
   const burstParticles = [];
   let perchedSnow = [];
   let trackedButtons = [];
+  let compassAnchor = null;
   let lastRectRefresh = 0;
 
   const iconEl = document.getElementById('weatherFxIcon');
@@ -138,6 +139,22 @@
       shakeLooseOrphanedSnow(nextRects);
     }
     trackedButtons = nextRects;
+
+    const stackEl = document.getElementById('previewStackStage');
+    if (stackEl && stackEl.offsetParent !== null) {
+      const sr = stackEl.getBoundingClientRect();
+      if (sr.width > 80 && sr.height > 80) {
+        compassAnchor = {
+          cx: sr.left + sr.width * 0.5,
+          cy: sr.top + sr.height * 0.5,
+          r: Math.min(222, Math.max(sr.width, sr.height) * 0.62)
+        };
+      } else {
+        compassAnchor = null;
+      }
+    } else {
+      compassAnchor = null;
+    }
   }
 
   function shakeLooseOrphanedSnow(validRects) {
@@ -365,8 +382,12 @@
       ctx.restore();
     }
 
-    // 4. 正中央莫兰迪暖棕灰十二时辰日晷细线纹
-    drawMorandiSundial(ctx, width * 0.5, height * 0.47);
+    // 4. 莫兰迪暖棕灰十二时辰几何罗盘（在首页时精准托住中央美食卡片叠层）
+    if (compassAnchor) {
+      drawMorandiSundial(ctx, compassAnchor.cx, compassAnchor.cy, compassAnchor.r);
+    } else {
+      drawMorandiSundial(ctx, width * 0.5, height * 0.47, Math.min(width, height) * 0.24);
+    }
 
     // 5. 飘浮的莫兰迪烟粉/豆青微光花瓣点
     for (let i = 0; i < floatingPetals.length; i += 1) {
@@ -395,39 +416,39 @@
     drawMorandiPavilion(ctx, width * 0.83, height * 0.905);
   }
 
-  function drawMorandiSundial(ctx, cx, cy) {
-    const baseR = Math.min(width, height) * 0.275;
+  function drawMorandiSundial(ctx, cx, cy, customR) {
+    const baseR = customR || Math.min(width, height) * 0.24;
     if (baseR < 75) return;
 
     ctx.save();
-    const aura = ctx.createRadialGradient(cx, cy, 8, cx, cy, baseR * 1.35);
-    aura.addColorStop(0, 'rgba(255, 252, 246, 0.55)');
-    aura.addColorStop(0.6, 'rgba(218, 202, 184, 0.14)');
+    const aura = ctx.createRadialGradient(cx, cy, 8, cx, cy, baseR * 1.32);
+    aura.addColorStop(0, 'rgba(255, 252, 246, 0.52)');
+    aura.addColorStop(0.6, 'rgba(218, 200, 180, 0.14)');
     aura.addColorStop(1, 'rgba(255, 252, 246, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(cx, cy, baseR * 1.35, 0, Math.PI * 2);
+    ctx.arc(cx, cy, baseR * 1.32, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.translate(cx, cy);
 
     ctx.save();
-    ctx.rotate(clock * 0.03);
-    ctx.strokeStyle = 'rgba(162, 148, 132, 0.25)';
-    ctx.lineWidth = 1.1;
+    ctx.rotate(clock * 0.024);
+    ctx.strokeStyle = 'rgba(166, 150, 132, 0.19)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(0, 0, baseR, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.setLineDash([3, 7]);
-    ctx.strokeStyle = 'rgba(162, 148, 132, 0.2)';
+    ctx.setLineDash([3, 8]);
+    ctx.strokeStyle = 'rgba(166, 150, 132, 0.15)';
     ctx.beginPath();
     ctx.arc(0, 0, baseR * 0.9, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.font = '11px "Songti SC", "STSong", "Noto Serif SC", serif';
-    ctx.fillStyle = 'rgba(142, 128, 114, 0.42)';
+    ctx.font = '10.5px "Songti SC", "STSong", "Noto Serif SC", serif';
+    ctx.fillStyle = 'rgba(148, 134, 118, 0.32)';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (let i = 0; i < 12; i += 1) {
@@ -840,6 +861,7 @@
   );
 
   window.addEventListener('resize', resizeCanvases, { passive: true });
+  window.addEventListener('load', () => refreshTrackedButtons(true), { once: true });
   window.addEventListener(
     'scroll',
     () => {
