@@ -6412,3 +6412,589 @@ body {
     max-width: 330px;
   }
 }
+
+
+/* =====================================================
+   v19 日常小工具打磨层：
+   - 统一全局就餐上下文弹出层（人数 · 场景 · 忌口一站式）
+   - 首页左栏「眼下想吃哪一口」速选 + 底部折叠式轻量搭伙
+   - 想吃清单即时微预览 + 徽章正向反馈弹跳动画 + 「这顿已定」置顶卡
+   - 「刷美食」与「两步盲抽」去算法黑话、收敛固定三键主操作流
+   - 「拍板定餐 · 外卖搜索词拆词助手」落地弹窗
+   ===================================================== */
+
+.context-popover {
+  width: 304px;
+}
+
+.popover-label-spaced {
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(206, 195, 180, 0.55);
+}
+
+/* 徽章即时正向反馈弹跳 */
+@keyframes badgePopBounce {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.24); }
+  100% { transform: scale(1); }
+}
+
+.badge-pop {
+  animation: badgePopBounce 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 1. 首页左栏：6 宫格生活化胃口速选 + 底部轻量搭伙条 */
+.craving-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.craving-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 8px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(210, 199, 184, 0.52);
+  color: #4A433C;
+  font-size: 0.75rem;
+  font-weight: 640;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.craving-pill:hover {
+  background: #FFFFFF;
+  border-color: #D2957F;
+  transform: translateY(-1px);
+}
+
+.craving-pill.is-on {
+  background: #D67555;
+  border-color: #D67555;
+  color: #FFFFFF;
+  box-shadow: 0 6px 14px rgba(196, 98, 66, 0.22);
+}
+
+.craving-icon {
+  font-size: 0.88rem;
+  line-height: 1;
+}
+
+.collab-dock {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(202, 191, 176, 0.48);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.collab-trigger-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: rgba(245, 240, 232, 0.72);
+  border: 1px solid rgba(208, 198, 184, 0.48);
+  color: #6E655B;
+  font-size: 0.73rem;
+  font-weight: 600;
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.collab-trigger-btn:hover {
+  background: #FFFFFF;
+  border-color: #CE8A72;
+  color: #38322C;
+}
+
+.collab-trigger-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collab-dock .invite-popover {
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 0;
+}
+
+/* 首页叠卡三段式微操作提示 */
+.swipe-hint.mid {
+  color: #C46347;
+}
+
+.swipe-hint.mid:hover {
+  background: rgba(212, 116, 88, 0.12);
+  color: #A2482E;
+}
+
+/* 2. 首页右栏：「这顿已定」置顶卡 + 想吃清单即时可见微列表 */
+.today-decided-card {
+  margin-bottom: 10px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #EEF5F2 0%, #E5F0EC 100%);
+  border: 1px solid #A8C6BE;
+}
+
+.today-decided-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.today-decided-tag {
+  font-size: 0.7rem;
+  font-weight: 750;
+  color: #456D63;
+}
+
+.today-decided-clear {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 0.69rem;
+  color: #6E8C84;
+}
+
+.today-decided-clear:hover {
+  color: #35544C;
+  text-decoration: underline;
+}
+
+.today-decided-main {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  text-align: left;
+}
+
+.today-decided-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  object-fit: contain;
+  background: #FFFFFF;
+  border: 1px solid #D5E4DF;
+  flex-shrink: 0;
+}
+
+.today-decided-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.today-decided-name {
+  font-size: 0.82rem;
+  font-weight: 740;
+  color: #2E3D39;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.today-decided-action {
+  font-size: 0.69rem;
+  color: #547A70;
+}
+
+.rail-wish-preview {
+  margin-top: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.wish-mini-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(214, 198, 182, 0.55);
+}
+
+.wish-mini-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  background: transparent;
+  border: none;
+  text-align: left;
+}
+
+.wish-mini-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  object-fit: contain;
+  background: #FFFFFF;
+  border: 1px solid #EDE5D9;
+  flex-shrink: 0;
+}
+
+.wish-mini-name {
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: #38322C;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wish-mini-go {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: #FBF1EB;
+  border: 1px solid rgba(212, 124, 96, 0.42);
+  color: #B95E42;
+  font-size: 0.69rem;
+  font-weight: 680;
+}
+
+.wish-mini-go:hover {
+  background: #D47458;
+  border-color: #D47458;
+  color: #FFFFFF;
+}
+
+.fav-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  background: transparent;
+  border: none;
+  text-align: left;
+}
+
+/* 3. 子页面顶部二级切换：居中胶囊三段式，彻底消除与右上角全局栏打架 */
+.eat-immersive-toolbar.eat-clean-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0 16px;
+  margin-bottom: 16px;
+  border-bottom: none;
+}
+
+.eat-segmented-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.84);
+  border: 1px solid rgba(202, 192, 178, 0.58);
+  box-shadow: 0 6px 18px rgba(114, 100, 84, 0.06);
+}
+
+.eat-segmented-tabs .nav-link {
+  padding: 7px 18px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 680;
+  color: #6E655C;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.eat-segmented-tabs .nav-link::after {
+  display: none;
+}
+
+.eat-segmented-tabs .nav-link:hover {
+  color: #332D27;
+}
+
+.eat-segmented-tabs .nav-link.active {
+  background: #D67555;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(196, 98, 66, 0.24);
+}
+
+/* 4. 「刷美食」去算法黑话 + 唯一固定三键决策栏 */
+.taste-memory-box {
+  padding: 11px 13px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: #F3F7F5;
+  border: 1px solid #C8DAD5;
+}
+
+.taste-memory-text {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.52;
+  color: #46665E;
+}
+
+.douyin-cat-pill {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #F9EFEA;
+  border: 1px solid #E5C8BC;
+  color: #A8573E;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.card-topbar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-prev-mini {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid #DFD6C8;
+  color: #665E55;
+  font-size: 0.72rem;
+  font-weight: 640;
+}
+
+.card-prev-mini:hover {
+  border-color: #CE846E;
+  color: #332D27;
+}
+
+.feed-unified-actions {
+  display: grid;
+  grid-template-columns: 0.9fr 1.05fr 1.15fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.feed-unified-actions button {
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 13px;
+  font-size: 0.83rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.feed-act-wish.liked,
+#oracleLikeDishBtn.is-liked,
+#decideToggleFavBtn.is-liked {
+  background: #FBECE6;
+  border-color: #DEA08B;
+  color: #B65338;
+}
+
+.inline-like-cnt {
+  font-size: 0.74rem;
+  opacity: 0.85;
+}
+
+/* 5. 「两步盲抽」结果页干净决策条 */
+.oracle-clean-subbar {
+  margin-bottom: 6px;
+  justify-content: flex-end;
+}
+
+.oracle-decide-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* 6. 全局「拍板定餐 · 外卖拆词助手」落地弹窗 */
+.decide-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(44, 36, 28, 0.34);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.decide-modal-card {
+  width: 100%;
+  max-width: 448px;
+  padding: 20px 22px 22px;
+  border-radius: 22px;
+  background: #FFFDF9;
+  border: 1px solid #DFD5C6;
+  box-shadow: 0 26px 64px rgba(64, 50, 36, 0.22);
+  color: #332D27;
+}
+
+.decide-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.decide-eyebrow {
+  font-size: 0.8rem;
+  font-weight: 740;
+  color: #B85E43;
+}
+
+.decide-dish-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #F7F3EB;
+  border: 1px solid #EAE2D5;
+  margin-bottom: 16px;
+}
+
+.decide-dish-img {
+  width: 68px;
+  height: 68px;
+  border-radius: 13px;
+  object-fit: contain;
+  background: #FFFFFF;
+  border: 1px solid #ECE3D6;
+  flex-shrink: 0;
+}
+
+.decide-dish-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.decide-dish-title {
+  margin: 0 0 4px;
+  font-size: 1.08rem;
+  font-weight: 780;
+  color: #2E2823;
+}
+
+.decide-dish-tip {
+  margin: 0;
+  font-size: 0.77rem;
+  line-height: 1.48;
+  color: #6D645B;
+}
+
+.decide-kw-block {
+  margin-bottom: 16px;
+}
+
+.decide-kw-label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: #6B6258;
+  margin-bottom: 9px;
+}
+
+.decide-kw-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.decide-kw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: #F5F1E8;
+  border: 1.5px solid #E1D8CA;
+  color: #3A332C;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.decide-kw-chip:hover {
+  background: #FFFFFF;
+  border-color: #D28B72;
+  transform: translateY(-1px);
+}
+
+.decide-kw-chip.active {
+  background: #FFF6F2;
+  border-color: #D47458;
+  box-shadow: 0 4px 12px rgba(212, 116, 88, 0.14);
+}
+
+.kw-word {
+  font-size: 0.86rem;
+  font-weight: 740;
+  color: #2E2823;
+}
+
+.kw-tag {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(111, 150, 142, 0.15);
+  color: #4D746C;
+  font-size: 0.66rem;
+  font-weight: 680;
+}
+
+.decide-kw-chip.active .kw-tag {
+  background: rgba(212, 116, 88, 0.16);
+  color: #B8593D;
+}
+
+.decide-copy-echo {
+  margin: 10px 0 0;
+  font-size: 0.74rem;
+  color: #8A8177;
+}
+
+.decide-copy-echo.copied {
+  color: #4A7C6A;
+  font-weight: 680;
+}
+
+.decide-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.decide-main-copy {
+  grid-column: 1 / -1;
+  height: 44px;
+}
+
+#decidePinTodayBtn.is-pinned {
+  background: #EAF3F0;
+  border-color: #9BBDB5;
+  color: #3E685F;
+}

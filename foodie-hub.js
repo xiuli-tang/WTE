@@ -1,7 +1,6 @@
 (() => {
   'use strict';
 
-  // 清理旧版任何本地演示缓存，确保数据只来自云端
   try {
     localStorage.removeItem('wteFoodieV1.buddies');
     localStorage.removeItem('wteFoodieV1.favorites');
@@ -12,6 +11,7 @@
 
   const KEY_CLOUD_PROFILE = 'wteCloud.v1.profile';
   const KEY_CLOUD_FAVS = 'wteCloud.v1.favorites';
+  const KEY_TODAY_DECIDED = 'wteTodayDecided.v1';
   const KEY_SCENE_PICKED = 'wteLobby.v2.scenePicked';
   const MAX_BYTES = 32768;
   const PUBLIC_URL_FALLBACK = 'https://xiuli-tang.github.io/WTE/';
@@ -20,15 +20,25 @@
 
   const INITIAL_PROFILE = {
     avatar: '🐱',
-    nickname: '在线食客',
-    role: '在线觅食中',
+    nickname: '',
+    role: '认真吃饭',
     bio: '',
     favFood: '',
     allergens: []
   };
 
-  // 冷启动时的编辑精选（明确标注为「小编推荐」，内容取自真实菜单与真实吃法小贴士，不冒充任何用户）
-  const EDITOR_PICKS_BY_SLOT = {
+  // 首页左栏：6 个高频生活化胃口速选
+  const CRAVING_FILTERS = [
+    { id: 'hot_soup', icon: '🍲', label: '热汤落胃', rx: /汤|米线|粉|面|馄饨|炖|粥|砂锅/ },
+    { id: 'spicy_kick', icon: '🌶️', label: '香辣开胃', rx: /辣|椒|麻|螺蛳|酸菜|水煮|红油/ },
+    { id: 'rice_killer', icon: '🍚', label: '浓汁下饭', rx: /饭|卤|焖|咖喱|牛腩|扣肉|猪脚/ },
+    { id: 'wok_aroma', icon: '🥘', label: '猛火锅气', rx: /炒|煲仔|啫|生煎|锅贴|烤|炸/ },
+    { id: 'light_clean', icon: '🥗', label: '清爽少油', rx: /清汤|波奇|沙拉|三明治|贝果|水饺|蒸|鸡汤|粥/, noHeavySpice: true },
+    { id: 'fast_10m', icon: '⚡', label: '快手出餐', maxMins: 8 }
+  ];
+
+  // 各时段精选常点好菜（冷启动兜底，不冒充任何假用户）
+  const TIME_SLOT_PICKS = {
     morning: ['db-1', 'db-6', 'rn-10', 'db-13'],
     lunch: ['br-2', 'sf-1', 'nd-12', 'br-7'],
     afternoon: ['db-9', 'db-10', 'lb-10', 'db-4'],
@@ -49,6 +59,10 @@
 
   function safeSaveJSON(key, val) {
     try {
+      if (val === null) {
+        localStorage.removeItem(key);
+        return;
+      }
       const str = JSON.stringify(val);
       if (str.length <= MAX_BYTES) localStorage.setItem(key, str);
     } catch {
@@ -64,14 +78,13 @@
       .replace(/"/g, '&quot;');
   }
 
-  function formatRelativeTime(isoOrMs) {
-    const ms = typeof isoOrMs === 'number' ? isoOrMs : new Date(isoOrMs).getTime();
-    if (!ms || Number.isNaN(ms)) return '刚刚';
-    const diffSec = Math.max(1, Math.floor((Date.now() - ms) / 1000));
-    if (diffSec < 60) return '刚刚';
-    if (diffSec < 3600) return `${Math.floor(diffSec / 60)} 分钟前`;
-    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} 小时前`;
-    return `${Math.floor(diffSec / 86400)} 天前`;
+  function isAutoNickname(name) {
+    const s = String(name || '').trim();
+    return !s || s === '在线食客' || /^食客[0-9A-F]{4}$/i.test(s);
+  }
+
+  function getCustomNickname(profile) {
+    return isAutoNickname(profile && profile.nickname) ? '' : String(profile.nickname).trim();
   }
 
   function getTimeSlot(hour = new Date().getHours()) {
@@ -82,7 +95,6 @@
     return 'night';
   }
 
-  // 菜单目录索引
   const DISH_INDEX = new Map();
   (function buildDishIndex() {
     const data = window.WHAT_TO_EAT_DATA;
@@ -96,9 +108,95 @@
     return `assets/dishes/${id}.jpg`;
   }
 
-  function dishShortName(id) {
-    const hit = DISH_INDEX.get(id);
-    return hit ? hit.dish.shortName || hit.dish.name : '';
+  function normalizeDishObject(dishOrId, catNameHint = '') {
+    if (typeof dishOrId === 'string') {
+      const hit = DISH_INDEX.get(dishOrId);
+      if (!hit) return null;
+      return {
+        id: hit.dish.id,
+        name: hit.dish.name,
+        shortName: hit.dish.shortName || hit.dish.name,
+        subtitle: hit.dish.subtitle || '',
+        prepTime: hit.dish.prepTime || '10分钟',
+        spice: hit.dish.spice || '不辣',
+        tags: hit.dish.tags || [],
+        pairing: hit.dish.pairing || '',
+        categoryId: hit.cat.id,
+        categoryName: hit.cat.name,
+        archetypeCode: (hit.cat.archetype && hit.cat.archetype.code) || '好胃口',
+        image: dishImage(hit.dish.id)
+      };
+    }
+    if (!dishOrId || !dishOrId.id) return null;
+    const hit = DISH_INDEX.get(dishOrId.id);
+    return {
+      id: dishOrId.id,
+      name: dishOrId.name || (hit && hit.dish.name) || '',
+      shortName: dishOrId.shortName || (hit && hit.dish.shortName) || dishOrId.name || '',
+      subtitle: dishOrId.subtitle || (hit && hit.dish.subtitle) || '',
+      prepTime: dishOrId.prepTime || (hit && hit.dish.prepTime) || '10分钟',
+      spice: dishOrId.spice || (hit && hit.dish.spice) || '不辣',
+      tags: dishOrId.tags || (hit && hit.dish.tags) || [],
+      pairing: dishOrId.pairing || (hit && hit.dish.pairing) || '',
+      categoryId: dishOrId.categoryId || (hit && hit.cat.id) || '',
+      categoryName: dishOrId.categoryName || catNameHint || (hit && hit.cat.name) || '精选好菜',
+      archetypeCode: dishOrId.archetypeCode || (hit && hit.cat.archetype && hit.cat.archetype.code) || '好胃口',
+      image: dishOrId.image || dishImage(dishOrId.id)
+    };
+  }
+
+  // =====================================================
+  // 外卖核心搜索词智能拆解器（解决长修饰菜名在外卖平台搜不到店的问题）
+  // =====================================================
+  const PREFIX_STRIP_RE =
+    /^(老上海|老北京|老式|台式|广式|港式|川味|川式|湘式|苏式|杭帮|客家|潮汕|柳州|云南|贵州|桂林|江西|重庆|陕西|宜宾|兰州|武汉|成都|河南|厦门|东北|淮扬|胶东|越南|博多|泰式|新加坡|韩式|日式|经典|古早味|招牌|秘制|浓汤|原汤|金汤|清汤|鲜茄|慢炖|现炸|现炒|现烙|现蒸|手工|手打|猛火|砂锅|锡纸|冰花|脆皮|脆底|厚切|炙烤|香煎|烟熏)/g;
+
+  function extractDeliveryKeywords(dishObj) {
+    const shortRaw = String(dishObj.shortName || dishObj.name || '').trim();
+    const fullRaw = String(dishObj.name || shortRaw).trim();
+    const catRaw = String(dishObj.categoryName || '').trim();
+
+    const result = [];
+    const pushUnique = (word, tag) => {
+      const clean = String(word || '').replace(/\s+/g, '').trim();
+      if (clean.length < 2) return;
+      if (!result.some((x) => x.word === clean)) {
+        result.push({ word: clean, tag });
+      }
+    };
+
+    // 1. 首选外卖精简词
+    pushUnique(shortRaw, '推荐首选');
+
+    // 2. 自动剥离修饰前缀与拼配后缀的核心食材词
+    let core = shortRaw.replace(PREFIX_STRIP_RE, '').replace(PREFIX_STRIP_RE, '');
+    core = core.replace(/(配|拼).+$/, '').replace(/套餐|便当|盖浇饭|盖码饭$/, '饭');
+    if (core && core !== shortRaw && core.length >= 2) {
+      pushUnique(core, '核心短词');
+    }
+
+    // 针对超过 5 字的复合词提取尾部核心品类词（如 番茄肥牛米线 -> 肥牛米线；乌鸡山药炖汤饭 -> 乌鸡汤）
+    if (shortRaw.length >= 5) {
+      const tail4 = shortRaw.slice(-4);
+      const tail3 = shortRaw.slice(-3);
+      if (/米线|米粉|牛肉面|拌面|拉面|小面|煲仔饭|猪脚饭|卤肉饭|炒饭|水饺|馄饨|抄手|粉丝煲|豆腐煲/.test(tail4)) {
+        pushUnique(tail4, '高频搜店');
+      } else if (/米线|米粉|盖饭|汤饭|水饺|馄饨|抄手|生煎|锅贴|沙拉|贝果/.test(tail3)) {
+        pushUnique(shortRaw.slice(-4), '高频搜店');
+      }
+    }
+
+    if (fullRaw && fullRaw !== shortRaw && result.length < 2) {
+      const strippedFull = fullRaw.replace(PREFIX_STRIP_RE, '').replace(/(配|拼).+$/, '');
+      pushUnique(strippedFull.slice(-4), '核心短词');
+    }
+
+    // 3. 品类找店词
+    if (catRaw) {
+      pushUnique(catRaw, '按类找店');
+    }
+
+    return result.slice(0, 3);
   }
 
   const hubState = {
@@ -111,6 +209,9 @@
     liveEvents: [],
     topDishes: [],
     favorites: safeLoadJSON(KEY_CLOUD_FAVS, null) || [],
+    todayDecided: safeLoadJSON(KEY_TODAY_DECIDED, null),
+    activeDecideDish: null,
+    activeCravingId: '',
     totalInteractions: 0,
     myCommentsCount: 0,
     mealBuddyClientId: '',
@@ -135,6 +236,7 @@
     popDinersPlus: $('popDinersPlus'),
     popDinersNum: $('popDinersNum'),
     popScenarioChips: $('popScenarioChips'),
+    popAllergenChips: $('popAllergenChips'),
     navProfileChipBtn: $('navProfileChipBtn'),
     navUserAvatar: $('navUserAvatar'),
     navUserName: $('navUserName'),
@@ -147,7 +249,11 @@
       profile: $('module-profile')
     },
 
-    // 左栏
+    // 首页左栏
+    lobbyCravingChips: $('lobbyCravingChips'),
+    resetCravingBtn: $('resetCravingBtn'),
+    lobbyBuzzLabel: $('lobbyBuzzLabel'),
+    lobbyBuzzList: $('lobbyBuzzList'),
     liveStatusDot: $('liveStatusDot'),
     friendsOnlineBadge: $('friendsOnlineBadge'),
     toggleAddFriendBtn: $('toggleAddFriendBtn'),
@@ -157,10 +263,8 @@
     copyInviteLinkBtn: $('copyInviteLinkBtn'),
     copyInviteCodeBtn: $('copyInviteCodeBtn'),
     lobbyFriendsList: $('lobbyFriendsList'),
-    lobbyBuzzLabel: $('lobbyBuzzLabel'),
-    lobbyBuzzList: $('lobbyBuzzList'),
 
-    // 中间
+    // 首页中央
     lobbySeasonTag: $('lobbySeasonTag'),
     lobbyHeroTitle: $('lobbyHeroTitle'),
     lobbyHeroSubtitle: $('lobbyHeroSubtitle'),
@@ -178,13 +282,20 @@
     previewBack2Name: $('previewBack2Name'),
     previewSkipBtn: $('previewSkipBtn'),
     previewWantBtn: $('previewWantBtn'),
+    previewDecideBtn: $('previewDecideBtn'),
     heroCoreFeedBtn: $('heroCoreFeedBtn'),
     heroCoreDrawBtn: $('heroCoreDrawBtn'),
 
-    // 右栏
+    // 首页右栏
+    todayDecidedBox: $('todayDecidedBox'),
+    todayDecidedImg: $('todayDecidedImg'),
+    todayDecidedName: $('todayDecidedName'),
+    openTodayDecidedBtn: $('openTodayDecidedBtn'),
+    clearTodayDecidedBtn: $('clearTodayDecidedBtn'),
     exploreFavsBtn: $('exploreFavsBtn'),
     wishCountBadge: $('wishCountBadge'),
     lobbyFavSummaryText: $('lobbyFavSummaryText'),
+    railWishPreview: $('railWishPreview'),
     exploreSceneBtn: $('exploreSceneBtn'),
     filterScenePill: $('filterScenePill'),
     filterScenePanel: $('filterScenePanel'),
@@ -212,7 +323,19 @@
     favDrawerCloseBtn: $('favDrawerCloseBtn'),
     favDrawerProfileBtn: $('favDrawerProfileBtn'),
 
-    // 食客档案页
+    // 拍板定餐 · 外卖拆词弹窗
+    decideMealBackdrop: $('decideMealBackdrop'),
+    decideCloseBtn: $('decideCloseBtn'),
+    decideDishImg: $('decideDishImg'),
+    decideDishTitle: $('decideDishTitle'),
+    decideDishTip: $('decideDishTip'),
+    decideKeywordsList: $('decideKeywordsList'),
+    decideCopyEcho: $('decideCopyEcho'),
+    decidePrimaryCopyBtn: $('decidePrimaryCopyBtn'),
+    decidePinTodayBtn: $('decidePinTodayBtn'),
+    decideToggleFavBtn: $('decideToggleFavBtn'),
+
+    // 个人口味档案页
     profileGoFeedBtn: $('profileGoFeedBtn'),
     profileCardAvatar: $('profileCardAvatar'),
     profileCardName: $('profileCardName'),
@@ -244,44 +367,290 @@
     if (window.EatModule && window.EatModule.getContextSnapshot) {
       return window.EatModule.getContextSnapshot();
     }
-    return { diners: 1, scenarioId: 'after-school', scenarioLabel: '放学/下班后', vibes: { allergens: [] } };
+    return { diners: 1, scenarioId: 'quick-lunch', scenarioLabel: '赶时间午餐', vibes: { allergens: [] } };
   }
 
-  // =====================================================
-  // 云端连接与在线状态（并入左栏标题旁的小绿点）
-  // =====================================================
-  function getOnlineList() {
-    if (hubState.onlineUsers.length > 0) return hubState.onlineUsers;
-    if (!hubState.cloudOnline) return [];
-    return [
-      {
-        clientId: hubState.myClientId || 'self',
-        isSelf: true,
-        nickname: hubState.profile.nickname || '在线食客',
-        avatar: hubState.profile.avatar || '🐱',
-        role: hubState.profile.role || '',
-        statusText: '正在首页挑吃的',
-        activeDishId: '',
-        activeDishName: ''
+  function isDishLiked(dishId) {
+    return hubState.favorites.some((f) => f.id === dishId);
+  }
+
+  function animateWishlistBadges() {
+    [els.hudFavCountText, els.wishCountBadge, els.hudFavoritesBtn, els.exploreFavsBtn].forEach((el) => {
+      if (!el) return;
+      el.classList.remove('badge-pop');
+      void el.offsetWidth;
+      el.classList.add('badge-pop');
+    });
+  }
+
+  // 统一收藏/取消收藏入口（乐观即时反馈 + 云端持久化 + 全视图同步）
+  async function toggleFavoriteDish(dishId, vibes = {}) {
+    const dishObj = normalizeDishObject(dishId);
+    if (!dishObj) return null;
+
+    const wasLiked = isDishLiked(dishId);
+    if (wasLiked) {
+      hubState.favorites = hubState.favorites.filter((f) => f.id !== dishId);
+    } else {
+      hubState.favorites.unshift({ ...dishObj, viewerLiked: true });
+      animateWishlistBadges();
+    }
+    safeSaveJSON(KEY_CLOUD_FAVS, hubState.favorites);
+    syncTopHudAndProfile();
+    renderPreviewDeck();
+    syncDecideModalButtons();
+    if (window.EatModule && window.EatModule.refreshOracleLikeButton) {
+      window.EatModule.refreshOracleLikeButton();
+    }
+    if (window.EatFeed && window.EatFeed.syncCardLikedState) {
+      window.EatFeed.syncCardLikedState(dishId, !wasLiked);
+    }
+
+    toast(!wasLiked ? `❤️ 已把「${dishObj.shortName}」收入想吃清单` : `已从想吃清单移除「${dishObj.shortName}」`);
+
+    if (window.SupabaseLive) {
+      try {
+        const res = await window.SupabaseLive.sendInteraction({
+          dishId,
+          action: 'like',
+          sessionId: 'unified_wish',
+          vibes
+        });
+        if (Array.isArray(res.favorites)) {
+          hubState.favorites = res.favorites;
+          safeSaveJSON(KEY_CLOUD_FAVS, res.favorites);
+        }
+        if (typeof res.totalInteractions === 'number') {
+          hubState.totalInteractions = res.totalInteractions;
+        }
+        syncTopHudAndProfile();
+        if (window.EatFeed && window.EatFeed.syncCardLikedState) {
+          window.EatFeed.syncCardLikedState(dishId, res.viewerLiked, res.likesCount);
+        }
+        return res;
+      } catch {
+        // keep optimistic local state smoothly
       }
-    ];
+    }
+    return { viewerLiked: !wasLiked, likesCount: !wasLiked ? 1 : 0 };
   }
 
+  // =====================================================
+  // 「选定之后」落地弹窗：外卖核心词拆解 & 定为今日这顿
+  // =====================================================
+  let currentSelectedKw = '';
+
+  function openDecideSheet(dishOrId, catNameHint = '') {
+    const dishObj = normalizeDishObject(dishOrId, catNameHint);
+    if (!dishObj || !els.decideMealBackdrop) return;
+    closeAllPopovers();
+    hubState.activeDecideDish = dishObj;
+
+    els.decideDishImg.src = dishObj.image;
+    els.decideDishImg.alt = dishObj.name;
+    els.decideDishTitle.textContent = dishObj.name;
+    els.decideDishTip.textContent = dishObj.pairing
+      ? `吃法小贴士：${dishObj.pairing}`
+      : `${dishObj.subtitle || '地道好滋味'}（约 ${dishObj.prepTime}）`;
+
+    const kws = extractDeliveryKeywords(dishObj);
+    currentSelectedKw = (kws[0] && kws[0].word) || dishObj.shortName || dishObj.name;
+
+    els.decideKeywordsList.innerHTML = '';
+    kws.forEach((item, idx) => {
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = `decide-kw-chip${idx === 0 ? ' active' : ''}`;
+      pill.innerHTML = `<span class="kw-word">${escapeHTML(item.word)}</span><span class="kw-tag">${escapeHTML(item.tag)}</span>`;
+      pill.addEventListener('click', () => {
+        currentSelectedKw = item.word;
+        Array.from(els.decideKeywordsList.children).forEach((c) => c.classList.remove('active'));
+        pill.classList.add('active');
+        els.decidePrimaryCopyBtn.textContent = `📋 复制「${currentSelectedKw}」去搜外卖`;
+        copySearchKeywordNow(currentSelectedKw, dishObj.id);
+      });
+      els.decideKeywordsList.appendChild(pill);
+    });
+
+    els.decidePrimaryCopyBtn.textContent = `📋 复制「${currentSelectedKw}」去搜外卖`;
+    els.decideCopyEcho.textContent = '点任一词条即可复制，打开美团 / 饿了么 / 大众点评粘贴即搜';
+    els.decideCopyEcho.classList.remove('copied');
+
+    syncDecideModalButtons();
+    els.decideMealBackdrop.classList.remove('hidden');
+  }
+
+  function syncDecideModalButtons() {
+    const d = hubState.activeDecideDish;
+    if (!d) return;
+    const isPinned = Boolean(hubState.todayDecided && hubState.todayDecided.id === d.id);
+    const liked = isDishLiked(d.id);
+    if (els.decidePinTodayBtn) {
+      els.decidePinTodayBtn.textContent = isPinned ? '📌 已定为这顿' : '📌 定为这顿吃它';
+      els.decidePinTodayBtn.classList.toggle('is-pinned', isPinned);
+    }
+    if (els.decideToggleFavBtn) {
+      els.decideToggleFavBtn.textContent = liked ? '❤️ 已在想吃清单' : '🤍 存入想吃清单';
+      els.decideToggleFavBtn.classList.toggle('is-liked', liked);
+    }
+  }
+
+  function closeDecideSheet() {
+    if (els.decideMealBackdrop) {
+      els.decideMealBackdrop.classList.add('hidden');
+    }
+  }
+
+  async function copySearchKeywordNow(word, dishId) {
+    try {
+      await navigator.clipboard.writeText(word);
+    } catch {
+      // ignore clipboard restriction
+    }
+    if (els.decideCopyEcho) {
+      els.decideCopyEcho.textContent = `✓ 已复制「${word}」— 打开美团 / 饿了么 / 大众点评直接粘贴搜索`;
+      els.decideCopyEcho.classList.add('copied');
+    }
+    toast(`已复制搜索词「${word}」`);
+    if (dishId && window.SupabaseLive) {
+      window.SupabaseLive.sendInteraction({ dishId, action: 'copy', sessionId: 'decide_sheet' }).catch(() => {});
+    }
+  }
+
+  function renderTodayDecidedAndWishPreview() {
+    if (els.todayDecidedBox) {
+      const td = hubState.todayDecided;
+      if (td && td.id) {
+        els.todayDecidedBox.classList.remove('hidden');
+        els.todayDecidedImg.src = td.image || dishImage(td.id);
+        els.todayDecidedName.textContent = td.shortName || td.name;
+      } else {
+        els.todayDecidedBox.classList.add('hidden');
+      }
+    }
+
+    if (!els.railWishPreview) return;
+    if (hubState.favorites.length === 0) {
+      els.railWishPreview.classList.add('hidden');
+      els.railWishPreview.innerHTML = '';
+      return;
+    }
+
+    els.railWishPreview.classList.remove('hidden');
+    els.railWishPreview.innerHTML = '';
+    hubState.favorites.slice(0, 3).forEach((dish) => {
+      const row = document.createElement('div');
+      row.className = 'wish-mini-item';
+
+      const mainBtn = document.createElement('button');
+      mainBtn.type = 'button';
+      mainBtn.className = 'wish-mini-main';
+      mainBtn.title = `查看「${dish.name}」`;
+      const img = document.createElement('img');
+      img.className = 'wish-mini-thumb';
+      img.src = dish.image || dishImage(dish.id);
+      img.alt = '';
+      const name = document.createElement('span');
+      name.className = 'wish-mini-name';
+      name.textContent = dish.shortName || dish.name;
+      mainBtn.appendChild(img);
+      mainBtn.appendChild(name);
+      mainBtn.addEventListener('click', () => openDecideSheet(dish));
+
+      const act = document.createElement('button');
+      act.type = 'button';
+      act.className = 'wish-mini-go';
+      act.textContent = '点餐';
+      act.addEventListener('click', () => openDecideSheet(dish));
+
+      row.appendChild(mainBtn);
+      row.appendChild(act);
+      els.railWishPreview.appendChild(row);
+    });
+  }
+
+  // =====================================================
+  // 双人在线搭伙（轻量折叠：单人零干扰，有搭子在线才展开）
+  // =====================================================
   function updateConnectionBadge() {
-    const n = getOnlineList().length;
+    const others = hubState.onlineUsers.filter((u) => !u.isSelf);
     if (els.liveStatusDot) {
       els.liveStatusDot.classList.toggle('is-live', hubState.realtimeConnected);
       els.liveStatusDot.classList.toggle('is-connecting', !hubState.realtimeConnected);
-      els.liveStatusDot.title = hubState.realtimeConnected ? '实时在线' : '连接中…';
     }
     if (els.friendsOnlineBadge) {
-      els.friendsOnlineBadge.textContent = hubState.cloudOnline ? `${n}人` : '…';
-      els.friendsOnlineBadge.title = hubState.cloudOnline ? `当前 ${n} 人在线` : '连接中';
+      if (others.length > 0) {
+        els.friendsOnlineBadge.classList.remove('hidden');
+        els.friendsOnlineBadge.textContent = `${others.length}位搭子同屏`;
+      } else {
+        els.friendsOnlineBadge.classList.add('hidden');
+      }
     }
     if (els.inviteCodeText) {
       const code = (hubState.myClientId || '').slice(-4).toUpperCase();
       els.inviteCodeText.textContent = code || '----';
     }
+  }
+
+  function renderOnlineCompanions() {
+    if (!els.lobbyFriendsList) return;
+    const others = hubState.onlineUsers.filter((u) => !u.isSelf);
+    if (others.length === 0) {
+      els.lobbyFriendsList.classList.add('hidden');
+      els.lobbyFriendsList.innerHTML = '';
+      return;
+    }
+
+    els.lobbyFriendsList.classList.remove('hidden');
+    els.lobbyFriendsList.innerHTML = '';
+    others.slice(0, 4).forEach((u) => {
+      const isMate = Boolean(hubState.mealBuddyClientId && hubState.mealBuddyClientId === u.clientId);
+      const dispName = isAutoNickname(u.nickname) ? '同屏饭搭子' : u.nickname;
+
+      const row = document.createElement('div');
+      row.className = `online-row${isMate ? ' is-mate' : ''}`;
+
+      const av = document.createElement('span');
+      av.className = 'online-avatar';
+      av.textContent = u.avatar || '🐱';
+
+      const text = document.createElement('div');
+      text.className = 'online-text';
+      const name = document.createElement('span');
+      name.className = 'online-name';
+      name.textContent = dispName;
+      const st = document.createElement('span');
+      st.className = 'online-status';
+      st.textContent = u.activeDishName ? `在看 ${u.activeDishName}` : '同屏挑菜中';
+      text.appendChild(name);
+      text.appendChild(st);
+
+      const joinBtn = document.createElement('button');
+      joinBtn.type = 'button';
+      joinBtn.className = 'wish-mini-go';
+      joinBtn.textContent = isMate ? '搭伙中' : '搭伙';
+      joinBtn.addEventListener('click', () => toggleMealBuddy(u, dispName));
+
+      row.appendChild(av);
+      row.appendChild(text);
+      row.appendChild(joinBtn);
+      els.lobbyFriendsList.appendChild(row);
+    });
+  }
+
+  function toggleMealBuddy(u, dispName) {
+    if (hubState.mealBuddyClientId === u.clientId) {
+      hubState.mealBuddyClientId = '';
+      hubState.mealBuddySnapshot = null;
+      if (window.EatModule && window.EatModule.setDinersCount) window.EatModule.setDinersCount(1);
+      toast('已切回 1人就餐');
+    } else {
+      hubState.mealBuddyClientId = u.clientId;
+      hubState.mealBuddySnapshot = { ...u, nickname: dispName };
+      if (window.EatModule && window.EatModule.setDinersCount) window.EatModule.setDinersCount(2);
+      toast(`已与「${dispName}」搭伙，自动切为 2人就餐`);
+    }
+    renderLobbyState();
   }
 
   async function refreshTopDishes() {
@@ -302,18 +671,14 @@
       hubState.realtimeConnected = snap.realtimeConnected;
       hubState.myClientId = snap.clientId || hubState.myClientId;
       updateConnectionBadge();
-      renderOnlineFoodies();
+      renderOnlineCompanions();
     });
 
     window.SupabaseLive.onPresenceChange((users, myId) => {
       hubState.onlineUsers = users;
       hubState.myClientId = myId || hubState.myClientId;
-      if (hubState.mealBuddyClientId) {
-        const liveMate = users.find((u) => u.clientId === hubState.mealBuddyClientId);
-        if (liveMate) hubState.mealBuddySnapshot = liveMate;
-      }
       updateConnectionBadge();
-      renderOnlineFoodies();
+      renderOnlineCompanions();
     });
 
     window.SupabaseLive.onLiveEvent((ev) => {
@@ -324,21 +689,18 @@
       }
     });
 
-    if (window.SupabaseLive.onStatsChange) {
-      let statsTimer = null;
-      window.SupabaseLive.onStatsChange(() => {
-        clearTimeout(statsTimer);
-        statsTimer = setTimeout(refreshTopDishes, 1500);
-      });
-    }
-
     try {
       const data = await window.SupabaseLive.bootstrap();
       if (data && data.online) {
         hubState.cloudOnline = true;
         hubState.myClientId = data.clientId;
-        hubState.profile = data.profile || hubState.profile;
-        hubState.favorites = Array.isArray(data.favorites) ? data.favorites : [];
+        if (data.profile) {
+          hubState.profile = {
+            ...data.profile,
+            nickname: isAutoNickname(data.profile.nickname) ? '' : data.profile.nickname
+          };
+        }
+        hubState.favorites = Array.isArray(data.favorites) ? data.favorites : hubState.favorites;
         hubState.liveEvents = Array.isArray(data.recentEvents) ? data.recentEvents : [];
         hubState.totalInteractions = data.totalInteractions || 0;
         hubState.myCommentsCount = data.myCommentsCount || 0;
@@ -384,12 +746,10 @@
 
     if (modId === 'lobby') {
       renderLobbyState();
-      if (window.SupabaseLive) window.SupabaseLive.updatePresenceActivity({ statusText: '正在首页挑吃的' });
     } else if (modId === 'eat') {
       if (window.EatFeed && window.EatFeed.ensureLoaded) window.EatFeed.ensureLoaded();
     } else if (modId === 'profile') {
       renderProfileAndFavorites();
-      if (window.SupabaseLive) window.SupabaseLive.updatePresenceActivity({ statusText: '正在整理想吃清单' });
     }
 
     if (window.WeatherFX && window.WeatherFX.notifyLayoutShift) window.WeatherFX.notifyLayoutShift();
@@ -407,27 +767,18 @@
   }
 
   // =====================================================
-  // 顶部 HUD + 右栏筛选胶囊同步
+  // 全站唯一就餐上下文同步（彻底消灭命名漂移）
   // =====================================================
-  const SHORT_SCENARIO_MAP = {
-    'after-school': '下班后',
-    'quick-lunch': '快手午饭',
-    'late-night': '深夜',
-    'rainy-day': '微凉天',
-    'light-healthy': '清爽轻食',
-    'weekend-hangout': '周末慢吃',
-    'treat-yourself': '吃顿好的',
-    'budget-smart': '省钱踏实'
-  };
-
   function syncContextPill() {
     const ctx = getCtx();
-    const shortSc = SHORT_SCENARIO_MAP[ctx.scenarioId] || ctx.scenarioLabel;
-    const sceneText = `${ctx.diners}人 · ${shortSc}`;
-    if (els.hudDinersSceneText) els.hudDinersSceneText.textContent = sceneText;
-    if (els.filterScenePill) els.filterScenePill.textContent = sceneText;
-    if (els.popDinersNum) els.popDinersNum.textContent = `${ctx.diners} 人`;
-    if (els.railDinersNum) els.railDinersNum.textContent = `${ctx.diners} 人`;
+    const allergenCnt = ((ctx.vibes && ctx.vibes.allergens) || []).length;
+    const baseSceneText = `${ctx.diners}人 · ${ctx.scenarioLabel}`;
+    const topBarText = allergenCnt > 0 ? `${baseSceneText} · 忌口${allergenCnt}项` : baseSceneText;
+
+    if (els.hudDinersSceneText) els.hudDinersSceneText.textContent = topBarText;
+    if (els.filterScenePill) els.filterScenePill.textContent = baseSceneText;
+    if (els.popDinersNum) els.popDinersNum.textContent = `${ctx.diners}人`;
+    if (els.railDinersNum) els.railDinersNum.textContent = `${ctx.diners}人`;
     [els.popDinersMinus, els.railDinersMinus].forEach((b) => b && (b.disabled = ctx.diners <= 1));
     [els.popDinersPlus, els.railDinersPlus].forEach((b) => b && (b.disabled = ctx.diners >= 12));
 
@@ -465,7 +816,7 @@
     const cats = window.EatModule.getCategoryFilters();
     const on = cats.filter((c) => c.enabled).length;
     if (els.filterCuisinePill) {
-      els.filterCuisinePill.textContent = on === cats.length ? '全菜系' : `${on}/${cats.length} 类`;
+      els.filterCuisinePill.textContent = on === cats.length ? '全菜系' : `已选 ${on} 类`;
     }
     if (!els.railCuisineChips) return;
     els.railCuisineChips.innerHTML = '';
@@ -476,9 +827,22 @@
       chip.textContent = c.name;
       chip.addEventListener('click', () => {
         const ok = window.EatModule.toggleCategory(c.id);
-        if (!ok) toast('至少留一个菜系吧～');
+        if (!ok) toast('至少保留一个菜系哦');
       });
       els.railCuisineChips.appendChild(chip);
+    });
+  }
+
+  function renderAllergenChipsInto(container, opts, pickedSet) {
+    if (!container) return;
+    container.innerHTML = '';
+    opts.forEach((o) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = `soft-chip avoid${pickedSet.has(o.id) ? ' is-on' : ''}`;
+      chip.textContent = `${o.icon} ${o.label}`;
+      chip.addEventListener('click', () => toggleAllergenFromRail(o.id));
+      container.appendChild(chip);
     });
   }
 
@@ -494,16 +858,8 @@
         els.filterTastePill.textContent = names.length <= 2 ? names.join(' · ') : `忌口 ${names.length} 项`;
       }
     }
-    if (!els.railAllergenChips) return;
-    els.railAllergenChips.innerHTML = '';
-    opts.forEach((o) => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = `soft-chip avoid${picked.has(o.id) ? ' is-on' : ''}`;
-      chip.textContent = `${o.icon} ${o.label}`;
-      chip.addEventListener('click', () => toggleAllergenFromRail(o.id));
-      els.railAllergenChips.appendChild(chip);
-    });
+    renderAllergenChipsInto(els.railAllergenChips, opts, picked);
+    renderAllergenChipsInto(els.popAllergenChips, opts, picked);
   }
 
   let allergenSaveTimer = null;
@@ -521,23 +877,27 @@
     allergenSaveTimer = setTimeout(async () => {
       if (!window.SupabaseLive) return;
       try {
-        const saved = await window.SupabaseLive.updateProfile(hubState.profile);
-        hubState.profile = saved;
-        safeSaveJSON(KEY_CLOUD_PROFILE, saved);
+        const saved = await window.SupabaseLive.updateProfile({
+          ...hubState.profile,
+          nickname: getCustomNickname(hubState.profile) || '食客'
+        });
+        hubState.profile = {
+          ...saved,
+          nickname: isAutoNickname(saved.nickname) ? getCustomNickname(hubState.profile) : saved.nickname
+        };
+        safeSaveJSON(KEY_CLOUD_PROFILE, hubState.profile);
       } catch {
-        toast('忌口暂未同步到云端，联网后会再试');
+        // local state retained
       }
     }, 700);
   }
 
   function syncTopHudAndProfile() {
     const p = hubState.profile;
-    const lv = 1 + Math.floor((hubState.totalInteractions + hubState.favorites.length * 2) / 5);
+    const customNick = getCustomNickname(p);
 
     if (els.navUserAvatar) els.navUserAvatar.textContent = p.avatar || '🐱';
-    if (els.navUserName) els.navUserName.textContent = p.nickname || '食客';
-    if (els.navUserLevel) els.navUserLevel.textContent = `Lv.${lv}`;
-    if (els.navUserRoleSub) els.navUserRoleSub.textContent = p.role || '';
+    if (els.navUserName) els.navUserName.textContent = customNick || '我的口味';
 
     const favCnt = hubState.favorites.length;
     [els.hudFavCountText, els.wishCountBadge].forEach((b) => {
@@ -547,9 +907,10 @@
     });
     if (els.lobbyFavSummaryText) {
       els.lobbyFavSummaryText.textContent =
-        favCnt > 0 ? `已存 ${favCnt} 道，点开随时回看` : '刷到喜欢的点 ❤️ 就会存到这里';
+        favCnt > 0 ? `已收藏 ${favCnt} 道，点开随时去点餐` : '点卡片「❤️ 想吃」即时收入这里';
     }
     renderFavDrawer();
+    renderTodayDecidedAndWishPreview();
 
     if (window.EatModule && window.EatModule.syncProfileAllergens) {
       window.EatModule.syncProfileAllergens(p.allergens || []);
@@ -558,162 +919,68 @@
   }
 
   // =====================================================
-  // 左栏：在线食客（单行紧凑）
+  // 首页左栏：眼下胃口速选 + 当季常点好菜
   // =====================================================
-  function makeIconBtn(label, title, onClick) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'row-icon-btn';
-    b.textContent = label;
-    b.title = title;
-    b.setAttribute('aria-label', title);
-    b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      onClick();
-    });
-    return b;
-  }
-
-  function renderOnlineFoodies() {
-    if (!els.lobbyFriendsList) return;
-    const list = getOnlineList();
-    els.lobbyFriendsList.innerHTML = '';
-
-    if (list.length === 0) {
-      const sk = document.createElement('div');
-      sk.className = 'online-row skeleton';
-      sk.textContent = '正在连接…';
-      els.lobbyFriendsList.appendChild(sk);
-      return;
+  function renderCravingChips() {
+    if (!els.lobbyCravingChips) return;
+    els.lobbyCravingChips.innerHTML = '';
+    if (els.resetCravingBtn) {
+      els.resetCravingBtn.classList.toggle('hidden', !hubState.activeCravingId);
     }
 
-    list.slice(0, 8).forEach((u) => {
-      const isMate = Boolean(hubState.mealBuddyClientId && hubState.mealBuddyClientId === u.clientId);
-      const row = document.createElement('div');
-      row.className = `online-row${u.isSelf ? ' is-self' : ''}${isMate ? ' is-mate' : ''}`;
-
-      const av = document.createElement('span');
-      av.className = 'online-avatar';
-      av.textContent = u.avatar || '🐱';
-      const dot = document.createElement('span');
-      dot.className = `online-dot${u.activeDishId ? ' eating' : ''}`;
-      av.appendChild(dot);
-
-      const text = document.createElement('div');
-      text.className = 'online-text';
-      const nameLine = document.createElement('div');
-      nameLine.className = 'online-name-line';
-      const name = document.createElement('span');
-      name.className = 'online-name';
-      name.textContent = u.nickname || '食客';
-      name.title = u.nickname || '';
-      nameLine.appendChild(name);
-      if (u.isSelf) {
-        const me = document.createElement('span');
-        me.className = 'me-tag';
-        me.textContent = '我';
-        nameLine.appendChild(me);
-      }
-      const status = document.createElement('span');
-      status.className = 'online-status';
-      status.textContent = u.activeDishName ? `在看 ${u.activeDishName}` : (u.statusText || '在线');
-      text.appendChild(nameLine);
-      text.appendChild(status);
-
-      const acts = document.createElement('div');
-      acts.className = 'online-actions';
-      if (u.isSelf) {
-        acts.appendChild(makeIconBtn('✎', '改名 / 换头像', () => switchModule('profile')));
-      } else {
-        if (u.activeDishId) {
-          acts.appendChild(makeIconBtn('🍜', `看看 TA 在看的「${u.activeDishName || '这道菜'}」`, () => jumpToDishInFeed(u.activeDishId)));
+    CRAVING_FILTERS.forEach((cr) => {
+      const active = hubState.activeCravingId === cr.id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `craving-pill${active ? ' is-on' : ''}`;
+      btn.innerHTML = `<span class="craving-icon">${cr.icon}</span><span>${escapeHTML(cr.label)}</span>`;
+      btn.addEventListener('click', () => {
+        hubState.activeCravingId = active ? '' : cr.id;
+        renderCravingChips();
+        rebuildPreviewDeck(true);
+        if (!active) {
+          toast(`已筛出「${cr.label}」好菜`);
         }
-        acts.appendChild(
-          makeIconBtn(isMate ? '✓' : '🤝', isMate ? '取消搭伙' : `和 ${u.nickname} 搭伙选双人餐`, () => toggleMealBuddy(u))
-        );
-      }
-
-      row.appendChild(av);
-      row.appendChild(text);
-      row.appendChild(acts);
-      els.lobbyFriendsList.appendChild(row);
+      });
+      els.lobbyCravingChips.appendChild(btn);
     });
-
-    if (list.length > 8) {
-      const more = document.createElement('div');
-      more.className = 'online-more';
-      more.textContent = `还有 ${list.length - 8} 位在线`;
-      els.lobbyFriendsList.appendChild(more);
-    }
   }
 
-  function toggleMealBuddy(u) {
-    if (hubState.mealBuddyClientId === u.clientId) {
-      hubState.mealBuddyClientId = '';
-      hubState.mealBuddySnapshot = null;
-      if (window.EatModule && window.EatModule.setDinersCount) window.EatModule.setDinersCount(1);
-      toast('已切回一个人吃');
-    } else {
-      hubState.mealBuddyClientId = u.clientId;
-      hubState.mealBuddySnapshot = u;
-      if (window.EatModule && window.EatModule.setDinersCount) window.EatModule.setDinersCount(2);
-      toast(`已和「${u.nickname}」搭伙，帮你们挑双人餐`);
-    }
-    renderLobbyState();
-  }
-
-  // 左栏下半：大家都在吃（真实动态 → 真实热门 → 小编推荐兜底，最多 3 条）
   function renderBuzzList() {
     if (!els.lobbyBuzzList) return;
     const items = [];
     const usedDish = new Set();
 
-    hubState.liveEvents.forEach((ev) => {
-      if (items.length >= 3 || !ev.dish_id || usedDish.has(ev.dish_id)) return;
-      usedDish.add(ev.dish_id);
-      const verb = ev.event_type === 'comment' ? '评价了' : ev.event_type === 'copy' ? '去点了' : '想吃';
-      items.push({
-        dishId: ev.dish_id,
-        title: ev.dish_name || dishShortName(ev.dish_id),
-        line: `${ev.actor_name || '食客'} ${verb} · ${formatRelativeTime(ev.created_at)}`,
-        kind: 'real'
-      });
-    });
-
     hubState.topDishes.forEach((t) => {
       if (items.length >= 3 || usedDish.has(t.dishId) || !DISH_INDEX.has(t.dishId)) return;
       usedDish.add(t.dishId);
+      const { dish } = DISH_INDEX.get(t.dishId);
       items.push({
         dishId: t.dishId,
-        title: dishShortName(t.dishId),
-        line: `${t.likesCount} 人想吃${t.commentsCount ? ` · ${t.commentsCount} 条食评` : ''}`,
-        kind: 'real'
+        title: dish.shortName || dish.name,
+        line: `${t.likesCount} 人加入想吃 · ${dish.prepTime || '10分钟'}出餐`
       });
     });
 
-    const hasReal = items.length > 0;
-    const picks = EDITOR_PICKS_BY_SLOT[getTimeSlot()] || [];
+    const picks = TIME_SLOT_PICKS[getTimeSlot()] || [];
     picks.forEach((id) => {
       if (items.length >= 3 || usedDish.has(id) || !DISH_INDEX.has(id)) return;
       usedDish.add(id);
       const { dish } = DISH_INDEX.get(id);
-      const flav = (dish.tags && dish.tags[0]) ? `${dish.tags[0]} · ` : '';
+      const tag = (dish.tags && dish.tags[0]) ? `${dish.tags[0]} · ` : '';
       items.push({
         dishId: id,
         title: dish.shortName || dish.name,
-        line: `${flav}${dish.pairing || dish.subtitle}`,
-        kind: 'pick'
+        line: `${tag}${dish.pairing || dish.subtitle}`
       });
     });
-
-    if (els.lobbyBuzzLabel) els.lobbyBuzzLabel.textContent = hasReal ? '大家都在吃' : '近期热门食评 · 大家都在吃';
 
     els.lobbyBuzzList.innerHTML = '';
     items.forEach((it) => {
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = `buzz-card ${it.kind}`;
-      card.title = `看看「${it.title}」`;
+      card.className = 'buzz-card';
+      card.title = `查看「${it.title}」`;
       const img = document.createElement('img');
       img.className = 'buzz-thumb';
       img.src = dishImage(it.dishId);
@@ -737,9 +1004,21 @@
   }
 
   // =====================================================
-  // 中间：今日推荐卡片叠层
+  // 首页中央：今日推荐美食卡片叠层
   // =====================================================
   let lastDeckKey = '';
+  function matchesCraving(dish, cat, craving) {
+    if (!craving) return true;
+    const txt = `${dish.name} ${dish.shortName || ''} ${dish.subtitle || ''} ${(dish.tags || []).join(' ')} ${cat.name}`;
+    if (craving.noHeavySpice && /中辣|重辣/.test(dish.spice || '')) return false;
+    if (craving.maxMins) {
+      const m = String(dish.prepTime || '').match(/(\d+)/);
+      const mins = m ? Number(m[1]) : 10;
+      return mins <= craving.maxMins;
+    }
+    return craving.rx ? craving.rx.test(txt) : true;
+  }
+
   function rebuildPreviewDeck(force) {
     const data = window.WHAT_TO_EAT_DATA;
     if (!data || !Array.isArray(data.categories) || !els.previewFrontCard) return;
@@ -762,31 +1041,38 @@
       })
       .filter(Boolean);
 
-    const key = `${ctx.diners}|${ctx.scenarioId}|${Array.from(enabled).join(',')}|${(ctx.vibes.allergens || []).join(',')}`;
+    const activeCraving = CRAVING_FILTERS.find((c) => c.id === hubState.activeCravingId) || null;
+    const key = `${ctx.diners}|${ctx.scenarioId}|${hubState.activeCravingId}|${Array.from(enabled).join(',')}|${(ctx.vibes.allergens || []).join(',')}`;
     if (!force && key === lastDeckKey && hubState.previewDeck.length > 0) return;
     lastDeckKey = key;
 
-    const pool = [];
-    data.categories.forEach((cat) => {
-      if (!enabled.has(cat.id)) return;
-      if (cat.minDiners && ctx.diners < cat.minDiners) return;
-      if (cat.maxDiners && ctx.diners > cat.maxDiners) return;
-      (cat.dishes || []).forEach((d) => {
-        if (Array.isArray(d.scenarios) && !d.scenarios.includes(ctx.scenarioId)) return;
-        const full = `${d.name} ${d.shortName || ''} ${d.subtitle || ''}`;
-        if (rx.some((r) => r.test(full))) return;
-        pool.push({ dish: d, cat });
+    const collectPool = (enforceCraving) => {
+      const p = [];
+      data.categories.forEach((cat) => {
+        if (!enabled.has(cat.id)) return;
+        if (cat.minDiners && ctx.diners < cat.minDiners) return;
+        if (cat.maxDiners && ctx.diners > cat.maxDiners) return;
+        (cat.dishes || []).forEach((d) => {
+          if (Array.isArray(d.scenarios) && !d.scenarios.includes(ctx.scenarioId)) return;
+          const full = `${d.name} ${d.shortName || ''} ${d.subtitle || ''}`;
+          if (rx.some((r) => r.test(full))) return;
+          if (enforceCraving && !matchesCraving(d, cat, activeCraving)) return;
+          p.push({ dish: d, cat });
+        });
       });
-    });
+      return p;
+    };
 
-    // 打乱并尽量让相邻卡片来自不同菜系
+    let pool = collectPool(true);
+    if (pool.length < 3 && activeCraving) pool = collectPool(false);
+
     for (let i = pool.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     const deck = [];
     const rest = pool.slice();
-    while (rest.length && deck.length < 12) {
+    while (rest.length && deck.length < 14) {
       const lastCat = deck.length ? deck[deck.length - 1].cat.id : '';
       const idx = rest.findIndex((x) => x.cat.id !== lastCat);
       deck.push(rest.splice(idx >= 0 ? idx : 0, 1)[0]);
@@ -806,8 +1092,8 @@
   function renderPreviewDeck() {
     const front = deckAt(0);
     if (!front) {
-      els.previewFrontName.textContent = '换个条件试试';
-      els.previewFrontTags.textContent = '当前筛选下暂时没有合适的菜';
+      els.previewFrontName.textContent = '放宽一点筛选试试';
+      els.previewFrontTags.textContent = '当前条件下暂无匹配菜品';
       return;
     }
     const d = front.dish;
@@ -816,9 +1102,12 @@
     els.previewFrontName.textContent = d.name;
     const tagList = (d.tags && d.tags.length > 0) ? d.tags.slice(0, 2).join(' · ') : front.cat.name;
     els.previewFrontTags.textContent = `${tagList} · ${d.prepTime || '10分钟'}出餐`;
-    const liked = hubState.favorites.some((f) => f.id === d.id);
+    const liked = isDishLiked(d.id);
     els.previewRibbon.textContent = liked ? '❤️ 已在想吃清单' : `${front.cat.name} · 今日推荐`;
     els.previewRibbon.classList.toggle('is-liked', liked);
+    if (els.previewWantBtn) {
+      els.previewWantBtn.innerHTML = liked ? '<span>❤️ 已想吃</span>' : '<span>🤍 想吃</span>';
+    }
 
     const b1 = deckAt(1);
     const b2 = deckAt(2);
@@ -845,35 +1134,19 @@
       void card.offsetWidth;
       card.classList.add('deal-in');
       hubState.previewBusy = false;
-    }, 300);
+    }, 280);
   }
 
   async function previewWant() {
     const cur = deckAt(0);
     if (!cur) return;
     const d = cur.dish;
-    const already = hubState.favorites.some((f) => f.id === d.id);
+    const already = isDishLiked(d.id);
     advancePreview('right');
-    if (already) {
+    if (!already) {
+      await toggleFavoriteDish(d.id);
+    } else {
       toast(`「${d.shortName || d.name}」已经在想吃清单里啦`);
-      return;
-    }
-    if (!window.SupabaseLive) return;
-    try {
-      const res = await window.SupabaseLive.sendInteraction({
-        dishId: d.id,
-        action: 'like',
-        sessionId: 'lobby_preview'
-      });
-      if (Array.isArray(res.favorites)) {
-        hubState.favorites = res.favorites;
-        safeSaveJSON(KEY_CLOUD_FAVS, res.favorites);
-      }
-      if (typeof res.totalInteractions === 'number') hubState.totalInteractions = res.totalInteractions;
-      syncTopHudAndProfile();
-      toast(`已把「${d.shortName || d.name}」加进想吃清单`);
-    } catch {
-      toast('网络开小差了，稍后再试');
     }
   }
 
@@ -883,6 +1156,12 @@
     if (cur && window.SupabaseLive) {
       window.SupabaseLive.sendInteraction({ dishId: cur.dish.id, action: 'reroll', sessionId: 'lobby_preview' }).catch(() => {});
     }
+  }
+
+  function previewDecide() {
+    const cur = deckAt(0);
+    if (!cur) return;
+    openDecideSheet(cur.dish, cur.cat.name);
   }
 
   function bindPreviewGestures() {
@@ -913,12 +1192,11 @@
       card.classList.remove('lean-right', 'lean-left');
       const dx = e.clientX - startX;
       const dy = e.clientY - startY;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+      if (Math.abs(dx) > 58 && Math.abs(dx) > Math.abs(dy)) {
         if (dx > 0) previewWant();
         else previewSkip();
       } else if (!moved && e.type === 'pointerup') {
-        const cur = deckAt(0);
-        if (cur) jumpToDishInFeed(cur.dish.id);
+        previewDecide();
       }
     };
     card.addEventListener('pointerup', end);
@@ -927,7 +1205,7 @@
         tracking = false;
         card.classList.remove('lean-right', 'lean-left');
         const dx = e.clientX - startX;
-        if (Math.abs(dx) > 60) (dx > 0 ? previewWant : previewSkip)();
+        if (Math.abs(dx) > 58) (dx > 0 ? previewWant : previewSkip)();
       }
     });
     card.addEventListener('keydown', (e) => {
@@ -938,8 +1216,7 @@
         e.preventDefault();
         previewSkip();
       } else if (e.key === 'Enter') {
-        const cur = deckAt(0);
-        if (cur) jumpToDishInFeed(cur.dish.id);
+        previewDecide();
       }
     });
     els.previewSkipBtn.addEventListener('click', (e) => {
@@ -950,22 +1227,32 @@
       e.stopPropagation();
       previewWant();
     });
+    if (els.previewDecideBtn) {
+      els.previewDecideBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        previewDecide();
+      });
+    }
   }
 
   // =====================================================
-  // 首页文案
+  // 首页暖心时段文案（无生硬机器代号）
   // =====================================================
   function renderLobbyState() {
-    renderOnlineFoodies();
+    renderCravingChips();
     renderBuzzList();
-    const nick = hubState.profile.nickname || '朋友';
+    renderOnlineCompanions();
+    renderTodayDecidedAndWishPreview();
+
+    const customNick = getCustomNickname(hubState.profile);
+    const call = customNick ? `，${customNick}` : '';
     const slot = getTimeSlot();
     const copy = {
-      morning: ['元气早餐 · 先吃口热乎的', `早安，${nick}？来口热乎早饭唤醒胃口吧`],
-      lunch: ['午饭黄金档 · 吃饱下午不犯困', `午饭时间到，${nick}？挑顿顺口又管饱的好菜吧`],
-      afternoon: ['午后解馋 · 来点小确幸', `下午嘴馋了，${nick}？刷碗热乎小吃垫垫吧`],
-      dinner: ['晚饭回血 · 犒劳忙碌一天', `忙了一天，${nick}？晚饭吃顿热乎好的吧`],
-      night: ['深夜食堂 · 热乎的最治愈', `夜深饿了，${nick}？刷一碗热乎夜宵吧`]
+      morning: ['元气早餐 · 先吃口热乎的', `早安${call}！来口热乎早饭唤醒胃口吧`],
+      lunch: ['午饭黄金档 · 吃饱下午不犯困', `午饭时间到${call}，挑顿顺口又管饱的好菜吧`],
+      afternoon: ['午后解馋 · 来点小确幸', `下午嘴馋了${call}？挑份热乎小食垫垫吧`],
+      dinner: ['晚饭回血 · 犒劳忙碌一天', `忙了一天${call}，晚饭吃顿热乎好的吧`],
+      night: ['深夜食堂 · 热乎的最治愈', `夜深饿了${call}？刷一碗热乎夜宵吧`]
     }[slot];
 
     if (els.lobbySeasonTag) els.lobbySeasonTag.textContent = copy[0];
@@ -978,7 +1265,7 @@
     if (els.activeDeskMatePill) {
       if (mate && hubState.mealBuddyClientId) {
         els.activeDeskMatePill.classList.remove('hidden');
-        els.activeDeskMateText.textContent = `${mate.avatar} 正和 ${mate.nickname} 搭伙挑双人餐`;
+        els.activeDeskMateText.textContent = `${mate.avatar || '🐱'} 正和 ${mate.nickname} 搭伙挑双人餐`;
       } else {
         els.activeDeskMatePill.classList.add('hidden');
       }
@@ -988,7 +1275,7 @@
   }
 
   // =====================================================
-  // 弹层：场景选择器 / 邀请 / 右栏折叠面板 / 想吃清单抽屉
+  // 弹层与侧滑想吃清单抽屉
   // =====================================================
   function setPopover(btn, pop, open) {
     if (!btn || !pop) return;
@@ -1041,14 +1328,17 @@
     if (favs.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'fav-empty';
-      empty.innerHTML = '<span class="fav-empty-icon">🍽️</span><span>还没有想吃的菜</span><span class="fav-empty-sub">在首页卡片上右滑，或刷美食时点 ❤️，就会存到这里</span>';
+      empty.innerHTML = '<span class="fav-empty-icon">🍽️</span><span>还没有加入想吃的菜</span><span class="fav-empty-sub">在卡片上点「❤️ 想吃」或右滑卡片，喜欢的菜就会躺在这里随时等你点餐</span>';
       els.favDrawerList.appendChild(empty);
       return;
     }
     favs.forEach((dish) => {
-      const row = document.createElement('button');
-      row.type = 'button';
+      const row = document.createElement('div');
       row.className = 'fav-row';
+
+      const mainBtn = document.createElement('button');
+      mainBtn.type = 'button';
+      mainBtn.className = 'fav-row-main';
       const img = document.createElement('img');
       img.className = 'fav-row-thumb';
       img.src = dish.image || dishImage(dish.id);
@@ -1061,19 +1351,27 @@
       n.textContent = dish.shortName || dish.name;
       const s = document.createElement('span');
       s.className = 'fav-row-sub';
-      s.textContent = `${dish.categoryName || ''}${dish.prepTime ? ` · ${dish.prepTime}` : ''}`;
+      s.textContent = `${dish.categoryName || '精选'}${dish.prepTime ? ` · ${dish.prepTime}` : ''}`;
       txt.appendChild(n);
       txt.appendChild(s);
-      const go = document.createElement('span');
-      go.className = 'fav-row-go';
-      go.textContent = '›';
-      row.appendChild(img);
-      row.appendChild(txt);
-      row.appendChild(go);
-      row.addEventListener('click', () => {
+      mainBtn.appendChild(img);
+      mainBtn.appendChild(txt);
+      mainBtn.addEventListener('click', () => {
         closeFavDrawer();
         jumpToDishInFeed(dish.id);
       });
+
+      const orderBtn = document.createElement('button');
+      orderBtn.type = 'button';
+      orderBtn.className = 'wish-mini-go';
+      orderBtn.textContent = '搜外卖';
+      orderBtn.addEventListener('click', () => {
+        closeFavDrawer();
+        openDecideSheet(dish);
+      });
+
+      row.appendChild(mainBtn);
+      row.appendChild(orderBtn);
       els.favDrawerList.appendChild(row);
     });
   }
@@ -1106,13 +1404,14 @@
   }
 
   // =====================================================
-  // 食客档案与想吃清单页
+  // 口味档案页
   // =====================================================
   function renderProfileAndFavorites() {
     const p = hubState.profile;
+    const customNick = getCustomNickname(p);
     els.profileCardAvatar.textContent = p.avatar || '🐱';
-    els.profileCardName.textContent = p.nickname || '在线食客';
-    els.profileCardRole.textContent = p.role || '在线觅食中';
+    els.profileCardName.textContent = customNick || '我的口味';
+    els.profileCardRole.textContent = p.role || '认真吃饭';
     const baseBio = p.bio || '把真正觉得好吃的都记下来，下次不纠结。';
     els.profileCardBio.textContent = p.favFood ? `${baseBio}（偏爱：${p.favFood}）` : baseBio;
 
@@ -1125,14 +1424,14 @@
     if (hubState.favorites.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'quiet-note';
-      empty.textContent = '还没有收藏菜品哦，去「🔥 刷美食」点红心 ❤️ 就会存到这里！';
+      empty.textContent = '还没有收藏菜品哦，遇到想吃的点「❤️ 想吃」就会存到这里。';
       els.profileFavoritesList.appendChild(empty);
     } else {
       hubState.favorites.slice(0, 24).forEach((dish) => {
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = 'fav-dish-chip';
-        chip.title = `点击打开「${dish.name}」`;
+        chip.title = `提取「${dish.name}」外卖搜索词`;
         const img = document.createElement('img');
         img.src = dish.image || dishImage(dish.id);
         img.alt = '';
@@ -1142,12 +1441,12 @@
         span.textContent = dish.shortName || dish.name;
         chip.appendChild(img);
         chip.appendChild(span);
-        chip.addEventListener('click', () => jumpToDishInFeed(dish.id));
+        chip.addEventListener('click', () => openDecideSheet(dish));
         els.profileFavoritesList.appendChild(chip);
       });
     }
 
-    els.profInputNickname.value = p.nickname || '';
+    els.profInputNickname.value = customNick;
     els.profInputRole.value = p.role || '';
     els.profInputBio.value = p.bio || '';
     els.profInputFavFood.value = p.favFood || '';
@@ -1206,9 +1505,9 @@
   function exportUserDataJSON() {
     const payload = {
       exportedAt: new Date().toISOString(),
-      clientId: hubState.myClientId,
       profile: hubState.profile,
-      favorites: hubState.favorites
+      favorites: hubState.favorites,
+      todayDecided: hubState.todayDecided
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1232,11 +1531,7 @@
       try {
         const parsed = JSON.parse(String(reader.result || '{}'));
         if (parsed.profile) {
-          if (window.SupabaseLive) {
-            hubState.profile = await window.SupabaseLive.updateProfile(parsed.profile);
-          } else {
-            hubState.profile = parsed.profile;
-          }
+          hubState.profile = window.SupabaseLive ? await window.SupabaseLive.updateProfile(parsed.profile) : parsed.profile;
           safeSaveJSON(KEY_CLOUD_PROFILE, hubState.profile);
         }
         syncTopHudAndProfile();
@@ -1264,7 +1559,59 @@
     els.favDrawerScrim.addEventListener('click', closeFavDrawer);
     els.favDrawerProfileBtn.addEventListener('click', () => switchModule('profile'));
 
-    // 顶部场景选择器
+    if (els.resetCravingBtn) {
+      els.resetCravingBtn.addEventListener('click', () => {
+        hubState.activeCravingId = '';
+        renderCravingChips();
+        rebuildPreviewDeck(true);
+      });
+    }
+
+    // 拍板定餐弹窗事件
+    if (els.decideCloseBtn) els.decideCloseBtn.addEventListener('click', closeDecideSheet);
+    if (els.decideMealBackdrop) {
+      els.decideMealBackdrop.addEventListener('click', (e) => {
+        if (e.target === els.decideMealBackdrop) closeDecideSheet();
+      });
+    }
+    if (els.decidePrimaryCopyBtn) {
+      els.decidePrimaryCopyBtn.addEventListener('click', () => {
+        const d = hubState.activeDecideDish;
+        if (d && currentSelectedKw) copySearchKeywordNow(currentSelectedKw, d.id);
+      });
+    }
+    if (els.decidePinTodayBtn) {
+      els.decidePinTodayBtn.addEventListener('click', () => {
+        const d = hubState.activeDecideDish;
+        if (!d) return;
+        const already = Boolean(hubState.todayDecided && hubState.todayDecided.id === d.id);
+        hubState.todayDecided = already ? null : d;
+        safeSaveJSON(KEY_TODAY_DECIDED, hubState.todayDecided);
+        syncDecideModalButtons();
+        renderTodayDecidedAndWishPreview();
+        toast(already ? '已取消今日定餐标记' : `📌 这顿就吃「${d.shortName}」啦！`);
+      });
+    }
+    if (els.decideToggleFavBtn) {
+      els.decideToggleFavBtn.addEventListener('click', () => {
+        const d = hubState.activeDecideDish;
+        if (d) toggleFavoriteDish(d.id);
+      });
+    }
+    if (els.openTodayDecidedBtn) {
+      els.openTodayDecidedBtn.addEventListener('click', () => {
+        if (hubState.todayDecided) openDecideSheet(hubState.todayDecided);
+      });
+    }
+    if (els.clearTodayDecidedBtn) {
+      els.clearTodayDecidedBtn.addEventListener('click', () => {
+        hubState.todayDecided = null;
+        safeSaveJSON(KEY_TODAY_DECIDED, null);
+        renderTodayDecidedAndWishPreview();
+      });
+    }
+
+    // 顶部统一就餐上下文选择器
     els.hudSceneQuickBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const open = els.scenePopover.classList.contains('hidden');
@@ -1281,7 +1628,7 @@
     els.railDinersMinus.addEventListener('click', () => stepDiners(-1));
     els.railDinersPlus.addEventListener('click', () => stepDiners(1));
 
-    // 邀搭子
+    // 双人搭伙邀请
     els.toggleAddFriendBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const open = els.invitePopover.classList.contains('hidden');
@@ -1292,7 +1639,7 @@
     els.copyInviteLinkBtn.addEventListener('click', () => copyText(getShareUrl(), '链接已复制，发给朋友就能一起挑'));
     els.copyInviteCodeBtn.addEventListener('click', () => {
       const code = els.inviteCodeText.textContent;
-      copyText(`我在「今天吃什么」的食客码：${code}  ${getShareUrl()}`, '食客码已复制');
+      copyText(`来一起挑这顿吃啥（同屏暗号 ${code}）：${getShareUrl()}`, '邀请信息已复制');
     });
 
     [els.scenePopover, els.invitePopover].forEach((p) => p.addEventListener('click', (e) => e.stopPropagation()));
@@ -1301,14 +1648,13 @@
       if (e.key === 'Escape') {
         closeAllPopovers();
         closeFavDrawer();
+        closeDecideSheet();
       }
     });
 
-    // 中央双主按钮
     els.heroCoreFeedBtn.addEventListener('click', () => openEatPage('feed'));
     els.heroCoreDrawBtn.addEventListener('click', () => openEatPage('oracle'));
 
-    // 右栏折叠筛选
     els.exploreSceneBtn.addEventListener('click', () => toggleFilterPanel('scene'));
     els.exploreAtlasBtn.addEventListener('click', () => toggleFilterPanel('cuisine'));
     els.exploreProfileBtn.addEventListener('click', () => toggleFilterPanel('taste'));
@@ -1333,22 +1679,24 @@
 
     els.profileEditForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const customName = els.profInputNickname.value.trim().slice(0, 18);
       const nextProfile = {
         avatar: draftSelectedAvatar,
-        nickname: els.profInputNickname.value.trim().slice(0, 18) || '食客',
-        role: els.profInputRole.value.trim().slice(0, 16) || '在线觅食中',
+        nickname: customName || '食客',
+        role: els.profInputRole.value.trim().slice(0, 16) || '认真吃饭',
         bio: els.profInputBio.value.trim().slice(0, 60),
         favFood: els.profInputFavFood.value.trim().slice(0, 28),
         allergens: Array.from(draftSelectedAllergens)
       };
       try {
-        hubState.profile = window.SupabaseLive ? await window.SupabaseLive.updateProfile(nextProfile) : nextProfile;
+        const saved = window.SupabaseLive ? await window.SupabaseLive.updateProfile(nextProfile) : nextProfile;
+        hubState.profile = { ...saved, nickname: customName };
         safeSaveJSON(KEY_CLOUD_PROFILE, hubState.profile);
         syncTopHudAndProfile();
         renderLobbyState();
         renderProfileAndFavorites();
         if (window.EatFeed && window.EatFeed.onContextChanged) window.EatFeed.onContextChanged();
-        toast(`已保存「${hubState.profile.nickname}」的口味档案`);
+        toast('偏好设置已保存');
       } catch {
         toast('保存失败，请检查网络');
       }
@@ -1361,7 +1709,6 @@
       e.target.value = '';
     });
 
-    // 跨时段自动刷新文案（例如 20:59 → 21:00 进入深夜食堂）
     let lastSlot = getTimeSlot();
     setInterval(() => {
       const s = getTimeSlot();
@@ -1387,6 +1734,9 @@
   window.FoodieHub = Object.freeze({
     switchModule,
     syncContextPill,
+    isDishLiked,
+    toggleFavoriteDish,
+    openDecideSheet,
     onInteractionUpdated: ({ favorites, totalInteractions }) => {
       if (Array.isArray(favorites)) {
         hubState.favorites = favorites;

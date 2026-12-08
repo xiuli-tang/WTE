@@ -260,7 +260,7 @@
   }
 
   function formatDinersLabel(count) {
-    return count === 1 ? '1 个人' : `${count} 个人`;
+    return `${count}人`;
   }
 
   function getDisplayDishName(dish) {
@@ -811,10 +811,22 @@
 
     renderDishEchoBar();
 
-    els.copyDeliveryBtnText.textContent = `复制「${deliveryKeyword}」搜外卖`;
+    els.copyDeliveryBtnText.textContent = `🥢 就吃这个 · 提取外卖搜索词`;
     els.rerollSubDishLabel.textContent = `换一道${catLabel}`;
+    syncOracleLikeBtn();
 
     renderExplorerContent();
+  }
+
+  function syncOracleLikeBtn() {
+    const btn = document.getElementById('oracleLikeDishBtn');
+    const txt = document.getElementById('oracleLikeDishText');
+    if (!btn || !txt || !state.selectedDish) return;
+    const liked = Boolean(
+      window.FoodieHub && window.FoodieHub.isDishLiked && window.FoodieHub.isDishLiked(state.selectedDish.id)
+    );
+    btn.classList.toggle('is-liked', liked);
+    txt.textContent = liked ? '❤️ 已在想吃清单' : '🤍 加入想吃清单';
   }
 
   // =====================================================
@@ -926,26 +938,19 @@
   }
 
   async function copyDeliveryKeyword() {
-    if (!allowAction('copyKeyword', 450)) return;
     if (!state.selectedDish) return;
+    if (window.FoodieHub && window.FoodieHub.openDecideSheet) {
+      const catName = (state.selectedCategory && state.selectedCategory.name) || '';
+      window.FoodieHub.openDecideSheet(state.selectedDish, catName);
+      return;
+    }
+    if (!allowAction('copyKeyword', 450)) return;
     const keyword = state.selectedDish.shortName || state.selectedDish.name;
     try {
       await navigator.clipboard.writeText(keyword);
       showToast(`已复制「${keyword}」`);
     } catch {
-      const ta = document.createElement('textarea');
-      ta.value = keyword;
-      ta.className = 'sr-clip-helper';
-      ta.setAttribute('readonly', '');
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-      } catch {
-        // ignore
-      }
-      document.body.removeChild(ta);
-      showToast(`已复制「${keyword}」`);
+      showToast(`搜索词：${keyword}`);
     }
   }
 
@@ -1011,7 +1016,7 @@
     const totalDishes = activeCats.reduce((sum, c) => sum + c.eligibleDishes.length, 0);
     const sc = getActiveScenario();
 
-    els.exactDinerDisplay.textContent = `${state.diners} 人`;
+    els.exactDinerDisplay.textContent = `${state.diners}人`;
     els.decreaseDinersBtn.disabled = state.diners <= 1;
     els.increaseDinersBtn.disabled = state.diners >= 12;
 
@@ -1262,6 +1267,15 @@
 
     els.copyDeliveryNameBtn.addEventListener('click', copyDeliveryKeyword);
 
+    const oracleLikeBtn = document.getElementById('oracleLikeDishBtn');
+    if (oracleLikeBtn) {
+      oracleLikeBtn.addEventListener('click', async () => {
+        if (!state.selectedDish || !window.FoodieHub || !window.FoodieHub.toggleFavoriteDish) return;
+        await window.FoodieHub.toggleFavoriteDish(state.selectedDish.id);
+        syncOracleLikeBtn();
+      });
+    }
+
     els.expTabs.forEach((tab) => {
       tab.addEventListener('click', () => {
         state.activeInsightTab = tab.dataset.insight;
@@ -1362,7 +1376,8 @@
       );
       state.vibes.allergens = allergenIds.filter((id) => validOpts.has(id));
       onVibeSelectionChanged();
-    }
+    },
+    refreshOracleLikeButton: () => syncOracleLikeBtn()
   });
 
   if (document.readyState === 'loading') {

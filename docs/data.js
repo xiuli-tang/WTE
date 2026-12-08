@@ -5,9 +5,9 @@
 
 window.WHAT_TO_EAT_DATA = {
   scenarios: [
-    { id: 'after-school', label: '放学/下班后', tagline: '刚忙完松口气，想吃口热乎管饱还不折腾的' },
+    { id: 'after-school', label: '下班放学后', tagline: '刚忙完松口气，想吃口热乎管饱还不折腾的' },
     { id: 'quick-lunch', label: '赶时间午餐', tagline: '出餐利落、吃完清爽，下午还不犯困' },
-    { id: 'late-night', label: '夜宵时刻', tagline: '忙到挺晚，想吃点熨帖落胃的安抚一下肠胃' },
+    { id: 'late-night', label: '深夜夜宵', tagline: '忙到挺晚，想吃点熨帖落胃的安抚一下肠胃' },
     { id: 'rainy-day', label: '阴雨微凉天', tagline: '外面湿漉漉的，面前最好有碗冒热气的汤锅' },
     { id: 'light-healthy', label: '吃得清爽点', tagline: '今天不想太油腻，干净舒服刚刚好' },
     { id: 'weekend-hangout', label: '周末慢慢吃', tagline: '不赶时间，找家有滋味的小店坐下来慢慢吃' },
@@ -16,10 +16,10 @@ window.WHAT_TO_EAT_DATA = {
   ],
 
   dinerPresets: [
-    { count: 1, label: '1 个人', sublabel: '一人食 · 先抽方向再选菜' },
-    { count: 2, label: '2 个人', sublabel: '两个人搭伙吃' },
-    { count: 4, label: '3–4 人', sublabel: '三五好友小聚' },
-    { count: 6, label: '5 人以上', sublabel: '一桌人热闹聚餐' }
+    { count: 1, label: '1人', sublabel: '独自吃顿顺口的' },
+    { count: 2, label: '2人', sublabel: '两人搭伙好点菜' },
+    { count: 4, label: '3–4人', sublabel: '三五好友小聚分享' },
+    { count: 6, label: '5人+', sublabel: '多人围桌热闹聚餐' }
   ],
 
   // 5 大维度，全部支持多选（Multi-select），每组 10 个选项
