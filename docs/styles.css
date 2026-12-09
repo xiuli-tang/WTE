@@ -7631,3 +7631,402 @@ body {
     text-align: center;
   }
 }
+
+/* =====================================================
+   v24 独立落地页 decide.html：
+   - 真实 URL 重定向架构（彻底去除悬浮弹窗感与顶部中间分段条）
+   - 左侧 228px 书签式模式侧栏（1人秒拍板 / 多人排除博弈）
+   - 右侧全幅温润宣纸主画卷（菜品定格 + 判决书 + 外卖拆词胶囊 + 定为今日餐别一体化）
+   ===================================================== */
+
+a.brand-wordmark,
+a.hud-back-lobby,
+a.hud-ctrl,
+a.core-battle-btn,
+a.fav-row-link,
+a.regret-link-btn,
+a.rail-foot-link {
+  text-decoration: none;
+}
+
+a.regret-link-btn:hover {
+  text-decoration: underline;
+}
+
+.decide-page-wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px 28px 48px;
+}
+
+.decide-page-layout {
+  display: grid;
+  grid-template-columns: 228px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  margin-top: 6px;
+}
+
+/* 左侧模式书签侧栏 */
+.decide-side-rail {
+  position: sticky;
+  top: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.decide-rail-section-label {
+  font-size: 0.72rem;
+  font-weight: 740;
+  letter-spacing: 0.08em;
+  color: #8A7F74;
+  padding-left: 4px;
+}
+
+.decide-rail-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.decide-rail-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 14px 14px 18px;
+  border-radius: 16px;
+  background: rgba(255, 253, 249, 0.7);
+  border: 1px solid rgba(210, 200, 186, 0.65);
+  text-decoration: none;
+  color: #3D362F;
+  overflow: hidden;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.decide-rail-link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: transparent;
+  transition: background 0.18s ease;
+}
+
+.decide-rail-link:hover {
+  background: #FFFDF9;
+  border-color: #D7B4A5;
+  transform: translateX(2px);
+}
+
+#railLinkSolo.active {
+  background: #FFFDF9;
+  border-color: #D98E77;
+  box-shadow: 0 10px 24px rgba(176, 102, 78, 0.11);
+}
+
+#railLinkSolo.active::before {
+  background: #C96548;
+}
+
+#railLinkGroup.active {
+  background: #FFFDF9;
+  border-color: #8FB2A9;
+  box-shadow: 0 10px 24px rgba(96, 134, 125, 0.12);
+}
+
+#railLinkGroup.active::before {
+  background: #5E877E;
+}
+
+.rail-link-kicker {
+  font-size: 0.68rem;
+  font-weight: 720;
+  letter-spacing: 0.03em;
+  color: #9A8D80;
+}
+
+#railLinkSolo.active .rail-link-kicker {
+  color: #C25F43;
+}
+
+#railLinkGroup.active .rail-link-kicker {
+  color: #4E776E;
+}
+
+.rail-link-title {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #2C2621;
+}
+
+.rail-link-desc {
+  font-size: 0.74rem;
+  line-height: 1.44;
+  color: #786E64;
+}
+
+.decide-rail-group-box {
+  padding: 12px 13px;
+  border-radius: 15px;
+  background: rgba(242, 247, 245, 0.88);
+  border: 1px solid #CBE0DA;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rail-group-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rail-group-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #44685F;
+}
+
+.rail-share-btn {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  border: 1px solid #B6D1C9;
+  color: #3E675D;
+  font-size: 0.74rem;
+  font-weight: 720;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.rail-share-btn:hover {
+  background: #6E948C;
+  border-color: #6E948C;
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.decide-rail-foot {
+  padding-top: 10px;
+  border-top: 1px dashed rgba(204, 193, 178, 0.56);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rail-foot-link {
+  font-size: 0.76rem;
+  font-weight: 640;
+  color: #7D7368;
+  padding: 3px 4px;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.rail-foot-link:hover {
+  color: #BA5F43;
+  transform: translateX(2px);
+}
+
+/* 右侧全幅温润宣纸主画卷 */
+.decide-paper-sheet {
+  padding: 28px 36px 32px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.94) 0%, rgba(251, 247, 239, 0.92) 100%);
+  border: 1px solid rgba(212, 201, 185, 0.72);
+  box-shadow:
+    inset 0 1px 0 #FFFFFF,
+    0 14px 36px rgba(98, 82, 64, 0.06);
+  min-height: 450px;
+}
+
+#stageRollingPane:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 380px;
+  text-align: center;
+}
+
+.decide-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 15px;
+  margin-bottom: 22px;
+  border-bottom: 1px dashed rgba(208, 197, 182, 0.68);
+}
+
+.verdict-stamp.group-stamp {
+  background: #ECF4F1;
+  border-color: #A9C6BE;
+  color: #446B61;
+}
+
+.decide-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.decide-ban-heading {
+  margin: 0 0 8px;
+  font-size: 1.54rem;
+  font-weight: 820;
+  line-height: 1.3;
+  color: #2C2621;
+}
+
+.decide-ban-subtext {
+  margin: 0 0 20px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #6B6258;
+}
+
+/* 菜品主视觉（直接铺陈在宣纸画卷上，不套白底框中框） */
+.decide-hero-split {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  margin-bottom: 24px;
+}
+
+.decide-hero-art {
+  width: 162px;
+  height: 162px;
+  border-radius: 20px;
+  background: #FFFFFF;
+  border: 1px solid #EAE0D2;
+  padding: 8px;
+  box-shadow: 0 10px 24px rgba(108, 90, 70, 0.07);
+  flex-shrink: 0;
+}
+
+.decide-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.decide-hero-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.decide-hero-meta {
+  margin: 0 0 7px;
+  font-size: 0.8rem;
+  font-weight: 720;
+  color: #BA6246;
+}
+
+.decide-hero-title {
+  margin: 0 0 10px;
+  font-size: 1.72rem;
+  font-weight: 840;
+  line-height: 1.24;
+  color: #2B2520;
+}
+
+.decide-hero-desc {
+  margin: 0;
+  max-width: 560px;
+  font-size: 0.91rem;
+  line-height: 1.6;
+  color: #5F574E;
+}
+
+/* 一体化外卖核心搜索词区 */
+.decide-inline-kw-box {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #F6F1E7;
+  border: 1px solid #E5DCCD;
+  margin-bottom: 22px;
+}
+
+/* 底部双按钮操作栏 */
+.decide-inline-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.decide-inline-actions button {
+  height: 48px;
+  border-radius: 14px;
+  font-size: 0.92rem;
+  font-weight: 740;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+#verdictPinTodayBtn {
+  min-width: 196px;
+  padding: 0 26px;
+}
+
+#verdictPinTodayBtn.is-pinned {
+  background: linear-gradient(135deg, #B86E5E, #A35B4B);
+  color: #FFFFFF;
+}
+
+#verdictToggleFavBtn {
+  padding: 0 22px;
+}
+
+#verdictToggleFavBtn.is-liked {
+  background: #FBECE6;
+  border-color: #DEA08B;
+  color: #B65338;
+}
+
+/* 全景菜单视图去掉顶部中间分段栏后的舒适顶部间距 */
+#module-eat #page-atlas {
+  padding-top: 8px;
+}
+
+@media (max-width: 880px) {
+  .decide-page-wrap {
+    padding: 12px 16px 36px;
+  }
+
+  .decide-page-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .decide-side-rail {
+    position: static;
+  }
+
+  .decide-rail-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .decide-paper-sheet {
+    padding: 22px 18px 24px;
+  }
+
+  .decide-hero-split {
+    flex-direction: column;
+    text-align: center;
+    gap: 16px;
+  }
+}

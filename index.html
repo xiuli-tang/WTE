@@ -9,7 +9,7 @@
   />
   <meta name="referrer" content="no-referrer" />
   <title>今天吃什么 · 3秒终结选餐纠结</title>
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
 </head>
 <body data-scene="guofeng-shanshui">
   <!-- 底层：全屏温润淡彩山水画布 -->
@@ -187,17 +187,17 @@
             </article>
           </div>
 
-          <!-- 底部互补双出口：上方叠卡即「刷美食」，底部仅保留互补的「一锤定音」与「全景菜单」 -->
+          <!-- 底部互补双出口：真实 URL 重定向跳转（上方叠卡即「刷美食」，底部仅保留互补的「一锤定音」与「全景菜单」） -->
           <div class="hok-dual-core-cta lobby-v2-cta">
-            <button type="button" class="core-battle-btn core-eat-btn" id="heroCoreDrawBtn" title="1.5 秒老虎机一锤定音 / 多人排除博弈">
+            <a href="decide.html?mode=solo" class="core-battle-btn core-eat-btn" id="heroCoreDrawBtn" title="跳转至独立拍板落地页（1.5 秒锁定 / 多人排除博弈）">
               <span class="core-btn-icon" aria-hidden="true">⚡</span>
               <span class="core-btn-title">懒得挑？替我拍板</span>
-            </button>
+            </a>
 
-            <button type="button" class="core-battle-btn core-study-btn" id="heroCoreAtlasBtn" title="按分类平铺浏览全部 237 道菜品">
+            <a href="index.html?view=atlas" class="core-battle-btn core-study-btn" id="heroCoreAtlasBtn" title="按分类平铺浏览全部 237 道菜品">
               <span class="core-btn-icon" aria-hidden="true">📖</span>
               <span class="core-btn-title">全部菜单</span>
-            </button>
+            </a>
           </div>
         </div>
 
@@ -294,56 +294,9 @@
     </aside>
 
     <!-- =====================================================
-         全局「就吃这顿」确认弹窗（精简 4 块结构）
-         ===================================================== -->
-    <div class="decide-modal-backdrop hidden" id="decideMealBackdrop">
-      <div class="decide-modal-card" id="decideMealSheet" role="dialog" aria-modal="true" aria-labelledby="decideDishTitle">
-        <div class="decide-modal-head">
-          <h3 class="decide-modal-title">就吃这顿</h3>
-          <button type="button" class="fav-drawer-close" id="decideCloseBtn" aria-label="关闭">×</button>
-        </div>
-
-        <div class="decide-dish-summary">
-          <img class="decide-dish-img" id="decideDishImg" src="assets/dishes/rn-1.jpg" alt="" />
-          <h2 class="decide-dish-title" id="decideDishTitle">浓汤番茄肥牛米线</h2>
-        </div>
-
-        <div class="decide-kw-block">
-          <span class="decide-kw-label">点击复制外卖搜索词：</span>
-          <div class="decide-kw-list" id="decideKeywordsList"></div>
-          <p class="decide-copy-echo copied" id="decideCopyEcho">✓ 已复制「番茄肥牛米线」，去外卖 App 粘贴即可</p>
-        </div>
-
-        <div class="decide-modal-actions">
-          <button type="button" class="hok-primary-btn" id="decidePinTodayBtn">
-            定为今日午餐
-          </button>
-          <button type="button" class="hok-ghost-btn" id="decideToggleFavBtn">
-            🤍 加入想吃清单
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- =====================================================
-         VIEW 1: 选餐工作台（⚡ 替我拍板 ｜ 📖 全部菜单）
-         首页本身即承担「刷美食」抽卡挑菜，二级工作台仅保留互补模式，彻底去套娃
+         VIEW 1: 全景菜单视图（无顶部中间冗余分段导航条，拍板页已独立为 decide.html）
          ===================================================== -->
     <section class="module-pane immersive-scene-pane" id="module-eat" hidden>
-      <div class="eat-immersive-toolbar eat-clean-toolbar">
-        <nav class="nav-links eat-sub-tabs eat-segmented-tabs" role="tablist" aria-label="选餐方式切换">
-          <button type="button" class="nav-link active" role="tab" aria-selected="true" data-page="oracle" id="tabOracle">
-            ⚡ 替我拍板
-          </button>
-          <button type="button" class="nav-link" role="tab" aria-selected="false" data-page="atlas" id="tabAtlas">
-            📖 全部菜单 (237)
-          </button>
-          <button type="button" class="nav-link hidden" role="tab" aria-selected="false" data-page="scene" id="tabScene">
-            就餐设置
-          </button>
-        </nav>
-      </div>
-
       <!-- 旧版独立刷美食页已归并入首页叠卡主舞台 -->
       <div class="page-section" id="page-feed" hidden>
         <div class="douyin-feed-workspace">
@@ -775,12 +728,12 @@
     </section>
   </main>
 
-  <script src="data.js?v=23"></script>
-  <script src="weather-fx.js?v=23"></script>
-  <script src="vendor/supabase.min.js?v=23"></script>
-  <script src="supabase-live.js?v=23"></script>
-  <script src="app.js?v=23"></script>
-  <script src="eat-feed.js?v=23"></script>
-  <script src="foodie-hub.js?v=23"></script>
+  <script src="data.js?v=24"></script>
+  <script src="weather-fx.js?v=24"></script>
+  <script src="vendor/supabase.min.js?v=24"></script>
+  <script src="supabase-live.js?v=24"></script>
+  <script src="app.js?v=24"></script>
+  <script src="eat-feed.js?v=24"></script>
+  <script src="foodie-hub.js?v=24"></script>
 </body>
 </html>

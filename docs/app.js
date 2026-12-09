@@ -3,6 +3,7 @@
 
   const STORAGE_KEY_HISTORY = 'whatToEat.v8.history';
   const STORAGE_KEY_REGRET_PREFIX = 'wteSoloDecider.v1.';
+  const STORAGE_KEY_DINING_CTX = 'wteDiningContext.v1';
   const SAFE_DISH_ID_RE = /^[a-z]{2,3}-\d{1,3}$/;
   const MAX_STORAGE_BYTES = 8192;
 
@@ -42,11 +43,34 @@
     deepFreeze(data);
   })();
 
+  function loadSavedDiningContext() {
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEY_DINING_CTX);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return null;
+      return {
+        diners: parsed.diners >= 1 && parsed.diners <= 12 ? Math.round(parsed.diners) : 1,
+        scenarioId:
+          parsed.scenarioId && data.scenarios.some((s) => s.id === parsed.scenarioId)
+            ? parsed.scenarioId
+            : 'quick-lunch',
+        disabledCategoryIds: Array.isArray(parsed.disabledCategoryIds)
+          ? parsed.disabledCategoryIds.filter((id) => validCategoryIds.has(id))
+          : []
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  const initialSavedCtx = loadSavedDiningContext();
+
   const state = {
-    activePage: 'oracle', // 'oracle' | 'scene' | 'atlas' (刷美食已合一至首页叠卡)
-    deciderStage: 'idle', // 'idle' | 'group_ban' | 'rolling' | 'verdict'
-    diners: 1,
-    scenarioId: 'quick-lunch',
+    activePage: 'atlas', // 'oracle' 已独立为 decide.html
+    deciderStage: 'idle',
+    diners: initialSavedCtx ? initialSavedCtx.diners : 1,
+    scenarioId: initialSavedCtx ? initialSavedCtx.scenarioId : 'quick-lunch',
     vibes: {
       weather: [],
       mood: [],
@@ -54,7 +78,7 @@
       flavor: [],
       allergens: []
     },
-    disabledCategoryIds: new Set(),
+    disabledCategoryIds: new Set(initialSavedCtx ? initialSavedCtx.disabledCategoryIds : []),
     selectedCategory: null,
     selectedDish: null,
     banTriplet: [],
@@ -63,6 +87,21 @@
     isRolling: false,
     history: loadSanitizedHistory(STORAGE_KEY_HISTORY)
   };
+
+  function persistDiningContext() {
+    try {
+      sessionStorage.setItem(
+        STORAGE_KEY_DINING_CTX,
+        JSON.stringify({
+          diners: state.diners,
+          scenarioId: state.scenarioId,
+          disabledCategoryIds: Array.from(state.disabledCategoryIds)
+        })
+      );
+    } catch {
+      // ignore
+    }
+  }
 
   function loadSanitizedHistory(key) {
     try {
@@ -827,6 +866,7 @@
     if (clamped === state.diners) return;
     state.diners = clamped;
     ensureValidPool();
+    persistDiningContext();
     renderScenePage();
     if (state.activePage === 'oracle') {
       resetDeciderForCurrentContext({ autoRollSolo: isOracleCurrentlyVisible() });
@@ -839,6 +879,7 @@
     if (scenarioId === state.scenarioId) return;
     state.scenarioId = scenarioId;
     ensureValidPool();
+    persistDiningContext();
     renderScenePage();
     if (state.activePage === 'oracle') {
       resetDeciderForCurrentContext({ autoRollSolo: isOracleCurrentlyVisible() });
@@ -940,6 +981,7 @@
         }
         if (input.checked) state.disabledCategoryIds.delete(cat.id);
         else state.disabledCategoryIds.add(cat.id);
+        persistDiningContext();
         renderAtlasPage();
         if (window.FoodieHub && window.FoodieHub.syncContextPill) window.FoodieHub.syncContextPill();
       });
@@ -1096,6 +1138,7 @@
         state.disabledCategoryIds.add(catId);
       }
       ensureValidPool();
+      persistDiningContext();
       if (state.activePage === 'oracle') resetDeciderForCurrentContext();
       if (state.activePage === 'atlas') renderAtlasPage();
       if (window.EatFeed && window.EatFeed.onContextChanged) window.EatFeed.onContextChanged();
@@ -1105,6 +1148,7 @@
     enableAllCategories: () => {
       state.disabledCategoryIds.clear();
       ensureValidPool();
+      persistDiningContext();
       if (state.activePage === 'oracle') resetDeciderForCurrentContext();
       if (state.activePage === 'atlas') renderAtlasPage();
       if (window.EatFeed && window.EatFeed.onContextChanged) window.EatFeed.onContextChanged();

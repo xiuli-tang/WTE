@@ -479,93 +479,22 @@
   }
 
   // =====================================================
-  // 「就吃这顿」确认弹窗：核心搜索词即点即复制 & 定为今日{餐别}
+  // 「就吃这顿」统一落地重定向（彻底去弹窗化，跳转至独立 decide.html?dish=...）
   // =====================================================
-  let currentSelectedKw = '';
-
-  function getCurrentMealLabel() {
-    const ctx = getCtx();
-    if (ctx.scenarioId === 'quick-lunch') return '午餐';
-    if (ctx.scenarioId === 'late-night') return '夜宵';
-    const slot = getTimeSlot();
-    return { morning: '早餐', lunch: '午餐', afternoon: '下午茶', dinner: '晚餐', night: '夜宵' }[slot] || '这顿';
-  }
-
   function openDecideSheet(dishOrId, catNameHint = '') {
     const dishObj = normalizeDishObject(dishOrId, catNameHint);
-    if (!dishObj || !els.decideMealBackdrop) return;
+    if (!dishObj) return;
     closeAllPopovers();
-    hubState.activeDecideDish = dishObj;
-
-    els.decideDishImg.src = dishObj.image;
-    els.decideDishImg.alt = dishObj.name;
-    els.decideDishTitle.textContent = dishObj.name;
-
-    const kws = extractDeliveryKeywords(dishObj);
-    currentSelectedKw = (kws[0] && kws[0].word) || dishObj.shortName || dishObj.name;
-
-    els.decideKeywordsList.innerHTML = '';
-    kws.forEach((item, idx) => {
-      const pill = document.createElement('button');
-      pill.type = 'button';
-      pill.className = `decide-kw-chip${idx === 0 ? ' active' : ''}`;
-      pill.innerHTML =
-        idx === 0
-          ? `<span class="kw-word">${escapeHTML(item.word)}</span><span class="kw-tag">推荐</span>`
-          : `<span class="kw-word">${escapeHTML(item.word)}</span>`;
-      pill.addEventListener('click', () => {
-        currentSelectedKw = item.word;
-        Array.from(els.decideKeywordsList.children).forEach((c) => c.classList.remove('active'));
-        pill.classList.add('active');
-        copySearchKeywordNow(currentSelectedKw, dishObj.id);
-      });
-      els.decideKeywordsList.appendChild(pill);
-    });
-
-    copySearchKeywordNow(currentSelectedKw, dishObj.id, { silentToast: true, skipTelemetry: true });
-
-    syncDecideModalButtons();
-    els.decideMealBackdrop.classList.remove('hidden');
+    closeFavDrawer();
+    window.location.href = `decide.html?dish=${encodeURIComponent(dishObj.id)}`;
   }
 
   function syncDecideModalButtons() {
-    const d = hubState.activeDecideDish;
-    if (!d) return;
-    const isPinned = Boolean(hubState.todayDecided && hubState.todayDecided.id === d.id);
-    const liked = isDishLiked(d.id);
-    const mealLabel = getCurrentMealLabel();
-    if (els.decidePinTodayBtn) {
-      els.decidePinTodayBtn.textContent = isPinned ? `✓ 已定为今日${mealLabel}` : `定为今日${mealLabel}`;
-      els.decidePinTodayBtn.classList.toggle('is-pinned', isPinned);
-    }
-    if (els.decideToggleFavBtn) {
-      els.decideToggleFavBtn.textContent = liked ? '❤️ 已在想吃清单' : '🤍 加入想吃清单';
-      els.decideToggleFavBtn.classList.toggle('is-liked', liked);
-    }
+    // 弹窗已升级为独立落地页 decide.html
   }
 
   function closeDecideSheet() {
-    if (els.decideMealBackdrop) {
-      els.decideMealBackdrop.classList.add('hidden');
-    }
-  }
-
-  async function copySearchKeywordNow(word, dishId, opts = {}) {
-    try {
-      await navigator.clipboard.writeText(word);
-    } catch {
-      // ignore clipboard restriction
-    }
-    if (els.decideCopyEcho) {
-      els.decideCopyEcho.textContent = `✓ 已复制「${word}」，去外卖 App 粘贴即可`;
-      els.decideCopyEcho.classList.add('copied');
-    }
-    if (!opts.silentToast) {
-      toast(`已复制「${word}」`);
-    }
-    if (dishId && !opts.skipTelemetry && window.SupabaseLive) {
-      window.SupabaseLive.sendInteraction({ dishId, action: 'copy', sessionId: 'decide_sheet' }).catch(() => {});
-    }
+    // no-op
   }
 
   function renderTodayDecidedAndWishPreview() {
@@ -807,14 +736,16 @@
   }
 
   function openEatPage(page) {
-    if (!page || page === 'feed') {
-      switchModule('lobby');
+    if (page === 'oracle') {
+      const ctx = getCtx();
+      window.location.href = ctx.diners >= 2 ? 'decide.html?mode=group' : 'decide.html?mode=solo';
       return;
     }
-    switchModule('eat');
-    if (window.EatModule && window.EatModule.openSubPage) {
-      window.EatModule.openSubPage(page, { autoStart: true });
+    if (page === 'atlas') {
+      window.location.href = 'index.html?view=atlas';
+      return;
     }
+    window.location.href = 'index.html';
   }
 
   function jumpToDishInFeed(dishId) {
@@ -849,6 +780,9 @@
     const topBarText = allergenCnt > 0 ? `${baseSceneText} · 忌口${allergenCnt}项` : baseSceneText;
 
     if (els.hudDinersSceneText) els.hudDinersSceneText.textContent = topBarText;
+    if (els.heroCoreDrawBtn && els.heroCoreDrawBtn.tagName === 'A') {
+      els.heroCoreDrawBtn.href = ctx.diners >= 2 ? 'decide.html?mode=group' : 'decide.html?mode=solo';
+    }
     if (els.filterScenePill) els.filterScenePill.textContent = baseSceneText;
     if (els.popDinersNum) els.popDinersNum.textContent = `${ctx.diners}人`;
     if (els.railDinersNum) els.railDinersNum.textContent = `${ctx.diners}人`;
@@ -1519,7 +1453,7 @@
 
   function autoPickScenarioByTime() {
     try {
-      if (sessionStorage.getItem(KEY_SCENE_PICKED)) return;
+      if (sessionStorage.getItem(KEY_SCENE_PICKED) || sessionStorage.getItem('wteDiningContext.v1')) return;
     } catch {
       // ignore
     }
@@ -1675,15 +1609,26 @@
   // 事件绑定
   // =====================================================
   function bindEvents() {
-    els.brandHomeBtn.addEventListener('click', () => switchModule('lobby'));
-    if (els.backToLobbyBtn) els.backToLobbyBtn.addEventListener('click', () => switchModule('lobby'));
+    els.brandHomeBtn.addEventListener('click', () => {
+      if (window.location.search) window.location.href = 'index.html';
+      else switchModule('lobby');
+    });
+    if (els.backToLobbyBtn) {
+      els.backToLobbyBtn.addEventListener('click', () => {
+        window.location.href = 'index.html';
+      });
+    }
 
-    els.navProfileChipBtn.addEventListener('click', () => switchModule('profile'));
+    els.navProfileChipBtn.addEventListener('click', () => {
+      window.location.href = 'index.html?view=profile';
+    });
     els.hudFavoritesBtn.addEventListener('click', openFavDrawer);
     els.exploreFavsBtn.addEventListener('click', openFavDrawer);
     els.favDrawerCloseBtn.addEventListener('click', closeFavDrawer);
     els.favDrawerScrim.addEventListener('click', closeFavDrawer);
-    els.favDrawerProfileBtn.addEventListener('click', () => switchModule('profile'));
+    els.favDrawerProfileBtn.addEventListener('click', () => {
+      window.location.href = 'index.html?view=profile';
+    });
 
     if (els.resetCravingBtn) {
       els.resetCravingBtn.addEventListener('click', () => {
@@ -1693,34 +1638,6 @@
       });
     }
 
-    // 拍板定餐弹窗事件
-    if (els.decideCloseBtn) els.decideCloseBtn.addEventListener('click', closeDecideSheet);
-    if (els.decideMealBackdrop) {
-      els.decideMealBackdrop.addEventListener('click', (e) => {
-        if (e.target === els.decideMealBackdrop) closeDecideSheet();
-      });
-    }
-    if (els.decidePinTodayBtn) {
-      els.decidePinTodayBtn.addEventListener('click', () => {
-        const d = hubState.activeDecideDish;
-        if (!d) return;
-        const mealLabel = getCurrentMealLabel();
-        const kwToCopy = currentSelectedKw || d.shortName || d.name;
-        copySearchKeywordNow(kwToCopy, d.id, { silentToast: true });
-        hubState.todayDecided = d;
-        safeSaveJSON(KEY_TODAY_DECIDED, hubState.todayDecided);
-        syncDecideModalButtons();
-        renderTodayDecidedAndWishPreview();
-        closeDecideSheet();
-        toast(`✓ 已定为今日${mealLabel}，搜索词「${kwToCopy}」已复制`);
-      });
-    }
-    if (els.decideToggleFavBtn) {
-      els.decideToggleFavBtn.addEventListener('click', () => {
-        const d = hubState.activeDecideDish;
-        if (d) toggleFavoriteDish(d.id);
-      });
-    }
     if (els.openTodayDecidedBtn) {
       els.openTodayDecidedBtn.addEventListener('click', () => {
         if (hubState.todayDecided) openDecideSheet(hubState.todayDecided);
@@ -1781,19 +1698,24 @@
       }
     });
 
-    if (els.heroCoreDrawBtn) els.heroCoreDrawBtn.addEventListener('click', () => openEatPage('oracle'));
-    if (els.heroCoreAtlasBtn) els.heroCoreAtlasBtn.addEventListener('click', () => openEatPage('atlas'));
-
     els.exploreSceneBtn.addEventListener('click', () => toggleFilterPanel('scene'));
     els.exploreAtlasBtn.addEventListener('click', () => toggleFilterPanel('cuisine'));
     els.exploreProfileBtn.addEventListener('click', () => toggleFilterPanel('taste'));
     els.cuisineSelectAllBtn.addEventListener('click', () => {
       if (window.EatModule && window.EatModule.enableAllCategories) window.EatModule.enableAllCategories();
     });
-    els.cuisineOpenAtlasBtn.addEventListener('click', () => openEatPage('atlas'));
-    els.tasteOpenProfileBtn.addEventListener('click', () => switchModule('profile'));
+    els.cuisineOpenAtlasBtn.addEventListener('click', () => {
+      window.location.href = 'index.html?view=atlas';
+    });
+    els.tasteOpenProfileBtn.addEventListener('click', () => {
+      window.location.href = 'index.html?view=profile';
+    });
 
-    if (els.profileGoFeedBtn) els.profileGoFeedBtn.addEventListener('click', () => switchModule('lobby'));
+    if (els.profileGoFeedBtn) {
+      els.profileGoFeedBtn.addEventListener('click', () => {
+        window.location.href = 'index.html';
+      });
+    }
 
     if (els.clearDeskMateBtn) {
       els.clearDeskMateBtn.addEventListener('click', () => {
@@ -1848,6 +1770,18 @@
     }, 60000);
   }
 
+  function applyInitialUrlView() {
+    const view = (new URLSearchParams(window.location.search).get('view') || '').trim();
+    if (view === 'atlas') {
+      if (window.EatModule && window.EatModule.openSubPage) {
+        window.EatModule.openSubPage('atlas');
+      }
+      switchModule('eat');
+    } else if (view === 'profile') {
+      switchModule('profile');
+    }
+  }
+
   function init() {
     document.body.classList.add('on-lobby');
     bindEvents();
@@ -1856,6 +1790,7 @@
     renderLobbyState();
     rebuildPreviewDeck(true);
     renderProfileAndFavorites();
+    applyInitialUrlView();
     updateConnectionBadge();
     bootstrapFromSupabase();
   }

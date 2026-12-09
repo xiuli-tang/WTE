@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://nbazcywpcsumvalztagp.supabase.co wss://nbazcywpcsumvalztagp.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none';"
+  />
+  <meta name="referrer" content="no-referrer" />
+  <title>替我拍板 · 今天吃什么</title>
+  <link rel="stylesheet" href="styles.css?v=24" />
+</head>
+<body data-scene="guofeng-shanshui" class="on-decide-page">
+  <!-- 底层：全屏温润淡彩山水画布 -->
+  <canvas class="ambient-bg-canvas" id="ambientBgCanvas" aria-hidden="true"></canvas>
+
+  <!-- 顶层：轻柔飘雪与点击星屑画布 -->
+  <canvas class="weather-canvas" id="weatherCanvas" aria-hidden="true"></canvas>
+
+  <!-- 轻提示 -->
+  <div class="minimal-toast" id="copyToast" role="status" aria-live="polite">
+    <span id="copyToastText">已就绪</span>
+  </div>
+
+  <!-- 全局顶部状态栏（无中间冗余二级分段条） -->
+  <header class="top-nav hud-topbar hud-floating-only lobby-v2-topbar">
+    <div class="top-nav-inner hud-topbar-inner">
+      <div class="hud-left-cluster">
+        <a href="index.html" class="brand-wordmark" title="回到首页">
+          <span class="brand-mark" aria-hidden="true">🥢</span>
+          <span class="brand-text">今天吃什么</span>
+        </a>
+
+        <a href="index.html" class="hud-back-lobby" title="回到首页滑卡挑菜">
+          <span>← 回首页</span>
+        </a>
+
+        <button type="button" class="weather-mini-toggle" id="cycleWeatherFxBtn" title="切换背景天气氛围">
+          <span id="weatherFxIcon">❄️</span>
+          <span class="sr-clip-helper" id="weatherFxLabel">瑞雪</span>
+        </button>
+      </div>
+
+      <div class="top-nav-right hud-right-cluster">
+        <!-- 1. 统一全局就餐上下文条 -->
+        <div class="hud-popover-anchor">
+          <button
+            type="button"
+            class="hud-ctrl hud-context-bar"
+            id="hudSceneQuickBtn"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="scenePopover"
+            title="修改当前就餐人数、场景与忌口"
+          >
+            <span class="hud-ctrl-icon" aria-hidden="true">🍽️</span>
+            <span class="hud-ctrl-text" id="hudDinersSceneText">1人 · 赶时间午餐</span>
+            <span class="hud-ctrl-caret" aria-hidden="true">▾</span>
+          </button>
+
+          <div class="hud-popover context-popover hidden" id="scenePopover" role="dialog" aria-label="当前就餐设置">
+            <div class="popover-row">
+              <span class="popover-label">几个人吃</span>
+              <div class="mini-stepper">
+                <button type="button" class="mini-step-btn" id="popDinersMinus" aria-label="减少人数">−</button>
+                <span class="mini-step-num" id="popDinersNum">1人</span>
+                <button type="button" class="mini-step-btn" id="popDinersPlus" aria-label="增加人数">+</button>
+              </div>
+            </div>
+
+            <span class="popover-label">就餐场景</span>
+            <div class="popover-chips" id="popScenarioChips"></div>
+
+            <span class="popover-label popover-label-spaced">避开忌口（全站自动生效）</span>
+            <div class="popover-chips" id="popAllergenChips"></div>
+          </div>
+        </div>
+
+        <!-- 2. 我的想吃清单入口 -->
+        <button type="button" class="hud-ctrl hud-ctrl-fav" id="hudFavoritesBtn" title="打开我的想吃清单">
+          <span class="hud-ctrl-icon" aria-hidden="true">❤️</span>
+          <span class="hud-ctrl-text">想吃清单</span>
+          <span class="count-dot" id="hudFavCountText">0</span>
+        </button>
+
+        <!-- 3. 个人口味档案入口（真实 URL 跳转） -->
+        <a href="index.html?view=profile" class="hud-ctrl hud-ctrl-avatar" title="管理我的口味与常驻忌口">
+          <span class="avatar-disc" id="navUserAvatar">🐱</span>
+          <span class="hud-ctrl-text avatar-name" id="navUserName">我的口味</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 想吃清单右侧抽屉（点击任意收藏菜直接 URL 重定向到该菜落地页） -->
+  <div class="drawer-scrim hidden" id="favDrawerScrim"></div>
+  <aside class="fav-drawer" id="favDrawer" aria-label="我的想吃清单" aria-hidden="true">
+    <div class="fav-drawer-head">
+      <h2 class="fav-drawer-title">我的想吃清单 <span id="favDrawerCount">(0)</span></h2>
+      <button type="button" class="fav-drawer-close" id="favDrawerCloseBtn" aria-label="关闭">×</button>
+    </div>
+    <div class="fav-drawer-list" id="favDrawerList"></div>
+    <div class="fav-drawer-foot">
+      <a href="index.html?view=profile" class="text-link">管理我的口味档案 →</a>
+    </div>
+  </aside>
+
+  <!-- =====================================================
+       独立「替我拍板 / 就吃这顿」全幅宣纸主画卷
+       左侧 224px 书签式重定向侧栏 ｜ 右侧 1fr 沉浸式定餐与外卖拆词落地舞台
+       ===================================================== -->
+  <main class="main-wrap decide-page-wrap">
+    <div class="decide-page-layout">
+      <!-- 左侧模式侧栏：真实 URL 重定向，不放顶上、不做弹窗 -->
+      <aside class="decide-side-rail" aria-label="拍板模式导航">
+        <div class="decide-rail-section-label">拍板方式</div>
+
+        <nav class="decide-rail-nav">
+          <a href="decide.html?mode=solo" class="decide-rail-link" id="railLinkSolo">
+            <span class="rail-link-kicker">独食快定</span>
+            <strong class="rail-link-title">1人秒拍板</strong>
+            <span class="rail-link-desc">1.5 秒锁定真命好菜 · 本餐限反悔 1 次</span>
+          </a>
+
+          <a href="decide.html?mode=group" class="decide-rail-link" id="railLinkGroup">
+            <span class="rail-link-kicker">2人+ 饭局破冰</span>
+            <strong class="rail-link-title">多人排除博弈</strong>
+            <span class="rail-link-desc">3 选划掉 1 个雷区 · 生成饭局判决书</span>
+          </a>
+        </nav>
+
+        <!-- 多人模式专属侧边工具卡：人数微调 + 复制本局直达链接 -->
+        <div class="decide-rail-group-box hidden" id="railGroupToolsBox">
+          <div class="rail-group-row">
+            <span class="rail-group-label">本局人数</span>
+            <div class="mini-stepper">
+              <button type="button" class="mini-step-btn" id="railGroupMinusBtn" aria-label="减少人数">−</button>
+              <span class="mini-step-num" id="railGroupDinersText">2人</span>
+              <button type="button" class="mini-step-btn" id="railGroupPlusBtn" aria-label="增加人数">+</button>
+            </div>
+          </div>
+          <button type="button" class="rail-share-btn" id="copyGroupDirectUrlBtn">
+            🔗 复制本局链接喊饭搭子
+          </button>
+        </div>
+
+        <div class="decide-rail-foot">
+          <a href="index.html" class="rail-foot-link">← 回首页滑卡挑菜</a>
+          <a href="index.html?view=atlas" class="rail-foot-link">📖 浏览全部 237 道菜单</a>
+        </div>
+      </aside>
+
+      <!-- 右侧主画卷：滚轮开箱 / 多人 3选Ban1 / 终局菜品 + 外卖拆词一体化落地 -->
+      <section class="decide-paper-sheet" aria-live="polite">
+        <!-- 状态 1：1.5 秒减速滚轮闪选舞台 -->
+        <div class="decide-view-pane hidden" id="stageRollingPane">
+          <p class="rolling-eyebrow" id="rollingStatusText">⚡ 正在为你 1.5 秒锁定这顿真命好菜…</p>
+
+          <div class="slot-reel-window" id="rollingCardFrame">
+            <span class="slot-cat-badge" id="rollingCatTag">米粉米线</span>
+            <div class="slot-img-box">
+              <img src="assets/dishes/rn-1.jpg" alt="" class="slot-dish-img" id="rollingDishImg" />
+            </div>
+            <h2 class="slot-dish-name" id="rollingDishName">浓汤番茄肥牛米线</h2>
+          </div>
+
+          <div class="slot-progress-track">
+            <div class="slot-progress-fill" id="rollingProgressBar"></div>
+          </div>
+        </div>
+
+        <!-- 状态 2：多人排除博弈（3 选划掉 1 个雷区） -->
+        <div class="decide-view-pane hidden" id="stageGroupBanPane">
+          <div class="decide-sheet-head">
+            <span class="verdict-stamp group-stamp" id="groupStepBadge">👥 2人饭局博弈 · 第一步</span>
+            <button type="button" class="regret-link-btn" id="refreshBanTripletBtn">
+              ↺ 这三个都不想吃，换一组方向
+            </button>
+          </div>
+
+          <h1 class="decide-ban-heading balanced-heading">聚餐最怕说“随便”，先划掉 1 个最不想吃的</h1>
+          <p class="decide-ban-subtext" id="groupBanSubtext">
+            点任意一张卡片排除雷区，立刻在剩下 2 个方向里开出今日真命好菜。
+          </p>
+
+          <div class="ban-cards-grid" id="groupBanCardsGrid"></div>
+        </div>
+
+        <!-- 状态 3：就吃这顿 · 一体化终局落地页（融合菜品定格 + 饭局判决书 + 外卖搜索词胶囊 + 定为今日餐别） -->
+        <div class="decide-view-pane hidden" id="stageVerdictPane">
+          <div class="decide-sheet-head">
+            <span class="verdict-stamp" id="verdictStampBadge">就吃这顿</span>
+
+            <div class="decide-head-right">
+              <button type="button" class="regret-link-btn hidden" id="useSoloRegretBtn">
+                ✋ 实在不想吃？用掉唯一 1 次反悔重拍
+              </button>
+              <span class="regret-locked-note hidden" id="soloRegretLockedNote">
+                🔒 本餐反悔机会已用完（0/1）
+              </span>
+              <button type="button" class="regret-link-btn hidden" id="restartGroupGameBtn">
+                ↺ 重新开一局 3 选排除
+              </button>
+              <a href="index.html" class="regret-link-btn hidden" id="backToSwipeLink">
+                ← 回首页换一道
+              </a>
+            </div>
+          </div>
+
+          <!-- 菜品主视觉区 -->
+          <div class="decide-hero-split" id="verdictHeroCard">
+            <div class="decide-hero-art" id="verdictArtFrame">
+              <img src="assets/dishes/rn-1.jpg" alt="" class="decide-hero-img" id="verdictDishImg" />
+            </div>
+
+            <div class="decide-hero-copy">
+              <p class="decide-hero-meta" id="verdictMetaLine">米粉米线 · 约 8分钟 · 不辣</p>
+              <h1 class="decide-hero-title balanced-heading" id="verdictDishTitle">浓汤番茄肥牛米线</h1>
+              <p class="decide-hero-desc" id="verdictOneLiner">
+                鲜熬番茄红汤，肥牛卷吸满酸甜汤汁
+              </p>
+            </div>
+          </div>
+
+          <!-- 多人博弈专属：今日饭局判决书 -->
+          <div class="verdict-decree-box hidden" id="groupVerdictPlaque">
+            <div class="decree-head">
+              <span class="decree-title" id="decreeHeaderTitle">📜 今日饭局判决书</span>
+              <button type="button" class="decree-copy-btn" id="copyVerdictDecreeBtn">
+                📤 复制判决书甩微信群
+              </button>
+            </div>
+            <p class="decree-body" id="decreeBodyText"></p>
+          </div>
+
+          <!-- 一体化外卖核心搜索词区（无弹窗嵌套，即点即复制） -->
+          <div class="decide-inline-kw-box">
+            <span class="decide-kw-label">点击复制外卖搜索词：</span>
+            <div class="decide-kw-list" id="verdictKeywordsList"></div>
+            <p class="decide-copy-echo copied" id="verdictCopyEcho">✓ 已复制「番茄肥牛米线」，去外卖 App 粘贴即可</p>
+          </div>
+
+          <!-- 底部左右操作栏 -->
+          <div class="decide-inline-actions">
+            <button type="button" class="hok-primary-btn" id="verdictPinTodayBtn">
+              定为今日午餐
+            </button>
+            <button type="button" class="hok-ghost-btn" id="verdictToggleFavBtn">
+              🤍 加入想吃清单
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="data.js?v=24"></script>
+  <script src="weather-fx.js?v=24"></script>
+  <script src="vendor/supabase.min.js?v=24"></script>
+  <script src="supabase-live.js?v=24"></script>
+  <script src="decide-page.js?v=24"></script>
+</body>
+</html>
